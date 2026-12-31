@@ -75,7 +75,7 @@ class SetTests(unittest.TestCase):
             with self.subTest(set=code):
                 d = products.read_pool(code)
                 self.assertEqual(d["seed"], 20261012)                 # tools/rpg_build_data.py PACK_SEED
-                self.assertIn("9a6f776", d["forge"])
+                self.assertIn("0d5b72f9", d["forge"])                # round FB4 (was a2643644)
                 self.assertTrue(all(pool.get(c[0]) is not None for p in d["packs"] for c in p))
                 self.assertLessEqual(high_share(code, pool, t), worst)
 

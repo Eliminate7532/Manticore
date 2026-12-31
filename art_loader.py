@@ -75,6 +75,8 @@ class ArtLoader:
         self.custom_refused = {}            # path -> why (too big, unreadable); the table toasts each once
         self._custom_imgs = {}              # path -> full-size Surface (loaded once, on the GUI thread)
         self._printings_failed = {}
+        self._token_match_failed = {}       # round TOKENS-ART1: (desc, ids) -> time.time() after which match may be retried
+        self._token_prints_failed = {}      # round TOKENS-ART1: desc -> []
         self._from_custom = {}
         self._mpc_failed = {}               # round ALT2: card name -> why its MPC Autofill search failed
         self._small_failed = {}             # round ALT2: small picture key -> time.time() after which it may be asked again
@@ -125,6 +127,22 @@ class ArtLoader:
                         self._printings_failed[payload] = []
                     self._done.put((kind, payload, None, None if got is not None else self.store.last_error))
                     continue
+                if kind == "tokenmatch":                            # round TOKENS-ART1: match a table token to a Scryfall face
+                    desc, ids = payload
+                    import spawn_art
+                    got = self.store.match_token(desc, ids)
+                    self._done.put((kind, payload, None, "retry" if got is spawn_art.RETRY else None))
+                    continue
+                if kind == "tokenprints":                          # round TOKENS-ART1: the picker's token printings
+                    got = self.store.token_printings(payload)
+                    if got is None:
+                        self._token_prints_failed[payload] = []
+                    self._done.put((kind, payload, None, None if got is not None else self.store.last_error))
+                    continue
+                if kind == "tokenobj":                             # round TOKENS-ART1: the picker fetches a token object by id
+                    self.store.get_token(payload)
+                    self._done.put((kind, payload, None, None))
+                    continue
                 if kind in ("large", "art_crop", "small", "medium"):    # round 26: a bigger picture, in the background
                     path = self.store.get_image_path(payload, size=kind)
                     self._done.put((kind, payload, path, None if path else self.store.last_error))
@@ -148,7 +166,14 @@ class ArtLoader:
             except queue.Empty:
                 return done
             done += 1
-            if kind in ("printings", "mpc"):
+            if kind in ("printings", "mpc", "tokenprints", "tokenobj"):
+                continue
+            if kind == "tokenmatch":                              # round TOKENS-ART1: the match is cached in the store; on a
+                self._requested_large.discard((kind, name))       # "retry" (Scryfall was down) wait before asking again
+                if err == "retry":
+                    self._token_match_failed[name] = time.time() + RETRY_SECONDS
+                else:
+                    self._token_match_failed.pop(name, None)
                 continue
             if kind in ("large", "art_crop", "small", "medium"):  # round 26: nothing to build here -- preview()/art_crop()
                 self._requested_large.discard((kind, name))       # re-peek the file
@@ -230,6 +255,53 @@ class ArtLoader:
     def small_unavailable(self, key):
         """True when this small picture couldn't be had a moment ago (the tile says so instead of waiting)."""
         return time.time() < self._small_failed.get(art_key(key), 0)
+
+    # ---- round TOKENS-ART1: token faces and token printings ----
+    def token_match(self, desc, creator_ids=()):
+        """The Scryfall token face that is the table token `desc` (a dict), once matched; None while it's being looked up in the
+        background, or when no token matched. Never blocks the GUI thread."""
+        peek = getattr(self.store, "peek_token_match", None)
+        if peek is None:
+            return None
+        ids = tuple(creator_ids)
+        got = peek(desc, ids)
+        if got is not None:
+            return got or None                                    # False (searched, no match) -> None
+        key = ("tokenmatch", (desc, ids))
+        if key in self._requested_large or time.time() < self._token_match_failed.get((desc, ids), 0):
+            return None
+        self._requested_large.add(key)
+        self._jobs.put((0, next(self._seq), "tokenmatch", (desc, ids)))
+        return None
+
+    def token_object(self, scryfall_id):
+        """The Scryfall object for a token id once fetched (for the picker's token tiles), else None (asked for in the
+        background)."""
+        peek = getattr(self.store, "peek_token_object", None)
+        if peek is None:
+            return None
+        got = peek(scryfall_id)
+        if got is not None:
+            return got
+        key = ("tokenobj", scryfall_id)
+        if key not in self._requested_large:
+            self._requested_large.add(key)
+            self._jobs.put((0, next(self._seq), "tokenobj", scryfall_id))
+        return None
+
+    def token_printings(self, desc):
+        """The token's printings ([{set, cn, ...}]) once fetched, else None (asked for in the background), [] when there are none
+        or Scryfall can't be reached."""
+        peek = getattr(self.store, "peek_token_printings", None)
+        got = peek(desc) if peek else []
+        if got is not None:
+            return got
+        key = ("tokenprints", desc)
+        if key in self._requested_large:
+            return self._token_prints_failed.get(desc)
+        self._requested_large.add(key)
+        self._jobs.put((0, next(self._seq), "tokenprints", desc))
+        return None
 
     def mpc_error(self, name):
         """Why this card's MPC Autofill search failed, or None."""

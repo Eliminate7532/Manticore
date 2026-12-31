@@ -16,8 +16,24 @@ import socket
 import reporting
 
 STATUS_FILE = "backup_status.json"
+PROGRAM_DIR = os.path.dirname(os.path.abspath(__file__))
 STALE_HOURS = 2                                    # a good backup older than this, while the scheduled task should be
                                                      # running twice an hour, counts as stopped rather than just slow
+
+
+def status_folder(folder):
+    """Round TESTLEAK1: the folder whose backup_status.json is meant. The program's own folder is swapped for MANTICORE_DATA_DIR
+    when that is set (tests/__init__.py sets it to a temp folder, soak runs to their output folder), so a test that opens the deck
+    screen with the default folders never reads or rewrites the real backup_status.json, and never alerts from it. Any other
+    folder (a test's own temp folder) is used as given. A player never sets the variable: nothing changes for them."""
+    override = os.environ.get("MANTICORE_DATA_DIR")
+    if override and folder:
+        try:
+            if os.path.realpath(folder) == os.path.realpath(PROGRAM_DIR):
+                return override
+        except (OSError, ValueError):
+            pass
+    return folder
 
 
 def _read(folder):
@@ -42,6 +58,7 @@ def problem(folder, now=None):
     """None when backups look fine, or backup_status.json doesn't exist yet (backups may simply not be
     set up on this copy - that is not itself a problem). Otherwise a short sentence: the stored error,
     or that the last good backup is more than STALE_HOURS old."""
+    folder = status_folder(folder)
     data = _read(folder)
     if not data:
         return None
@@ -56,6 +73,7 @@ def problem(folder, now=None):
 
 def banner_text(folder, now=None):
     """The deck-screen line, or None to show nothing (fresh, or backups never run here)."""
+    folder = status_folder(folder)
     p = problem(folder, now)
     if not p:
         return None
@@ -69,6 +87,7 @@ def maybe_alert_discord(folder, now=None):
     """Posts once per failure streak - a repeat call for the SAME last_error timestamp is a no-op, so this
     is safe to call every time the deck screen opens. Never includes the webhook address, a file path, or
     a traceback (write_status() never stores one - see backup.run_backup())."""
+    folder = status_folder(folder)
     data = _read(folder)
     if not data:
         return

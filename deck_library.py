@@ -21,6 +21,7 @@ import deck_art
 import formats
 import mpc_art
 import paths
+import spawn_art
 from deck_importer import DeckImportError, import_from_text, import_from_text_with_printings
 
 # Round 28: LIBRARY_DIR (my_decks/, a player's own decks) moves to the per-user folder in an installed
@@ -195,6 +196,8 @@ class DeckEntry:
                     self.printings[name] = (deck_art.IMG_SET, pic)      # name, which isn't a card line of the deck
                 elif name in names:
                     self.printings[name] = (mpc_art.MPC_SET, pic)
+            for set_code, cn, oracle in token_art_lines(text):          # round TOKENS-ART1: "# token-art: <label> = <set>/<cn> <oracle>"
+                self.printings[spawn_art.printing_key(set_code, cn)] = (set_code, cn, oracle)
             self.error = None
         except (OSError, UnicodeDecodeError, DeckImportError) as e:
             self.commanders = self.deck = None
@@ -401,6 +404,71 @@ def remove(entry, library_dir=LIBRARY_DIR):
     return target
 
 
+# ---- Round RENAME1: rename a deck (Karl Shuh, 6 Nov 2026: "the ability to edit deck names") ----------------------------------------
+
+# The same set backup.py refuses (backup.RESERVED_NAMES; a test keeps them equal): Windows device names, which a file can't be
+# called even with an extension ("nul.txt" is the NUL device).
+RESERVED_NAMES = {"con", "prn", "aux", "nul"} | {f"com{i}" for i in range(1, 10)} | {f"lpt{i}" for i in range(1, 10)}
+NAME_MAX = 80                       # safe_file_name's own cap: a new deck's name is never longer either
+FORBIDDEN_SHOWN = '\\ / : * ? " < > |'
+
+
+def rename_problem(new_name, entry=None, library_dir=LIBRARY_DIR):
+    """None when `new_name` can be the deck's name, else the reason in plain words. Spaces at either end are ignored."""
+    name = (new_name or "").strip()
+    if not name:
+        return "Type a name for the deck." if not new_name else "A name can't be only spaces."
+    if _BAD_NAME_CHARS.search(name):
+        bad = "".join(sorted({c for c in name if _BAD_NAME_CHARS.match(c) and c.isprintable()}))
+        return (f"A deck's name can't contain {bad}  (Windows doesn't allow {FORBIDDEN_SHOWN} in a file name)." if bad
+                else "A deck's name can't contain tabs or other control characters.")
+    if name.endswith("."):
+        return "A deck's name can't end with a dot (Windows drops it from a file name)."
+    if name.split(".", 1)[0].strip().lower() in RESERVED_NAMES:
+        return f"'{name}' is a name Windows keeps for itself (CON, PRN, AUX, NUL, COM1-9, LPT1-9). Choose another."
+    if len(name) > NAME_MAX:
+        return f"That name is {len(name)} characters long; {NAME_MAX} at most."
+    own = os.path.basename(entry.path).lower() if entry is not None else None
+    target = (name + ".txt").lower()
+    if os.path.isdir(library_dir) and target != own:
+        if any(fn.lower() == target for fn in os.listdir(library_dir)):
+            return f"Another deck is already called '{name}'."
+    return None
+
+
+def rename(entry, new_name, library_dir=LIBRARY_DIR, base_dir=BASE_DIR):
+    """Rename a deck in My decks to `new_name` (its file, my_decks/<name>.txt). Returns (new DeckEntry, old id).
+
+    Raises DeckImportError with the reason: a sample deck (copy it to My decks first), a name rename_problem refuses, or the
+    file system saying no. The file is moved with one os.replace, so a failure leaves the old file exactly as it was - nothing
+    else (settings, stats) is touched by this function; the deck screen updates those once this has succeeded."""
+    if entry.builtin:
+        raise DeckImportError("The sample decks that come with the program keep their names. Save a copy to My decks and "
+                              "rename that.")
+    name = (new_name or "").strip()
+    problem = rename_problem(new_name, entry, library_dir)
+    if problem:
+        raise DeckImportError(problem)
+    old_id = entry.id
+    path = os.path.join(os.path.dirname(entry.path), name + ".txt")
+    if path == entry.path:
+        return entry, old_id
+    try:
+        os.replace(entry.path, path)
+    except OSError as e:
+        raise DeckImportError(f"Could not rename the deck: {e}")
+    return DeckEntry(path, display_name(name, False), False, base_dir).load(), old_id
+
+
+def replace_id(value, old_id, new_id):
+    """`value` (settings.json's "decks" choice: dicts, lists, ids) with every `old_id` string replaced by `new_id`."""
+    if isinstance(value, dict):
+        return {k: replace_id(v, old_id, new_id) for k, v in value.items()}
+    if isinstance(value, list):
+        return [replace_id(v, old_id, new_id) for v in value]
+    return new_id if value == old_id else value
+
+
 # ---- Round ALT1: a chosen printing, written into the deck file ---------------------------------------------------------------------
 
 _LINE = re.compile(r"^(?P<lead>\s*(?:\d+x?\s+)?)(?P<rest>.+?)\s*$")
@@ -488,6 +556,45 @@ def mpc_art_lines(text):
     """{card name lower: Drive id} from a deck file's "# art: <card> = mpc:<id>" lines (the last line for a card wins; a line
     with an id that can't be a Drive id is ignored)."""
     return {name: pic for name, (kind, pic) in art_lines(text).items() if kind == "mpc"}
+
+
+# ---- round TOKENS-ART1: a chosen token printing, as a comment line -----------------------------------------------------------
+# "# token-art: Goblin = ktk/7 <oracle id>" - the label is for people, the (set, cn) is the printing, the oracle id is what the
+# table matches a table token to. The card lines are never touched, so the deck still pastes into Moxfield.
+_TOKEN_ART_LINE = re.compile(
+    r"^\s*#\s*token-art\s*:\s*(?P<label>.+?)\s*=\s*(?P<set>[0-9A-Za-z]+)\s*/\s*(?P<cn>\S+?)\s+(?P<oracle>[0-9a-fA-F-]{36})\s*$")
+
+
+def token_art_lines(text):
+    """[(set lower, cn, oracle id)] from a deck file's "# token-art:" lines (the last for a given set/cn wins)."""
+    out = {}
+    for line in (text or "").splitlines():
+        m = _TOKEN_ART_LINE.match(line)
+        if m and spawn_art.ORACLE_RE.match(m.group("oracle").lower()):
+            out[(m.group("set").lower(), m.group("cn"))] = m.group("oracle").lower()
+    return [(s, cn, o) for (s, cn), o in out.items()]
+
+
+def set_token_art(entry, label, set_code, cn, oracle):
+    """Round TOKENS-ART1: choose a printing for one of the deck's tokens (set_code None: remove that token's line, back to the
+    default face). One "# token-art:" line, matched by the token's oracle id, at the top of the file after other "#" lines.
+    Atomic. Returns True when the file changed. A sample deck is refused."""
+    if entry.builtin:
+        raise DeckImportError("The sample decks that come with the program can't be changed; save a copy to My decks first.")
+    want = str(oracle).lower()
+    with open(entry.path, "r", encoding="utf-8-sig") as f:
+        lines = f.read().splitlines()
+
+    def other(ln):
+        m = _TOKEN_ART_LINE.match(ln)
+        return bool(m) and m.group("oracle").lower() == want
+    out = [ln for ln in lines if not other(ln)]
+    if set_code is not None:
+        out.insert(_art_insert_at(out), f"# token-art: {label} = {str(set_code).lower()}/{cn} {want}")
+    if out == lines:
+        return False
+    _write_lines(entry, out)
+    return True
 
 
 def art_line(card_name, drive_id, kind="mpc"):

@@ -583,6 +583,10 @@ ATTACK_REFUSED_LIMIT = 10           # round ENG-SOAKATTACK: more refusals of my 
 ATTACK_REFUSED = "Attack declaration invalid"
 
 
+def _item_text(it):
+    return str(it.get("label") or it.get("text") or it.get("name") or "").strip() if isinstance(it, dict) else str(it).strip()
+
+
 def _rule_attack_refused_loop(messages):
     """Round ENG-SOAKATTACK (CD5's online draft soak 3, 28 Oct): the soak bot answered Forge's refusal of its attack
     declaration with the same few answers for ~10 minutes. Snapshots kept coming, so no stall rule fired; only the time cap
@@ -601,6 +605,11 @@ def _rule_attack_refused_loop(messages):
             if ATTACK_REFUSED not in text:
                 continue
             key = (turn, text)
+            counts[key] = counts.get(key, 0) + 1
+            first.setdefault(key, i)
+        elif t == "request" and any("Show legal attacks" == _item_text(it) for it in m.get("items") or []):
+            # round FB4: since Forge 0d5b72f9 the refusal is a question (its reasons, OK / Show legal attacks)
+            key = (turn, (ATTACK_REFUSED + ": " + (m.get("title") or "")).strip())
             counts[key] = counts.get(key, 0) + 1
             first.setdefault(key, i)
     for (turn, text), n in counts.items():

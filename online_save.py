@@ -111,6 +111,24 @@ def open_folders(saves_dir):
     return out
 
 
+def rename_deck(saves_dir, old_id, new_id, name=None):
+    """Round RENAME1: a deck was renamed - the unfinished online games that count it in the stats (meta "stats_deck") follow
+    the new id and name, so a game continued another day is counted under the new name. Returns how many saves changed;
+    a save that can't be rewritten stays as it was (its stats line still follows the rename: stats.note_rename)."""
+    changed = 0
+    for folder, meta in open_folders(saves_dir):
+        sd = meta.get("stats_deck")
+        if not isinstance(sd, dict) or sd.get("id") != old_id:
+            continue
+        meta["stats_deck"] = dict(sd, id=new_id, **({"name": name} if name else {}))
+        try:
+            _write_meta(folder, meta)
+            changed += 1
+        except OSError:
+            pass
+    return changed
+
+
 def latest(saves_dir):
     """(folder, meta) of the newest unfinished online game that has anything to play back, or None."""
     for folder, meta in open_folders(saves_dir):

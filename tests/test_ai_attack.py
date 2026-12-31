@@ -42,10 +42,10 @@ import forge_client as fc
 import tests.live as live
 
 SRC = os.path.join(BASE, "java_bridge", "src")
-UPSTREAM_COMMIT = "9a6f776"
+UPSTREAM_COMMIT = "0d5b72f9"               # round FB4 (was a2643644)
 COPY = "forge/ai/AiAttackController.java"
 COPY_CLASS = "forge.ai.AiAttackController"
-UPSTREAM_SHA = "35fd5b74fa81d551311039ffabc073c02d6e4d775f790ceaee8eb7356780860e"   # Forge 9a6f776's file (git show, LF)
+UPSTREAM_SHA = "7090edc3a3dcebd41fe456951cdf89a3fbff11fd69ce1a88bd52dc7012deaf2a"   # Forge 0d5b72f9's file (git show, LF; round FB4)
 CHANGES = [   # (the copy's lines, Forge's lines)
     ("        forge.bridge.AttackCache.sortByPowerDesc(this.attackers);   // Manticore (round AI-ATTACK)\n",
      "        CardLists.sortByPowerDesc(this.attackers);\n"),

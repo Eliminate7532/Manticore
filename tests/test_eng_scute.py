@@ -31,16 +31,17 @@ import forge_client as fc
 
 SRC = os.path.join(BASE, "java_bridge", "src", "forge", "game", "card", "CardCopyService.java")
 CLASS = "forge/game/card/CardCopyService.class"
-# sha256 of forge-game/src/main/java/forge/game/card/CardCopyService.java at Forge 9a6f776 (raw.githubusercontent.com, LF endings)
-UPSTREAM_SHA256 = "1490cdc3455c1575dc501444bae84e5f3b6575fbfe404b5cfa5a0f422c18c52d"
-UPSTREAM_COMMIT = "9a6f776"
+# sha256 of forge-game/src/main/java/forge/game/card/CardCopyService.java at Forge 0d5b72f9 (git show, LF endings). Round FB3:
+# was 1490cdc3... at 9a6f776; Forge dropped the setMayPlay line just above our change (#12770).
+UPSTREAM_SHA256 = "10e4e48603c543bb0aa8e51552c90b37f0098ac985cd6ff0cea251753f936191"
+UPSTREAM_COMMIT = "0d5b72f9"
 
 CHANGES = [
     ("""import forge.game.player.Player;
 import forge.game.replacement.ReplacementEffect;                 // Manticore (change 1)
 """, """import forge.game.player.Player;
 """),
-    ("""        newCopy.setMayPlay(copyFrom.getMayPlay());
+    ("""        newCopy.getGoadMap().putAll(copyFrom.getGoadMap());
 
         forgetLastStates(newCopy);                      // Manticore (change 1)
 
@@ -57,7 +58,7 @@ import forge.game.replacement.ReplacementEffect;                 // Manticore (c
             }
         }
     }
-""", """        newCopy.setMayPlay(copyFrom.getMayPlay());
+""", """        newCopy.getGoadMap().putAll(copyFrom.getGoadMap());
 
         return newCopy;
     }

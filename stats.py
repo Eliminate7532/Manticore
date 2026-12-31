@@ -6,7 +6,8 @@ claude/CLICKS_AND_STATS_2026-10-05.md, section 0, decisions 6-9).
 What is kept: stats/games.ndjson (paths.stats_dir()), one JSON object per line, written as each game goes, so a crash or a
 closed window never loses a finished game:
     {"t": "start", "v": 1, "id", "at", "format", "online": None | "host" | "guest", "players": 4,
-     "deck": {"id", "name", "commanders"}, "opponents": [{"name", "ai", "deck": {"id", "name"} | None, "commanders"}]}
+     "deck": {"id", "name", "commanders"}, "opponents": [{"name", "ai", "deck": {"id", "name"} | None, "commanders"}],
+     "source": "sealed" (round SEALED1, only for a sealed pool's deck)}
     {"t": "end", "v": 1, "id", "at", "result": "won" | "lost" | "draw" | "conceded" | "unfinished",
      "seat": 1-4, "my_turns", "turn", "how": {"cause", "card", "by"}, "eliminations": [...], "source": "forge" | "table"}
 A game is the newest "end" line for its id (a resumed game ends again under the same id). A "start" with no "end" is unfinished.
@@ -276,6 +277,8 @@ class Recorder:
         self.start = {"t": "start", "v": V, "id": self.id, "at": round(self.started_at, 3), "format": self.info.get("format") or "commander",
                       "online": self.info.get("online") or None, "players": len(st.get("players") or []),
                       "deck": dict(self.info.get("deck") or {}, commanders=self._commander_names(me)), "opponents": opps}
+        if self.info.get("source"):                   # round SEALED1: "sealed" - a sealed pool's deck (format "draft")
+            self.start["source"] = self.info["source"]
         if self.info.get("resumed"):
             self.start["resumed"] = True
         append(self.start, self.where)
@@ -461,18 +464,64 @@ def pct(n, total):
 
 # ---- reading it back ----------------------------------------------------------------------------------------------------------
 
+def note_rename(old_id, new_id, name, where=None, now=None):
+    """Round RENAME1: a deck was renamed (its id is its file's path, so the id changed). One line is appended:
+    {"t": "rename", "v": 1, "at", "from": old id, "to": new id, "name": the new name}. load() moves every game STARTED BEFORE
+    this line from the old id to the new one, so the deck keeps its history, while a new deck that later takes the old name
+    starts with none. Appended, not rewritten: the file is append-only (a game in progress writes to it), a crash can't lose
+    history, and a copy of the program from before this round skips the line (it has no "id"). Never raises."""
+    if not old_id or not new_id or old_id == new_id:
+        return False
+    return append({"t": "rename", "v": V, "at": round(now if now is not None else time.time(), 3), "from": old_id,
+                   "to": new_id, "name": name}, where)
+
+
+def _follow_renames(start, renames):
+    """Round RENAME1: `start` (a start line) with its deck ids moved along every rename made after it (in file order)."""
+    if not renames:
+        return start
+    start = dict(start)
+    deck = dict(start.get("deck") or {})
+    opps = [dict(o, deck=dict(o["deck"])) if isinstance(o, dict) and isinstance(o.get("deck"), dict) else o
+            for o in start.get("opponents") or []]
+    for r in renames:
+        if deck.get("id") == r.get("from"):
+            deck["id"] = r.get("to")
+            if r.get("name"):
+                deck["name"] = r["name"]
+        for o in opps:
+            od = o.get("deck") if isinstance(o, dict) else None
+            if isinstance(od, dict) and od.get("id") == r.get("from"):
+                od["id"] = r.get("to")
+                if r.get("name"):
+                    od["name"] = r["name"]
+    start["deck"] = deck
+    if "opponents" in start:
+        start["opponents"] = opps
+    return start
+
+
 def load(where=None):
-    """Every game: [{"id", "start": {...}, "end": {...} | None}], oldest first. A torn last line is skipped."""
+    """Every game: [{"id", "start": {...}, "end": {...} | None}], oldest first. A torn last line is skipped.
+    Round RENAME1: "rename" lines move the games started before them to the deck's new id and name."""
     games = collections.OrderedDict()
+    renames = []                                   # (line number, rename line), in file order
+    started = {}                                   # game id -> the line number of its start line
     try:
         with open(stats_path(where), "r", encoding="utf-8") as f:
-            for line in f:
+            for n, line in enumerate(f):
                 try:
                     obj = json.loads(line)
                 except ValueError:
                     continue
+                if isinstance(obj, dict) and obj.get("t") == "rename":
+                    if obj.get("from") and obj.get("to"):
+                        renames.append((n, obj))
+                    continue
                 if not isinstance(obj, dict) or not obj.get("id"):
                     continue
+                if obj.get("t") == "start" and obj["id"] not in started:
+                    started[obj["id"]] = n
                 g = games.setdefault(obj["id"], {"id": obj["id"], "start": None, "end": None})
                 if obj.get("t") == "start":
                     if g["start"] is None:
@@ -482,7 +531,13 @@ def load(where=None):
                         g["end"] = obj                # a resumed game's later end replaces "unfinished"
     except OSError:
         return []
-    return [g for g in games.values() if g["start"] is not None]
+    out = [g for g in games.values() if g["start"] is not None]
+    if renames:
+        for g in out:
+            after = [r for n, r in renames if n > started.get(g["id"], -1)]
+            if after:
+                g["start"] = _follow_renames(g["start"], after)
+    return out
 
 
 def result_of(g, current_id=None):

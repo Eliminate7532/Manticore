@@ -1,4 +1,4 @@
-{"forge": "Forge 2.0.16-SNAPSHOT (built from the master branch) (commit 9a6f776b84809522f81287fe962df0aca64a9c73)",
+{"forge": "Forge 2.0.17-SNAPSHOT (built from the master branch) (commit 0d5b72f94a024c49ddff360ee3f88ace55a7d5d3)",
  "about": "Power tiers from Forge's archetype data (rpg/tiers.py). Row: tier, score, expected copies per deck by format.",
  "method": {"weights": {"Vintage": 6, "Legacy": 5, "Modern": 4, "Pioneer": 3, "Historic": 2, "Standard": 2, "Pauper": 1}, "cuts": [[5, 2.0], [4, 0.5], [3, 0.1], [2, 0.01]], "deck": 60, "formats": {"Vintage": {"archetypes": 98, "decks": 3103}, "Legacy": {"archetypes": 201, "decks": 6993}, "Modern": {"archetypes": 146, "decks": 7326}, "Pioneer": {"archetypes": 183, "decks": 21698}, "Historic": {"archetypes": 231, "decks": 7022}, "Standard": {"archetypes": 124, "decks": 5307}, "Pauper": {"archetypes": 251, "decks": 42837}}, "with_probability": 12495, "below_floor": 8891, "missing_from_pool": ["Grier Reach Sanitarium", "Lightning Beserker", "Mountain[UNH]", "Tainted Monkey"]},
  "cards": {

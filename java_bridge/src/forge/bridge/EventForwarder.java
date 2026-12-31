@@ -262,7 +262,8 @@ public class EventForwarder {
         }
         if (ev instanceof GameEventGameOutcome e) {
             JsonObject o = kind("outcome");
-            if (e.winningPlayerName() != null) o.addProperty("winner", e.winningPlayerName());
+            // round FB4: Forge gives the winners as players now, not one name (#13563); one winner is named, as before
+            if (e.winners() != null && e.winners().size() == 1) o.addProperty("winner", e.winners().iterator().next().getName());
             return o;
         }
         return null;                                // every other event: not needed by the table

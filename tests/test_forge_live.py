@@ -159,7 +159,7 @@ class LiveForgeTests(unittest.TestCase):
         time.sleep(0.6)
         s.poll()
         s.click_card(next(c for c in s.me()["zones"]["battlefield"] if c["name"] == "Wooded Foothills")["id"])      # crack it
-        self.assertTrue(wait_for(s, lambda: "pay 1 life" in s.state["prompt"]["message"], 20), "Forge did not ask to pay 1 life")
+        self.assertTrue(wait_for(s, lambda: "pay 1 life" in s.state["prompt"]["message"].lower(), 20), "Forge did not ask to pay 1 life")
         s.ok()                                                                               # Yes
         req = None
         end = time.time() + 30
@@ -645,6 +645,7 @@ class LiveForgeTests(unittest.TestCase):
         """Draw first when asked, keep the hand (after `mulligans` mulligans), take the opening-hand action.
         True = offered, None = we are on the play."""
         offered = False
+        kept = None
         t0 = time.time()
         taken, last, since = 0, None, time.time()
         while time.time() - t0 < 120 and not (s.exited or s.fatal):
@@ -671,6 +672,7 @@ class LiveForgeTests(unittest.TestCase):
                         taken += 1
                         s.cancel()
                     else:
+                        kept = [c["name"] for c in s.me()["zones"]["hand"]]   # round FB3: a hand with no Caverns offers nothing
                         s.ok()
                 elif settled and msg.startswith("Return "):
                     since = time.time() + 5
@@ -685,6 +687,8 @@ class LiveForgeTests(unittest.TestCase):
                         time.sleep(0.3)
                         s.ok()
                 if st.get("turn", 0) >= 1:
+                    if not offered and kept is not None and "Gemstone Caverns" not in kept:
+                        return None                         # round FB3: nothing to offer (a seed deals other hands per build)
                     return offered or (None if st.get("activePlayer") == st.get("me") else False)
                 if offered and any(c["name"] == "Gemstone Caverns" for c in s.me()["zones"]["battlefield"]):
                     time.sleep(0.5)

@@ -200,7 +200,7 @@ class WeakGlowRaceTests(unittest.TestCase):
         changed the list; that whole snapshot was lost. Java can't be unit-tested here, so check the guard is in place."""
         with open(os.path.join(BASE, "java_bridge", "src", "forge", "bridge", "Snapshot.java"), encoding="utf-8") as f:
             src = f.read()
-        i = src.index("gui.getWeakSelectableStrength(c)")
+        i = src.index("gui.getActionableStrength(c)")           # round FB3: Forge renamed getWeakSelectableStrength (#12414)
         self.assertIn("try {", src[i - 200:i])
         self.assertIn("catch (RuntimeException", src[i:i + 200])
 

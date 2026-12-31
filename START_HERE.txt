@@ -92,6 +92,11 @@ Cube draft (main menu > Draft)
   Turbo Cube has a house rule: all spells and activated abilities cost {2} less. The draft is saved
   after every pick. The four decks go to My decks (tagged DRAFT).
 
+Sealed (main menu > Draft > Sealed, top right)
+  Choose a set (Foundations, M21 ... 6th Edition) or a stock cube, and open six packs - so do three AI
+  players. Your packs are shown rares first; then each pool becomes a 40-card deck (Edit my deck builds
+  yours by hand). Play the AI you click, or Play all three: each game's end offers the next one.
+
 Adventure (main menu > Adventure) - new, the first playable version
   Start a game in one of three slots: your name, then three Jumpstart half-decks make your first 60
   cards, in at most two colours. The foes on the map play Jumpstart decks too; the cave is harder.

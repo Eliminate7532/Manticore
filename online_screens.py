@@ -141,6 +141,35 @@ class HostDialog(dlg.Dialog):
         self.saved = gui.online_saved() if hasattr(gui, "online_saved") else None
         self.resume = False
         self.fields["relay"] = TextField(relay_text, 120, "relay address:port")
+        self._restore_draft(getattr(gui, "host_dialog_kept", None))           # round HOST-DECK1: back from Change deck
+
+    # round HOST-DECK1: what the dialog holds is kept (in memory only - never in settings.json, the password least of all) while
+    # the player goes to the deck screen with Change deck, and comes back when Host online opens the dialog again
+    DRAFT_FIELDS = ("name", "password", "port", "relay")
+
+    def draft(self):
+        return {"fields": {n: self.fields[n].text for n in self.DRAFT_FIELDS}, "upnp": self.upnp, "guests": self.guests,
+                "ai": self.ai, "use_relay": self.use_relay, "focus": self.focus}
+
+    def _restore_draft(self, draft):
+        if not isinstance(draft, dict):
+            return
+        for n, text in (draft.get("fields") or {}).items():
+            if n in self.fields and isinstance(text, str):
+                self.fields[n].set(text)
+        self.upnp = bool(draft.get("upnp", self.upnp))
+        self.use_relay = bool(draft.get("use_relay", self.use_relay))
+        self.guests = min(3, max(1, int(draft.get("guests") or self.guests)))
+        self.ai = min(3 - self.guests, max(0, int(draft.get("ai") or 0)))
+        if draft.get("focus") in self.fields:
+            self.focus = draft["focus"]
+
+    def deck_text(self):
+        """round HOST-DECK1: the "Your deck" row - the chosen deck (name, commanders, and its format when it isn't Commander), or,
+        when a saved game is continued, the saved game's own deck (its seats are fixed, so there is no Change deck then)."""
+        if self.resume and self.saved:
+            return saved_deck_line(self.saved[0], self.saved[1])
+        return deck_line(self.entry, with_format=True)
 
     def step(self, what, d):
         if what == "guests":
@@ -182,6 +211,7 @@ class HostDialog(dlg.Dialog):
         if error:
             self.message = (error, RED)
         else:
+            gui.host_dialog_kept = None                   # round HOST-DECK1
             self.done = True
 
     def draw(self, gui):
@@ -197,10 +227,9 @@ class HostDialog(dlg.Dialog):
                               "seat back by typing the same name as before.", small, tw)
         else:
             fmt = formats.normal(getattr(self.entry, "format", None))          # round MP3a: the game plays my deck's format
-            intro = wrap_text("Your friends join your game over the internet, each with their own deck. You play: %s. "
-                              "This is a %s game: your friends need %s."
-                              % (getattr(self.entry, "name", "") or "your chosen deck", formats.name(fmt),
-                                 formats.wanted_words(fmt)), small, tw)
+            intro = wrap_text("Your friends join your game over the internet, each with their own deck. "    # HOST-DECK1: the deck
+                              "This is a %s game: your friends need %s."                                       # has its own row
+                              % (formats.name(fmt), formats.wanted_words(fmt)), small, tw)
         saved_line = []
         if self.saved:
             folder, meta, playable = self.saved
@@ -215,10 +244,23 @@ class HostDialog(dlg.Dialog):
                          "use the network: allow it, or your friend can't connect.", small, tw)
         msg = wrap_text(self.message[0], small, tw)[:3] if self.message else []
         bh = int(max(42, 46 * L.fs))
-        need = (20 + title.get_height() + 8 + len(intro) * small.get_height() + gap + 4 * (rh + gap) + 2 * (rh + gap)
+        need = (20 + title.get_height() + 8 + len(intro) * small.get_height() + gap + 5 * (rh + gap) + 2 * (rh + gap)
                 + ((max(rh, len(saved_line) * small.get_height()) + gap) if saved_line else 0)
                 + len(ai_note) * small.get_height() + len(note) * small.get_height() + gap + len(msg) * small.get_height()
                 + gap + bh + 20)
+        # round HOST-DECK1: the deck row costs a row. In a short window (big text) the grey note under the options gives it
+        # back first, then the intro (the deck row names the format when it isn't Commander), then the AI players' note
+        for which in ("note", "intro", "ai_note"):
+            lines = {"note": note, "intro": intro, "ai_note": ai_note}[which]
+            if need <= L.H - 40 or not lines:
+                continue
+            need -= len(lines) * small.get_height()
+            if which == "note":
+                note = []
+            elif which == "intro":
+                intro = []
+            else:
+                ai_note = []
         rect = self.panel(gui, pw, min(need, L.H - 40), real=True)
         x, y = rect.x + 26, rect.y + 20
         draw_text(scr, "Continue a saved game online" if self.resume else "Host a game online", x, y, title, WHITE)
@@ -242,7 +284,18 @@ class HostDialog(dlg.Dialog):
                             "toggle_resume", fkey="small")
             y += row_h + gap
         labels = {"name": "Your name", "password": "Password", "port": "Port"}
-        lw = _label_w(gui, list(labels.values()) + ["Friends", "Relay"], body)
+        lw = _label_w(gui, list(labels.values()) + ["Friends", "Relay", "Your deck"], body)
+        # round HOST-DECK1 (rage_237's report): which deck I'll play, with a way back to change it - as the Join dialog has
+        draw_text(scr, "Your deck", x, y + rh // 2, body, WHITE, "midleft")
+        dw = rect.right - 26 - (x + lw)
+        if not self.resume:
+            cw_ = max(gui.button_width("Change deck", "small"), int(130 * L.fs))
+            self.button(gui, pygame.Rect(rect.right - 26 - cw_, y, cw_, rh), "Change deck", "change_deck", fkey="small")
+            dw -= cw_ + 12
+        self.deck_line = self.deck_text()
+        draw_text(scr, clip_text(self.deck_line, body, dw), x + lw, y + rh // 2, body,
+                  RED if (self.deck_problem and not self.resume) else GOLD, "midleft")
+        y += rh + gap
         for name in self.FIELDS:
             draw_text(scr, labels[name], x, y + rh // 2, body, WHITE, "midleft")
             fx = x + lw
@@ -340,15 +393,22 @@ class HostDialog(dlg.Dialog):
         elif name in ("guests_minus", "guests_plus", "ai_minus", "ai_plus"):
             what, d = name.split("_")
             self.step(what, 1 if d == "plus" else -1)
-        elif name == "cancel":
+        elif name == "change_deck" and not self.resume:     # round HOST-DECK1: back to the deck screen, keeping what's typed
+            gui.host_dialog_kept = self.draft()
             self.done = True
+        elif name == "cancel":
+            self.close(gui)
         elif name == "host":
             self.host(gui)
+
+    def close(self, gui):
+        gui.host_dialog_kept = None                       # round HOST-DECK1: Cancel forgets what Change deck kept
+        self.done = True
 
     def key(self, gui, ev):
         k, mod = ev.key, getattr(ev, "mod", 0)
         if k == pygame.K_ESCAPE:
-            self.done = True
+            self.close(gui)
         elif k in (pygame.K_RETURN, pygame.K_KP_ENTER):
             self.host(gui)
         elif k == pygame.K_TAB:
@@ -879,15 +939,54 @@ class JoinDialog(dlg.Dialog):
             self.message = None
 
 
-def deck_line(entry):
-    """bug-1567732410072956951: the Join dialog's "Your deck" line - the deck's name, then its commander(s) when it has any."""
+def deck_line(entry, with_format=False):
+    """bug-1567732410072956951: the Join dialog's "Your deck" line - the deck's name, then its commander(s) when it has any.
+    Round HOST-DECK1: with_format (the Host dialog) adds the format in brackets when it isn't Commander, as the deck screen
+    names it - the format a hosted game plays (round MP3a)."""
     if entry is None:
         return "no deck chosen - choose one on the deck screen"
-    name = getattr(entry, "name", "") or "your chosen deck"
-    cmd = [c for c in (getattr(entry, "commanders", None) or []) if c]
-    if cmd and formats.has_commander(getattr(entry, "format", None) or formats.DEFAULT):
-        return "%s  -  %s" % (name, " + ".join(cmd))
-    return name
+    return _deck_words(getattr(entry, "name", "") or "your chosen deck", getattr(entry, "commanders", None),
+                       getattr(entry, "format", None), with_format)
+
+
+def _deck_words(name, commanders, fmt, with_format):
+    fmt = formats.normal(fmt or formats.DEFAULT)
+    cmd = [c for c in (commanders or []) if c]
+    text = "%s  -  %s" % (name, " + ".join(cmd)) if cmd and formats.has_commander(fmt) else name
+    if with_format and fmt != formats.DEFAULT:
+        text += "  (%s)" % formats.name(fmt)
+    return text
+
+
+def saved_deck_line(folder, meta):
+    """Round HOST-DECK1: the Host dialog's "Your deck" line for a saved game being continued: the deck that game was started
+    with (its label, the commanders in its saved host.dck, its format) - not the deck screen's choice."""
+    import os
+    meta = meta or {}
+    name = ((meta.get("labels") or {}).get("mine") or (meta.get("stats_deck") or {}).get("name")
+            or "the saved game's deck")
+    commanders = []
+    try:
+        with open(os.path.join(folder, meta.get("mine") or "host.dck"), encoding="utf-8") as f:
+            text = f.read()
+        commanders = _dck_commanders(text)
+    except (OSError, TypeError, ValueError):
+        pass
+    return _deck_words(name, commanders, meta.get("format"), True) + "  -  from the saved game"
+
+
+def _dck_commanders(text):
+    import re
+    names, inside = [], False
+    for line in (text or "").splitlines():
+        line = line.strip()
+        if line.startswith("["):
+            inside = line.lower() == "[commander]"
+        elif inside and line:
+            m = re.match(r"^\d+\s+(.+?)(\|.*)?$", line)
+            if m:
+                names.append(m.group(1).strip())
+    return names
 
 
 def relay_line(rel, relay):

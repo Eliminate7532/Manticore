@@ -630,7 +630,7 @@ class ForgeSession:
     def __init__(self, deck_path, opponent_paths, name="You", seed=None, runtime=None, record_path=None,
                  java=None, memory_mb=None, command=None, dev=False, faults=(), loop_cap=None, fmt=None,
                  classic_stops=False, rules=None, threat_ai=None, plan_cache=None, forge_undo=None, attack_cache=None,
-                 effects=None, timing=False, skip_scan=None, pauses=None):
+                 effects=None, timing=False, skip_scan=None, pauses=None, flat_mc=None):
         import formats
         import house_rules
         import start_effects
@@ -701,6 +701,9 @@ class ForgeSession:
         self.attack_cache_used = None       # round AI-ATTACK: what "ready" reports (None: a bridge from before AI-ATTACK)
         self.forge_undo = forge_undo        # round FB2: Forge's own undo, "off" (the bridge's default), "single" or "free" (needs dev=True)
         self.forge_undo_used = None         # round FB2: what the bridge's "ready" line reports (None: a bridge from before FB2)
+        self.flat_mc = flat_mc              # round FB3: True = Forge a2643644's flat Monte Carlo AI on (needs dev=True; off by default:
+                                            # its time budget makes the AI's picks depend on the moment, so replays drift)
+        self.flat_mc_used = None            # round FB3: what the bridge's "ready" line reports (None: a bridge from before FB3)
         self.threat_moves = []              # round AI2: {"t": "ai_threat", ...} - an AI answered a threat Forge's own choice missed
         self.last_state_ok = False          # round LAST1: the bridge's "ready" says it can save and load a game (an older forge_bridge.jar cannot)
         self.state_saves = []               # round LAST1: the bridge's {"t":"state_saved"} answers, oldest first
@@ -861,6 +864,8 @@ class ForgeSession:
                 args += ["--attack-cache", str(self.attack_cache)]   # round AI-ATTACK: "off" = Forge's own attack planner
             if self.forge_undo:
                 args += ["--forge-undo", str(self.forge_undo)]   # round FB2: try Forge 9a6f776's own undo
+            if self.flat_mc is not None:
+                args += ["--flat-mc", "on" if self.flat_mc else "off"]   # round FB3, see Main.flatMc
         return args
 
     def _child_env(self):
@@ -964,6 +969,7 @@ class ForgeSession:
             self.plan_cache_used = m.get("planCache")     # round AIT2
             self.attack_cache_used = m.get("attackCache")  # round AI-ATTACK
             self.forge_undo_used = m.get("forgeUndo")     # round FB2
+            self.flat_mc_used = m.get("flatMc")           # round FB3
             self.last_state_ok = bool(m.get("lastState"))
             self.last_state_marks = bool(m.get("lastStateMarks"))
             self.format_used = m.get("format", "commander")

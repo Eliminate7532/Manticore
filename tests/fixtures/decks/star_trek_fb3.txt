@@ -1,0 +1,35 @@
+# Round FB3: 30 Star Trek (TRK) cards that Forge 9a6f776 had no script for and a2643644 has; for card_check.py only.
+Commander
+1 Jean-Luc Picard, Luminary
+
+Deck
+1 Andromedan Automatons
+1 Dr. McCoy, Surly Surgeon
+1 The Needs of the Many
+1 Sulu, Space Swashbuckler
+1 Vexing Drone
+1 Emergency Holographic Crew
+1 Jett Reno, Problem Solver
+1 Nyota Uhura, Communications
+1 Suus Mahna Practitioner
+1 Blastoneuron
+1 Elim Garak, Simple Tailor
+1 Kai Winn, Faithless Leader
+1 Stray from History
+1 Academy Instructor
+1 Erica Ortegas, Plucky Pilot
+1 Pah-Wraith
+1 Savvy Profiteer
+1 Will Riker, First in the Field
+1 Culber and Stamets, Star-Crossed
+1 Holo-Engineer
+1 Rok-Tahk, Budding Scientist
+1 U.S.S. Discovery, at Black Alert
+1 Daniels, Temporal Agent
+1 Hemmer, Fixing What Is Broken
+1 Mirror Universe Intrusion
+1 Worf, Honor-Bound Warrior
+1 Isolinear Processor
+1 Andoria
+1 Gaseous Anomaly
+1 Romulus

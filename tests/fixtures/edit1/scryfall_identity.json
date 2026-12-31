@@ -1,0 +1,8279 @@
+{
+"fetched": "2026-11-13",
+"forge": "Forge 2.0.16-SNAPSHOT (built from the master branch) (commit 9a6f776b84809522f81287fe962df0aca64a9c73)\nFree software under the GNU General Public License v3. Source: https://github.com/Card-Forge/forge\nInstalled by setup_forge.py from forge_bundle/.",
+"missing": [],
+"random": [
+"Monster Mashup",
+"Chorus of Might",
+"Loran of the Third Path",
+"Banishing Slash",
+"Sylvan Caryatid",
+"Chambered Nautilus",
+"Pyretic Rebirth",
+"Gang of Devils",
+"Scute Mob",
+"Dawnbringer Cleric",
+"Chemister's Trick",
+"Epiphany Storm",
+"Bloodfire Dwarf",
+"Hinterland Logger",
+"Assert Authority",
+"Sensation Gorger",
+"Hidden Nursery",
+"Myojin of Towering Might",
+"Terra Ravager",
+"Misery's Shadow",
+"Thraben Sentry",
+"False Floor",
+"Giant Oyster",
+"Hearth Kami",
+"Alicia Masters, Skilled Sculptor",
+"Thieves' Guild Enforcer",
+"Archive Trap",
+"Vow of Flight",
+"Knight of the Keep",
+"Wall of Blossoms",
+"Colossodon Yearling",
+"Web-Shooters",
+"Siege Modification",
+"Prehistoric Turtlesaurus",
+"Salt Road Patrol",
+"Soul Partition",
+"Weatherseed Totem",
+"Fast Forward",
+"Rally for the Throne",
+"Icon of Ancestry",
+"Blade of the Swarm",
+"Acorn Harvest",
+"Dread Reaper",
+"Ironroot Warlord",
+"Vastlands Scavenger",
+"Ramosian Sky Marshal",
+"Marvin, Murderous Mimic",
+"Kyoshi Warrior Exemplars",
+"High Sentinels of Arashin",
+"University Campus",
+"Deconstruct",
+"Old-Growth Dryads",
+"Rebuke",
+"Atris, Oracle of Half-Truths",
+"Jousting Lance",
+"Brazen Blademaster",
+"Gift Horse",
+"Skyclave Squid",
+"She-Hulk, Jennifer Walters",
+"Tainted Remedy",
+"Soul Manipulation",
+"Boreal Centaur",
+"Shaman of the Great Hunt",
+"Warriors' Lesson",
+"Lux Cannon",
+"Kozilek's Predator",
+"Lurking Evil",
+"Market Gnome",
+"Bronze Horse",
+"Viper's Kiss",
+"Mistcaller",
+"Kefka, Dancing Mad",
+"Merfolk Mistbinder",
+"Blood Clock",
+"Bloodline Bidding",
+"Razor Hippogriff",
+"Trash for Treasure",
+"Synth Eradicator",
+"Mob Lookout",
+"Elite Interceptor",
+"Deadly Dispute",
+"Out of Bounds",
+"Hurkyl's Recall",
+"Agate Assault",
+"Necrotic Hex",
+"Nether Spirit",
+"Yuan-Ti Malison",
+"Crypsis",
+"Aurelia's Vindicator",
+"Firefist Striker",
+"Tolabow, Loch Rascal",
+"Lasyd Prowler",
+"Mogg Sentry",
+"Shriek Raptor",
+"Inner Sanctum",
+"Ruthless Winnower",
+"Downpour",
+"Trap Runner",
+"Hunted by The Family",
+"Sunblade Elf",
+"Pond Prophet",
+"Sabertooth Alley Cat",
+"Spider-Slayer, Hatred Honed",
+"Solemn Offering",
+"Erebos, Bleak-Hearted",
+"Bloodborn Scoundrels",
+"Song of the Worldsoul",
+"Bloodtithe Harvester",
+"Smite",
+"Crystalline Giant",
+"Finest Hour",
+"Eternal Isolation",
+"Dawnhart Mentor",
+"Scrapshooter",
+"Constricting Sliver",
+"Dauthi Cutthroat",
+"Wall of Vines",
+"Dukhara Peafowl",
+"G'raha Tia, Scion Reborn",
+"Taxi Driver",
+"Arcbound Hybrid",
+"Esix, Fractal Bloom",
+"Traumatize",
+"Burning-Fist Minotaur",
+"Voracious Dragon",
+"Naya Panorama",
+"Treasonous Ogre",
+"Divide by Zero",
+"Disciple of Freyalise",
+"Crusade",
+"Luminescent Rain",
+"Riku and Riku",
+"Aphetto Grifter",
+"Combine Guildmage",
+"Prayer of Binding",
+"Rubinia Soulsinger",
+"Klement, Novice Acolyte",
+"Sword of the Squeak",
+"Defiler of Faith",
+"Ekundu Cyclops",
+"Matopi Golem",
+"Prosperous Partnership",
+"Inspirit",
+"Serpent's Soul-Jar",
+"Declaration of Naught",
+"Hand of Honor",
+"Rush of Knowledge",
+"Underworld Fires",
+"Family's Favor",
+"The Sea Devils",
+"Coppercoat Vanguard",
+"Down // Dirty",
+"Glorious Gale",
+"Fearsome Whelp",
+"Supreme Will",
+"Gustcloak Savior",
+"Apex Hawks",
+"Ghalta the Immovable",
+"Ephara's Enlightenment",
+"Jin-Gitaxias, Progress Tyrant",
+"Vraska the Unseen",
+"Affectionate Indrik",
+"Conductor of Cacophony",
+"Goobbue Gardener",
+"Defender en-Vec",
+"Daughter of Autumn",
+"Forgefire Automaton",
+"Jackal Pup",
+"Instrument of the Bards",
+"Painiac",
+"Ajani, Caller of the Pride",
+"Ceaseless Conflict",
+"Gravel-Hide Goblin",
+"Eye of Vecna",
+"Collective Effort",
+"Steward of Valeron",
+"Cyclops Superconductor",
+"Cauldron's Gift",
+"Giant Tortoise",
+"Angel of the Dire Hour",
+"Righteousness",
+"Eclipsed Flamekin",
+"Summon: Kujata",
+"Defiler of Flesh",
+"Hook Horror",
+"Lim-Dûl's Vault",
+"Sarinth Greatwurm",
+"Ironclaw Orcs",
+"Inga and Esika",
+"Amphibious Kavu",
+"Threefold Thunderhulk",
+"Eternal Thirst",
+"Halcyon Glaze",
+"Frightshroud Courier",
+"Freestrider Lookout",
+"Tergrid's Shadow",
+"Seer of Stolen Sight",
+"Gandalf, Wandering Wizard",
+"Foe-Razer Regent",
+"Balduvian Trading Post"
+],
+"samples": [
+"Teysa Karlov",
+"Agent Venom",
+"Arcane Signet",
+"Ashnod's Altar",
+"Assault Intercessor",
+"Ayli, Eternal Pilgrim",
+"Blood Artist",
+"Bone Shards",
+"Butcher of Malakir",
+"Carrion Feeder",
+"Command Tower",
+"Corrupted Conviction",
+"Costly Plunder",
+"Cruel Celebrant",
+"Denethor, Ruling Steward",
+"Despark",
+"Diabolic Tutor",
+"Dire Tactics",
+"Drivnod, Carnage Dominus",
+"Eaten Alive",
+"Elas il-Kor, Sadistic Pilgrim",
+"Elspeth, Storm Slayer",
+"Falkenrath Noble",
+"Feast of the Victorious Dead",
+"Field of Souls",
+"Final Payment",
+"Final Vengeance",
+"Funeral Room // Awakening Hall",
+"Get Lost",
+"Hallowed Spiritkeeper",
+"Hidden Stockpile",
+"Imperious Oligarch",
+"Luminous Broodmoth",
+"Massacre Wurm",
+"Mirkwood Bats",
+"Mortify",
+"Norn's Wellspring",
+"Ogre Slumlord",
+"Open the Graves",
+"Orzhov Enforcer",
+"Plains",
+"Priest of the Crossing",
+"Read the Bones",
+"Reassembling Skeleton",
+"Scoured Barrens",
+"Shoot the Sheriff",
+"Sifter of Skulls",
+"Skullclamp",
+"Sol Ring",
+"Solemn Simulacrum",
+"Swamp",
+"Syr Konrad, the Grim",
+"Temple of Silence",
+"Thalisse, Reverent Medium",
+"The Masamune",
+"The Meathook Massacre",
+"Tithe Taker",
+"Transmogrant Altar",
+"Utter End",
+"Vault of the Archangel",
+"Victimize",
+"Village Rites",
+"Vindictive Vampire",
+"Whisper, Blood Liturgist",
+"Woe Strider",
+"Yahenni, Undying Partisan",
+"Zahur, Glory's Past",
+"Zulaport Cutthroat",
+"Adeline, Resplendent Cathar",
+"Akroma's Will",
+"Anguished Unmaking",
+"Black Market Connections",
+"Braids, Arisen Nightmare",
+"Caves of Koilos",
+"Chittering Witch",
+"Chthonian Nightmare",
+"Concealed Courtyard",
+"Deadly Dispute",
+"Eiganjo, Seat of the Empire",
+"Enduring Innocence",
+"Enduring Tenacity",
+"Fabled Passage",
+"Feed the Swarm",
+"Ghostly Prison",
+"Go for the Throat",
+"Godless Shrine",
+"Gollum, Patient Plotter",
+"Grim Haruspex",
+"Grim Hireling",
+"Infernal Grasp",
+"Isolated Chapel",
+"Lightning Greaves",
+"Lotho, Corrupt Shirriff",
+"Midnight Reaper",
+"Mind Stone",
+"Mondrak, Glory Dominus",
+"Morbid Opportunist",
+"Myr Battlesphere",
+"Night's Whisper",
+"Ophiomancer",
+"Orcish Bowmasters",
+"Palladium Myr",
+"Path to Exile",
+"Phyrexian Arena",
+"Pitiless Plunderer",
+"Priest of Forgotten Gods",
+"Restless Fortress",
+"Roaming Throne",
+"Scrap Trawler",
+"Shadowy Backstreet",
+"Shattered Sanctum",
+"Sheoldred, Whispering One",
+"Silent Clearing",
+"Smothering Tithe",
+"Stroke of Midnight",
+"Swiftfoot Boots",
+"Swords to Plowshares",
+"Takenuma, Abandoned Mire",
+"Talisman of Hierarchy",
+"The One Ring",
+"The Soul Stone",
+"Unearth",
+"Vampiric Rites",
+"Vein Ripper",
+"Warren Soultrader",
+"Wayfarer's Bauble",
+"Whip of Erebos",
+"Withering Torment",
+"Worn Powerstone",
+"Wurmcoil Engine",
+"Krenko, Tin Street Kingpin",
+"Abrade",
+"Beetleback Chief",
+"Big Score",
+"Birgi, God of Storytelling",
+"Brash Taunter",
+"Breeches, Eager Pillager",
+"Castle Embereth",
+"Chandra's Ignition",
+"Chaos Warp",
+"Crackle with Power",
+"Crime Novelist",
+"Den of the Bugbear",
+"Dragon Fodder",
+"Dragonlord's Servant",
+"Empty the Warrens",
+"Evolving Wilds",
+"Fable of the Mirror-Breaker",
+"Fiery Confluence",
+"Forsaken Monument",
+"General Kreat, the Boltbringer",
+"Goblin Chieftain",
+"Goblin Engineer",
+"Goblin Instigator",
+"Goblin Matron",
+"Goblin Negotiation",
+"Goblin Rabblemaster",
+"Goblin Sharpshooter",
+"Goblin Trashmaster",
+"Goblin Warchief",
+"Goro-Goro, Disciple of Ryusei",
+"Great Train Heist",
+"Guttersnipe",
+"Hexing Squelcher",
+"Hobgoblin Bandit Lord",
+"Hordeling Outburst",
+"Howlsquad Heavy",
+"Jeska's Will",
+"Krenko's Command",
+"Krenko, Mob Boss",
+"Laelia, the Blade Reforged",
+"Legion Warboss",
+"Light Up the Stage",
+"Lightning Bolt",
+"Lightning Strike",
+"Mountain",
+"Muxus, Goblin Grandee",
+"Pashalik Mons",
+"Professional Face-Breaker",
+"Purphoros, God of the Forge",
+"Ramunap Ruins",
+"Rising of the Day",
+"Rogue's Passage",
+"Searslicer Goblin",
+"Shock",
+"Siege-Gang Commander",
+"Skirk Prospector",
+"Sokenzan, Crucible of Defiance",
+"Squee, the Immortal",
+"Sting, the Glinting Dagger",
+"The Last Agni Kai",
+"Nissa, Who Shakes the World",
+"Ancient Greenwarden",
+"Archdruid's Charm",
+"Ashaya, Soul of the Wild",
+"Beast Whisperer",
+"Birds of Paradise",
+"Bloom Tender",
+"Boseiju, Who Endures",
+"Burnished Hart",
+"Bushwhack",
+"Castle Garenbrig",
+"Craterhoof Behemoth",
+"Cultivate",
+"Delighted Halfling",
+"Doubling Season",
+"Dryad of the Ilysian Grove",
+"Elvish Mystic",
+"Entish Restoration",
+"Eternal Witness",
+"Evolution Sage",
+"Explore",
+"Forest",
+"Garruk's Uprising",
+"Ghalta, Primal Hunger",
+"Ghalta, Stampede Tyrant",
+"Guardian Project",
+"Harrow",
+"Heroic Intervention",
+"Icetill Explorer",
+"Inscription of Abundance",
+"Kodama of the West Tree",
+"Kogla, the Titan Ape",
+"Lair of the Hydra",
+"Legolas's Quick Reflexes",
+"Llanowar Elves",
+"Lotus Cobra",
+"Lumra, Bellow of the Woods",
+"Meteor Golem",
+"Mox Amber",
+"Nyxbloom Ancient",
+"Old Gnawbone",
+"Ornithopter of Paradise",
+"Patchwork Banner",
+"Ram Through",
+"Rampaging Baloths",
+"Rampant Growth",
+"Return of the Wildspeaker",
+"Rishkar's Expertise",
+"Scute Swarm",
+"Springbloom Druid",
+"Springheart Nantuko",
+"The Great Henge",
+"Tireless Provisioner",
+"Tireless Tracker",
+"Ugin, Eye of the Storms",
+"Ugin, the Ineffable",
+"Worldly Tutor",
+"Tetsuko Umezawa, Fugitive",
+"An Offer You Can't Refuse",
+"Archaeomancer",
+"Archmage Emeritus",
+"Ascendant Spirit",
+"Baral, Chief of Compliance",
+"Basilisk Collar",
+"Bilbo, Luckwearer",
+"Borne Upon a Wind",
+"Brainstorm",
+"Castle Vantress",
+"Chasm Skulker",
+"Consider",
+"Counterspell",
+"Cryptic Command",
+"Cyclonic Rift",
+"Drake Hatcher",
+"Faerie Mastermind",
+"Force of Negation",
+"Ghostly Pilferer",
+"Guildpact Informant",
+"Hall of Storm Giants",
+"Hullbreaker Horror",
+"Into the Flood Maw",
+"Island",
+"Ledger Shredder",
+"Liberator, Urza's Battlethopter",
+"Merfolk Windrobber",
+"Mischievous Catgeist",
+"Mithril Coat",
+"Mystic Sanctuary",
+"Negate",
+"Opt",
+"Ornithopter",
+"Otawara, Soaring City",
+"Panharmonicon",
+"Ponder",
+"Pongify",
+"Preordain",
+"Pristine Talisman",
+"Pull from Tomorrow",
+"Rapid Hybridization",
+"Ray Fillet, Wave Warrior",
+"Rhystic Study",
+"Ruin Crab",
+"Shoreline Looter",
+"Silent Hallcreeper",
+"Siren Stormtamer",
+"Snapcaster Mage",
+"Spell Pierce",
+"Startled Awake",
+"Sublime Epiphany",
+"Thrummingbird",
+"Treasure Cruise",
+"Triskaidekaphile",
+"Wan Shi Tong, Librarian",
+"Wharf Infiltrator",
+"Alms Collector",
+"Alseid of Life's Bounty",
+"Always Watching",
+"Anointed Procession",
+"Archivist of Oghma",
+"Austere Command",
+"Banner of Kinship",
+"Benalish Marshal",
+"Bonders' Enclave",
+"Brimaz, King of Oreskos",
+"Bygone Bishop",
+"Captain of the Watch",
+"Castle Ardenvale",
+"Cathars' Crusade",
+"Clever Concealment",
+"Coat of Arms",
+"Council's Judgment",
+"Declaration in Stone",
+"Divine Visitation",
+"Elesh Norn, Grand Cenobite",
+"Elspeth, Knight-Errant",
+"Elspeth, Sun's Champion",
+"Emeria, the Sky Ruin",
+"Enlightened Tutor",
+"Esper Sentinel",
+"Felidar Retreat",
+"Field of Ruin",
+"Finale of Glory",
+"Geist-Honored Monk",
+"Generous Gift",
+"Gideon, Ally of Zendikar",
+"Giver of Runes",
+"Glorious Anthem",
+"Hanged Executioner",
+"Hero of Bladehold",
+"Increasing Devotion",
+"Intangible Virtue",
+"Jazal Goldmane",
+"Legion's Landing",
+"Marble Diamond",
+"Martial Coup",
+"Mentor of the Meek",
+"Monastery Mentor",
+"Moonshaker Cavalry",
+"Mother of Runes",
+"Myriad Landscape",
+"Nykthos, Shrine to Nyx",
+"Pearl Medallion",
+"Rabble Rousing",
+"Radiant Fountain",
+"Ranger-Captain of Eos",
+"Recruiter of the Guard",
+"Reverent Hoplite",
+"Rumor Gatherer",
+"Secluded Steppe",
+"Secure the Wastes",
+"Selfless Spirit",
+"Serra's Sanctum",
+"Spectral Procession",
+"Staff of the Storyteller",
+"Terramorphic Expanse",
+"Thought Vessel",
+"Timely Reinforcements",
+"Tocasia's Welcome",
+"Twilight Drover",
+"War Room",
+"Welcoming Vampire",
+"Windbrisk Heights",
+"Veyran, Voice of Duality",
+"Aether Gale",
+"Arid Mesa",
+"Ashling, Flame Dancer",
+"Balmor, Battlemage Captain",
+"Blasphemous Act",
+"Bloodstained Mire",
+"Chain Reaction",
+"Demolition Field",
+"Electrostatic Field",
+"Enter the Enigma",
+"Expressive Iteration",
+"Fiery Islet",
+"Finale of Revelation",
+"Fire Nation Palace",
+"Firebrand Archer",
+"Flame of Anor",
+"Flooded Strand",
+"Frantic Search",
+"Harmonic Prodigy",
+"Izzet Boilerworks",
+"Jace, Vryn's Prodigy",
+"Kessig Flamebreather",
+"Kitsa, Otterball Elite",
+"Lindblum, Industrial Regency",
+"Lórien Revealed",
+"Mana Sculpt",
+"Metallurgic Summonings",
+"Mistrise Village",
+"Misty Rainforest",
+"Murmuring Mystic",
+"Mystical Tutor",
+"Narset's Reversal",
+"Personal Tutor",
+"Polluted Delta",
+"Primal Amulet",
+"Prismari Command",
+"Ral, Crackling Wit",
+"Reinterpret",
+"Reliquary Tower",
+"Resculpt",
+"Rite of the Dragoncaller",
+"Riverpyre Verge",
+"Rootha, Mastering the Moment",
+"Scalding Tarn",
+"Scavenger Grounds",
+"Scorched Geyser",
+"Shark Typhoon",
+"Shivan Reef",
+"Silundi Vision",
+"Slip Through Space",
+"Steam Vents",
+"Storm-Kiln Artist",
+"Stormcarved Coast",
+"Stormcatch Mentor",
+"Stroke of Genius",
+"Sulfur Falls",
+"Talisman of Creativity",
+"Talrand, Sky Summoner",
+"Thermo-Alchemist",
+"Third Path Iconoclast",
+"Thunderclap Drake",
+"Thundering Falls",
+"Training Center",
+"Turbulent Springs",
+"Untimely Malfunction",
+"Wooded Foothills",
+"Young Pyromancer",
+"Faerie Dreamthief",
+"Deep-Cavern Bat",
+"Vampire Gourmand",
+"Twilight Diviner",
+"Starving Revenant",
+"Kaito, Bane of Nightmares",
+"Heartless Act",
+"Get Out",
+"Spellgyre",
+"Risky Research",
+"Freeze in Place",
+"Undercity Sewers",
+"Frenzied Baloth",
+"Thornweald Archer",
+"Gnarlid Colony",
+"Thrashing Brontodon",
+"Regal Imperiosaur",
+"Pugnacious Hammerskull",
+"Hulking Raptor",
+"Bite Down",
+"Giant Growth",
+"Primal Might",
+"Fanatical Firebrand",
+"Reckless Lackey",
+"Razorkin Needlehead",
+"Hearthborn Battler",
+"Burst Lightning",
+"Boltwave",
+"Goreclaw, Terror of Qal Sisma",
+"Apex Devastator",
+"Beast Within",
+"Bighorner Rancher",
+"Bloomvine Regent",
+"Bridgeworks Battle",
+"Collective Resistance",
+"Concordant Crossroads",
+"Cultivator Colossus",
+"Disciple of Freyalise",
+"Early Harvest",
+"Emerald Medallion",
+"Fanatic of Rhonas",
+"Fyndhorn Elves",
+"Garruk, Primal Hunter",
+"Ghalta the Unstoppable",
+"God-Eternal Rhonas",
+"Greater Good",
+"Gwenna, Eyes of Gaea",
+"Hunter's Insight",
+"Ilysian Caryatid",
+"Khalni Ambush",
+"Kona, Rescue Beastie",
+"Last March of the Ents",
+"Life's Legacy",
+"Lifestream's Blessing",
+"Momentous Fall",
+"Mosswort Bridge",
+"Nature's Lore",
+"Ohran Frostfang",
+"Ojer Kaslem, Deepest Growth",
+"Primeval Protector",
+"Railway Brawler",
+"Regal Behemoth",
+"Season of Gathering",
+"Selvala, Heart of the Wilds",
+"Shamanic Revelation",
+"Shared Roots",
+"Silverback Elder",
+"Soul's Majesty",
+"Surrak and Goreclaw",
+"The Earth King",
+"The Legend of Kyoshi",
+"Three Visits",
+"Topiary Stomper",
+"Unnatural Growth",
+"Vorinclex",
+"Wayward Swordtooth",
+"Zopandrel, Hunger Dominus",
+"Lathril, Blade of the Elves",
+"Abomination of Llanowar",
+"Abrupt Decay",
+"Asceticism",
+"Assassin's Trophy",
+"Beastmaster Ascension",
+"Canopy Tactician",
+"Demonic Tutor",
+"Dwynen, Gilt-Leaf Daen",
+"Elderfang Venom",
+"Eldrazi Monument",
+"Elves of Deep Shadow",
+"Elvish Archdruid",
+"Elvish Clancaller",
+"Elvish Promenade",
+"Elvish Warmaster",
+"Ezuri, Renegade Leader",
+"Gala Greeters",
+"Golgari Charm",
+"Greenweaver Druid",
+"Immaculate Magistrate",
+"Imperious Perfect",
+"Inspiring Call",
+"Jaheira, Friend of the Forest",
+"Leaf-Crowned Visionary",
+"Lifecrafter's Bestiary",
+"Llanowar Tribe",
+"Llanowar Visionary",
+"Llanowar Wastes",
+"Lys Alana Huntmaster",
+"Marwyn, the Nurturer",
+"Miara, Thorn of the Glade",
+"Overgrown Tomb",
+"Poison-Tip Archer",
+"Priest of Titania",
+"Quest for Renewal",
+"Realmwalker",
+"Reclamation Sage",
+"Ruthless Winnower",
+"Seedborn Muse",
+"Shaman of the Pack",
+"Skemfar Avenger",
+"Skemfar Shadowsage",
+"Tear Asunder",
+"Throne of the God-Pharaoh",
+"Timberwatch Elf",
+"Tyvar, Jubilant Brawler",
+"Underground Mortuary",
+"Wellwisher",
+"Whispersilk Cloak",
+"Wirewood Lodge",
+"Wolverine Riders",
+"Wood Elves",
+"Wrap in Vigor",
+"Light-Paws, Emperor's Voice",
+"All That Glitters",
+"Angelic Destiny",
+"Angelic Gift",
+"Benevolent Blessing",
+"Blacksmith's Skill",
+"Brilliant Wings",
+"Cartouche of Solidarity",
+"Cavern of Souls",
+"Celestial Mantle",
+"Chains of Custody",
+"Cho-Manno's Blessing",
+"Conviction",
+"Daybreak Coronet",
+"Ethereal Armor",
+"Feather of Flight",
+"Felidar Umbra",
+"Galadriel's Dismissal",
+"Gauntlets of Light",
+"Grand Abolisher",
+"Gryff's Boon",
+"Hall of Heliod's Generosity",
+"Holy Mantle",
+"Hyena Umbra",
+"Idolized",
+"Kor Spiritdancer",
+"Land Tax",
+"Lashknife",
+"Mantle of the Ancients",
+"Mask of Law and Grace",
+"Mistveil Plains",
+"Open the Armory",
+"Optimistic Scavenger",
+"Ossification",
+"Pariah",
+"Pearl-Ear, Imperial Advisor",
+"Plaza of Heroes",
+"Replenish",
+"Restoration Magic",
+"Retether",
+"Sage's Reverie",
+"Sentinel's Eyes",
+"Shardmage's Rescue",
+"Sheltered by Ghosts",
+"Shield of Duty and Reason",
+"Sigarda's Aid",
+"Skrelv, Defector Mite",
+"Snow-Covered Plains",
+"Songbirds' Blessing",
+"Spectra Ward",
+"Spirit Link",
+"Spirit Mantle",
+"Starfield Mystic",
+"Stoneskin",
+"Surge of Salvation",
+"Teferi's Protection",
+"The Mind Stone",
+"Triclopean Sight",
+"Twinblade Blessing",
+"Unquestioned Authority",
+"Witch Enchanter",
+"With Great Power . . .",
+"Zealot's Conviction"
+],
+"scryfall": {
+"Abomination of Llanowar": {
+"cmc": 3.0,
+"color_identity": [
+"B",
+"G"
+],
+"layout": "normal",
+"name": "Abomination of Llanowar",
+"type_line": "Legendary Creature — Elf Horror"
+},
+"Abrade": {
+"cmc": 2.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Abrade",
+"type_line": "Instant"
+},
+"Abrupt Decay": {
+"cmc": 2.0,
+"color_identity": [
+"B",
+"G"
+],
+"layout": "normal",
+"name": "Abrupt Decay",
+"type_line": "Instant"
+},
+"Acorn Harvest": {
+"cmc": 4.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Acorn Harvest",
+"type_line": "Sorcery"
+},
+"Adeline, Resplendent Cathar": {
+"cmc": 3.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Adeline, Resplendent Cathar",
+"type_line": "Legendary Creature — Human Knight"
+},
+"Aether Gale": {
+"cmc": 5.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Aether Gale",
+"type_line": "Sorcery"
+},
+"Affectionate Indrik": {
+"cmc": 6.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Affectionate Indrik",
+"type_line": "Creature — Beast"
+},
+"Agate Assault": {
+"cmc": 3.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Agate Assault",
+"type_line": "Sorcery"
+},
+"Agent Venom": {
+"cmc": 3.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Agent Venom",
+"type_line": "Legendary Creature — Symbiote Soldier Hero"
+},
+"Ajani, Caller of the Pride": {
+"cmc": 3.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Ajani, Caller of the Pride",
+"type_line": "Legendary Planeswalker — Ajani"
+},
+"Akroma's Will": {
+"cmc": 4.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Akroma's Will",
+"type_line": "Instant"
+},
+"Alicia Masters, Skilled Sculptor": {
+"cmc": 2.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Alicia Masters, Skilled Sculptor",
+"type_line": "Legendary Creature — Human Artificer"
+},
+"All That Glitters": {
+"cmc": 2.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "All That Glitters",
+"type_line": "Enchantment — Aura"
+},
+"Alms Collector": {
+"cmc": 4.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Alms Collector",
+"type_line": "Creature — Cat Cleric"
+},
+"Alseid of Life's Bounty": {
+"cmc": 1.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Alseid of Life's Bounty",
+"type_line": "Enchantment Creature — Nymph"
+},
+"Always Watching": {
+"cmc": 3.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Always Watching",
+"type_line": "Enchantment"
+},
+"Amphibious Kavu": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Amphibious Kavu",
+"type_line": "Creature — Kavu"
+},
+"An Offer You Can't Refuse": {
+"cmc": 1.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "An Offer You Can't Refuse",
+"type_line": "Instant"
+},
+"Ancient Greenwarden": {
+"cmc": 6.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Ancient Greenwarden",
+"type_line": "Creature — Elemental"
+},
+"Angel of the Dire Hour": {
+"cmc": 7.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Angel of the Dire Hour",
+"type_line": "Creature — Angel"
+},
+"Angelic Destiny": {
+"cmc": 4.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Angelic Destiny",
+"type_line": "Enchantment — Aura"
+},
+"Angelic Gift": {
+"cmc": 2.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Angelic Gift",
+"type_line": "Enchantment — Aura"
+},
+"Anguished Unmaking": {
+"cmc": 3.0,
+"color_identity": [
+"B",
+"W"
+],
+"layout": "normal",
+"name": "Anguished Unmaking",
+"type_line": "Instant"
+},
+"Anointed Procession": {
+"cmc": 4.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Anointed Procession",
+"type_line": "Enchantment"
+},
+"Apex Devastator": {
+"cmc": 10.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Apex Devastator",
+"type_line": "Creature — Chimera Hydra"
+},
+"Apex Hawks": {
+"cmc": 3.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Apex Hawks",
+"type_line": "Creature — Bird"
+},
+"Aphetto Grifter": {
+"cmc": 3.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Aphetto Grifter",
+"type_line": "Creature — Human Wizard"
+},
+"Arcane Signet": {
+"cmc": 2.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Arcane Signet",
+"type_line": "Artifact"
+},
+"Arcbound Hybrid": {
+"cmc": 4.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Arcbound Hybrid",
+"type_line": "Artifact Creature — Beast"
+},
+"Archaeomancer": {
+"cmc": 4.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Archaeomancer",
+"type_line": "Creature — Human Wizard"
+},
+"Archdruid's Charm": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Archdruid's Charm",
+"type_line": "Instant"
+},
+"Archive Trap": {
+"cmc": 5.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Archive Trap",
+"type_line": "Instant — Trap"
+},
+"Archivist of Oghma": {
+"cmc": 2.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Archivist of Oghma",
+"type_line": "Creature — Halfling Cleric"
+},
+"Archmage Emeritus": {
+"cmc": 4.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Archmage Emeritus",
+"type_line": "Creature — Human Wizard"
+},
+"Arid Mesa": {
+"cmc": 0.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Arid Mesa",
+"type_line": "Land"
+},
+"Ascendant Spirit": {
+"cmc": 1.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Ascendant Spirit",
+"type_line": "Snow Creature — Spirit"
+},
+"Asceticism": {
+"cmc": 5.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Asceticism",
+"type_line": "Enchantment"
+},
+"Ashaya, Soul of the Wild": {
+"cmc": 5.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Ashaya, Soul of the Wild",
+"type_line": "Legendary Creature — Elemental"
+},
+"Ashling, Flame Dancer": {
+"cmc": 4.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Ashling, Flame Dancer",
+"type_line": "Legendary Creature — Elemental Shaman"
+},
+"Ashnod's Altar": {
+"cmc": 3.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Ashnod's Altar",
+"type_line": "Artifact"
+},
+"Assassin's Trophy": {
+"cmc": 2.0,
+"color_identity": [
+"B",
+"G"
+],
+"layout": "normal",
+"name": "Assassin's Trophy",
+"type_line": "Instant"
+},
+"Assault Intercessor": {
+"cmc": 3.0,
+"color_identity": [
+"B",
+"W"
+],
+"layout": "normal",
+"name": "Assault Intercessor",
+"type_line": "Creature — Astartes Warrior"
+},
+"Assert Authority": {
+"cmc": 7.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Assert Authority",
+"type_line": "Instant"
+},
+"Atris, Oracle of Half-Truths": {
+"cmc": 4.0,
+"color_identity": [
+"B",
+"U"
+],
+"layout": "normal",
+"name": "Atris, Oracle of Half-Truths",
+"type_line": "Legendary Creature — Human Advisor"
+},
+"Aurelia's Vindicator": {
+"cmc": 4.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Aurelia's Vindicator",
+"type_line": "Creature — Angel"
+},
+"Austere Command": {
+"cmc": 6.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Austere Command",
+"type_line": "Sorcery"
+},
+"Ayli, Eternal Pilgrim": {
+"cmc": 2.0,
+"color_identity": [
+"B",
+"W"
+],
+"layout": "normal",
+"name": "Ayli, Eternal Pilgrim",
+"type_line": "Legendary Creature — Kor Cleric"
+},
+"Balduvian Trading Post": {
+"cmc": 0.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Balduvian Trading Post",
+"type_line": "Land"
+},
+"Balmor, Battlemage Captain": {
+"cmc": 2.0,
+"color_identity": [
+"R",
+"U"
+],
+"layout": "normal",
+"name": "Balmor, Battlemage Captain",
+"type_line": "Legendary Creature — Bird Wizard"
+},
+"Banishing Slash": {
+"cmc": 2.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Banishing Slash",
+"type_line": "Sorcery"
+},
+"Banner of Kinship": {
+"cmc": 5.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Banner of Kinship",
+"type_line": "Artifact"
+},
+"Baral, Chief of Compliance": {
+"cmc": 2.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Baral, Chief of Compliance",
+"type_line": "Legendary Creature — Human Wizard"
+},
+"Basilisk Collar": {
+"cmc": 1.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Basilisk Collar",
+"type_line": "Artifact — Equipment"
+},
+"Beast Whisperer": {
+"cmc": 4.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Beast Whisperer",
+"type_line": "Creature — Elf Druid"
+},
+"Beast Within": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Beast Within",
+"type_line": "Instant"
+},
+"Beastmaster Ascension": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Beastmaster Ascension",
+"type_line": "Enchantment"
+},
+"Beetleback Chief": {
+"cmc": 4.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Beetleback Chief",
+"type_line": "Creature — Goblin Warrior"
+},
+"Benalish Marshal": {
+"cmc": 3.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Benalish Marshal",
+"type_line": "Creature — Human Knight"
+},
+"Benevolent Blessing": {
+"cmc": 2.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Benevolent Blessing",
+"type_line": "Enchantment — Aura"
+},
+"Big Score": {
+"cmc": 4.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Big Score",
+"type_line": "Instant"
+},
+"Bighorner Rancher": {
+"cmc": 5.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Bighorner Rancher",
+"type_line": "Creature — Human Ranger"
+},
+"Bilbo, Luckwearer": {
+"cmc": 2.0,
+"color_identity": [
+"U"
+],
+"layout": "adventure",
+"name": "Bilbo, Luckwearer // Burglar's Plot",
+"type_line": "Legendary Creature — Halfling Rogue // Sorcery — Adventure"
+},
+"Birds of Paradise": {
+"cmc": 1.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Birds of Paradise",
+"type_line": "Creature — Bird"
+},
+"Birgi, God of Storytelling": {
+"cmc": 3.0,
+"color_identity": [
+"R"
+],
+"layout": "modal_dfc",
+"name": "Birgi, God of Storytelling // Harnfel, Horn of Bounty",
+"type_line": "Legendary Creature — God // Legendary Artifact"
+},
+"Bite Down": {
+"cmc": 2.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Bite Down",
+"type_line": "Instant"
+},
+"Black Market Connections": {
+"cmc": 3.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Black Market Connections",
+"type_line": "Enchantment"
+},
+"Blacksmith's Skill": {
+"cmc": 1.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Blacksmith's Skill",
+"type_line": "Instant"
+},
+"Blade of the Swarm": {
+"cmc": 4.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Blade of the Swarm",
+"type_line": "Creature — Insect Assassin"
+},
+"Blasphemous Act": {
+"cmc": 9.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Blasphemous Act",
+"type_line": "Sorcery"
+},
+"Blood Artist": {
+"cmc": 2.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Blood Artist",
+"type_line": "Creature — Vampire"
+},
+"Blood Clock": {
+"cmc": 4.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Blood Clock",
+"type_line": "Artifact"
+},
+"Bloodborn Scoundrels": {
+"cmc": 6.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Bloodborn Scoundrels",
+"type_line": "Creature — Vampire Rogue"
+},
+"Bloodfire Dwarf": {
+"cmc": 1.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Bloodfire Dwarf",
+"type_line": "Creature — Dwarf"
+},
+"Bloodline Bidding": {
+"cmc": 8.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Bloodline Bidding",
+"type_line": "Sorcery"
+},
+"Bloodstained Mire": {
+"cmc": 0.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Bloodstained Mire",
+"type_line": "Land"
+},
+"Bloodtithe Harvester": {
+"cmc": 2.0,
+"color_identity": [
+"B",
+"R"
+],
+"layout": "normal",
+"name": "Bloodtithe Harvester",
+"type_line": "Creature — Vampire"
+},
+"Bloom Tender": {
+"cmc": 2.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Bloom Tender",
+"type_line": "Creature — Elf Druid"
+},
+"Bloomvine Regent": {
+"cmc": 5.0,
+"color_identity": [
+"G"
+],
+"layout": "adventure",
+"name": "Bloomvine Regent // Claim Territory",
+"type_line": "Creature — Dragon // Sorcery — Omen"
+},
+"Boltwave": {
+"cmc": 1.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Boltwave",
+"type_line": "Sorcery"
+},
+"Bonders' Enclave": {
+"cmc": 0.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Bonders' Enclave",
+"type_line": "Land"
+},
+"Bone Shards": {
+"cmc": 1.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Bone Shards",
+"type_line": "Sorcery"
+},
+"Boreal Centaur": {
+"cmc": 2.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Boreal Centaur",
+"type_line": "Snow Creature — Centaur Warrior"
+},
+"Borne Upon a Wind": {
+"cmc": 2.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Borne Upon a Wind",
+"type_line": "Instant"
+},
+"Boseiju, Who Endures": {
+"cmc": 0.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Boseiju, Who Endures",
+"type_line": "Legendary Land"
+},
+"Braids, Arisen Nightmare": {
+"cmc": 3.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Braids, Arisen Nightmare",
+"type_line": "Legendary Creature — Nightmare"
+},
+"Brainstorm": {
+"cmc": 1.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Brainstorm",
+"type_line": "Instant"
+},
+"Brash Taunter": {
+"cmc": 5.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Brash Taunter",
+"type_line": "Creature — Goblin"
+},
+"Brazen Blademaster": {
+"cmc": 3.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Brazen Blademaster",
+"type_line": "Creature — Orc Pirate"
+},
+"Breeches, Eager Pillager": {
+"cmc": 3.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Breeches, Eager Pillager",
+"type_line": "Legendary Creature — Goblin Pirate"
+},
+"Bridgeworks Battle": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "modal_dfc",
+"name": "Bridgeworks Battle // Tanglespan Bridgeworks",
+"type_line": "Sorcery // Land"
+},
+"Brilliant Wings": {
+"cmc": 2.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Brilliant Wings",
+"type_line": "Enchantment — Aura"
+},
+"Brimaz, King of Oreskos": {
+"cmc": 3.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Brimaz, King of Oreskos",
+"type_line": "Legendary Creature — Cat Soldier"
+},
+"Bronze Horse": {
+"cmc": 7.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Bronze Horse",
+"type_line": "Artifact Creature — Horse"
+},
+"Burning-Fist Minotaur": {
+"cmc": 2.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Burning-Fist Minotaur",
+"type_line": "Creature — Minotaur Wizard"
+},
+"Burnished Hart": {
+"cmc": 3.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Burnished Hart",
+"type_line": "Artifact Creature — Elk"
+},
+"Burst Lightning": {
+"cmc": 1.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Burst Lightning",
+"type_line": "Instant"
+},
+"Bushwhack": {
+"cmc": 1.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Bushwhack",
+"type_line": "Sorcery"
+},
+"Butcher of Malakir": {
+"cmc": 7.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Butcher of Malakir",
+"type_line": "Creature — Vampire Warrior"
+},
+"Bygone Bishop": {
+"cmc": 3.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Bygone Bishop",
+"type_line": "Creature — Spirit Cleric"
+},
+"Canopy Tactician": {
+"cmc": 4.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Canopy Tactician",
+"type_line": "Creature — Elf Warrior"
+},
+"Captain of the Watch": {
+"cmc": 6.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Captain of the Watch",
+"type_line": "Creature — Human Soldier"
+},
+"Carrion Feeder": {
+"cmc": 1.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Carrion Feeder",
+"type_line": "Creature — Zombie"
+},
+"Cartouche of Solidarity": {
+"cmc": 1.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Cartouche of Solidarity",
+"type_line": "Enchantment — Aura Cartouche"
+},
+"Castle Ardenvale": {
+"cmc": 0.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Castle Ardenvale",
+"type_line": "Land"
+},
+"Castle Embereth": {
+"cmc": 0.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Castle Embereth",
+"type_line": "Land"
+},
+"Castle Garenbrig": {
+"cmc": 0.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Castle Garenbrig",
+"type_line": "Land"
+},
+"Castle Vantress": {
+"cmc": 0.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Castle Vantress",
+"type_line": "Land"
+},
+"Cathars' Crusade": {
+"cmc": 5.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Cathars' Crusade",
+"type_line": "Enchantment"
+},
+"Cauldron's Gift": {
+"cmc": 5.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Cauldron's Gift",
+"type_line": "Sorcery"
+},
+"Cavern of Souls": {
+"cmc": 0.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Cavern of Souls",
+"type_line": "Land"
+},
+"Caves of Koilos": {
+"cmc": 0.0,
+"color_identity": [
+"B",
+"W"
+],
+"layout": "normal",
+"name": "Caves of Koilos",
+"type_line": "Land"
+},
+"Ceaseless Conflict": {
+"cmc": 5.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Ceaseless Conflict",
+"type_line": "Sorcery"
+},
+"Celestial Mantle": {
+"cmc": 6.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Celestial Mantle",
+"type_line": "Enchantment — Aura"
+},
+"Chain Reaction": {
+"cmc": 4.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Chain Reaction",
+"type_line": "Sorcery"
+},
+"Chains of Custody": {
+"cmc": 3.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Chains of Custody",
+"type_line": "Enchantment — Aura"
+},
+"Chambered Nautilus": {
+"cmc": 3.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Chambered Nautilus",
+"type_line": "Creature — Nautilus Beast"
+},
+"Chandra's Ignition": {
+"cmc": 5.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Chandra's Ignition",
+"type_line": "Sorcery"
+},
+"Chaos Warp": {
+"cmc": 3.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Chaos Warp",
+"type_line": "Instant"
+},
+"Chasm Skulker": {
+"cmc": 3.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Chasm Skulker",
+"type_line": "Creature — Squid Horror"
+},
+"Chemister's Trick": {
+"cmc": 2.0,
+"color_identity": [
+"R",
+"U"
+],
+"layout": "normal",
+"name": "Chemister's Trick",
+"type_line": "Instant"
+},
+"Chittering Witch": {
+"cmc": 4.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Chittering Witch",
+"type_line": "Creature — Human Warlock"
+},
+"Cho-Manno's Blessing": {
+"cmc": 2.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Cho-Manno's Blessing",
+"type_line": "Enchantment — Aura"
+},
+"Chorus of Might": {
+"cmc": 4.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Chorus of Might",
+"type_line": "Instant"
+},
+"Chthonian Nightmare": {
+"cmc": 2.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Chthonian Nightmare",
+"type_line": "Enchantment"
+},
+"Clever Concealment": {
+"cmc": 4.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Clever Concealment",
+"type_line": "Instant"
+},
+"Coat of Arms": {
+"cmc": 5.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Coat of Arms",
+"type_line": "Artifact"
+},
+"Collective Effort": {
+"cmc": 3.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Collective Effort",
+"type_line": "Sorcery"
+},
+"Collective Resistance": {
+"cmc": 2.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Collective Resistance",
+"type_line": "Instant"
+},
+"Colossodon Yearling": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Colossodon Yearling",
+"type_line": "Creature — Beast"
+},
+"Combine Guildmage": {
+"cmc": 2.0,
+"color_identity": [
+"G",
+"U"
+],
+"layout": "normal",
+"name": "Combine Guildmage",
+"type_line": "Creature — Merfolk Wizard"
+},
+"Command Tower": {
+"cmc": 0.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Command Tower",
+"type_line": "Land"
+},
+"Concealed Courtyard": {
+"cmc": 0.0,
+"color_identity": [
+"B",
+"W"
+],
+"layout": "normal",
+"name": "Concealed Courtyard",
+"type_line": "Land"
+},
+"Concordant Crossroads": {
+"cmc": 1.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Concordant Crossroads",
+"type_line": "World Enchantment"
+},
+"Conductor of Cacophony": {
+"cmc": 4.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Conductor of Cacophony",
+"type_line": "Creature — Demon"
+},
+"Consider": {
+"cmc": 1.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Consider",
+"type_line": "Instant"
+},
+"Constricting Sliver": {
+"cmc": 6.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Constricting Sliver",
+"type_line": "Creature — Sliver"
+},
+"Conviction": {
+"cmc": 2.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Conviction",
+"type_line": "Enchantment — Aura"
+},
+"Coppercoat Vanguard": {
+"cmc": 2.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Coppercoat Vanguard",
+"type_line": "Creature — Human Soldier"
+},
+"Corrupted Conviction": {
+"cmc": 1.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Corrupted Conviction",
+"type_line": "Instant"
+},
+"Costly Plunder": {
+"cmc": 2.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Costly Plunder",
+"type_line": "Instant"
+},
+"Council's Judgment": {
+"cmc": 3.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Council's Judgment",
+"type_line": "Sorcery"
+},
+"Counterspell": {
+"cmc": 2.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Counterspell",
+"type_line": "Instant"
+},
+"Crackle with Power": {
+"cmc": 2.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Crackle with Power",
+"type_line": "Sorcery"
+},
+"Craterhoof Behemoth": {
+"cmc": 8.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Craterhoof Behemoth",
+"type_line": "Creature — Beast"
+},
+"Crime Novelist": {
+"cmc": 3.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Crime Novelist",
+"type_line": "Creature — Goblin Bard"
+},
+"Cruel Celebrant": {
+"cmc": 2.0,
+"color_identity": [
+"B",
+"W"
+],
+"layout": "normal",
+"name": "Cruel Celebrant",
+"type_line": "Creature — Vampire"
+},
+"Crusade": {
+"cmc": 2.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Crusade",
+"type_line": "Enchantment"
+},
+"Crypsis": {
+"cmc": 2.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Crypsis",
+"type_line": "Instant"
+},
+"Cryptic Command": {
+"cmc": 4.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Cryptic Command",
+"type_line": "Instant"
+},
+"Crystalline Giant": {
+"cmc": 3.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Crystalline Giant",
+"type_line": "Artifact Creature — Giant"
+},
+"Cultivate": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Cultivate",
+"type_line": "Sorcery"
+},
+"Cultivator Colossus": {
+"cmc": 7.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Cultivator Colossus",
+"type_line": "Creature — Plant Beast"
+},
+"Cyclonic Rift": {
+"cmc": 2.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Cyclonic Rift",
+"type_line": "Instant"
+},
+"Cyclops Superconductor": {
+"cmc": 3.0,
+"color_identity": [
+"R",
+"U"
+],
+"layout": "normal",
+"name": "Cyclops Superconductor",
+"type_line": "Creature — Cyclops Wizard"
+},
+"Daughter of Autumn": {
+"cmc": 4.0,
+"color_identity": [
+"G",
+"W"
+],
+"layout": "normal",
+"name": "Daughter of Autumn",
+"type_line": "Legendary Creature — Avatar"
+},
+"Dauthi Cutthroat": {
+"cmc": 2.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Dauthi Cutthroat",
+"type_line": "Creature — Dauthi Minion"
+},
+"Dawnbringer Cleric": {
+"cmc": 2.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Dawnbringer Cleric",
+"type_line": "Creature — Human Cleric"
+},
+"Dawnhart Mentor": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Dawnhart Mentor",
+"type_line": "Creature — Human Warlock"
+},
+"Daybreak Coronet": {
+"cmc": 2.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Daybreak Coronet",
+"type_line": "Enchantment — Aura"
+},
+"Deadly Dispute": {
+"cmc": 2.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Deadly Dispute",
+"type_line": "Instant"
+},
+"Declaration in Stone": {
+"cmc": 2.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Declaration in Stone",
+"type_line": "Sorcery"
+},
+"Declaration of Naught": {
+"cmc": 2.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Declaration of Naught",
+"type_line": "Enchantment"
+},
+"Deconstruct": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Deconstruct",
+"type_line": "Sorcery"
+},
+"Deep-Cavern Bat": {
+"cmc": 2.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Deep-Cavern Bat",
+"type_line": "Creature — Bat"
+},
+"Defender en-Vec": {
+"cmc": 4.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Defender en-Vec",
+"type_line": "Creature — Human Cleric"
+},
+"Defiler of Faith": {
+"cmc": 5.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Defiler of Faith",
+"type_line": "Creature — Phyrexian Human"
+},
+"Defiler of Flesh": {
+"cmc": 4.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Defiler of Flesh",
+"type_line": "Creature — Phyrexian Horror"
+},
+"Delighted Halfling": {
+"cmc": 1.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Delighted Halfling",
+"type_line": "Creature — Halfling Citizen"
+},
+"Demolition Field": {
+"cmc": 0.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Demolition Field",
+"type_line": "Land"
+},
+"Demonic Tutor": {
+"cmc": 2.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Demonic Tutor",
+"type_line": "Sorcery"
+},
+"Den of the Bugbear": {
+"cmc": 0.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Den of the Bugbear",
+"type_line": "Land"
+},
+"Denethor, Ruling Steward": {
+"cmc": 3.0,
+"color_identity": [
+"B",
+"W"
+],
+"layout": "normal",
+"name": "Denethor, Ruling Steward",
+"type_line": "Legendary Creature — Human Noble"
+},
+"Despark": {
+"cmc": 2.0,
+"color_identity": [
+"B",
+"W"
+],
+"layout": "normal",
+"name": "Despark",
+"type_line": "Instant"
+},
+"Diabolic Tutor": {
+"cmc": 4.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Diabolic Tutor",
+"type_line": "Sorcery"
+},
+"Dire Tactics": {
+"cmc": 2.0,
+"color_identity": [
+"B",
+"W"
+],
+"layout": "normal",
+"name": "Dire Tactics",
+"type_line": "Instant"
+},
+"Disciple of Freyalise": {
+"cmc": 6.0,
+"color_identity": [
+"G"
+],
+"layout": "modal_dfc",
+"name": "Disciple of Freyalise // Garden of Freyalise",
+"type_line": "Creature — Elf Druid // Land"
+},
+"Divide by Zero": {
+"cmc": 3.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Divide by Zero",
+"type_line": "Instant"
+},
+"Divine Visitation": {
+"cmc": 5.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Divine Visitation",
+"type_line": "Enchantment"
+},
+"Doubling Season": {
+"cmc": 5.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Doubling Season",
+"type_line": "Enchantment"
+},
+"Down // Dirty": {
+"cmc": 7.0,
+"color_identity": [
+"B",
+"G"
+],
+"layout": "split",
+"name": "Down // Dirty",
+"type_line": "Sorcery // Sorcery"
+},
+"Downpour": {
+"cmc": 2.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Downpour",
+"type_line": "Instant"
+},
+"Dragon Fodder": {
+"cmc": 2.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Dragon Fodder",
+"type_line": "Sorcery"
+},
+"Dragonlord's Servant": {
+"cmc": 2.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Dragonlord's Servant",
+"type_line": "Creature — Goblin Shaman"
+},
+"Drake Hatcher": {
+"cmc": 2.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Drake Hatcher",
+"type_line": "Creature — Human Wizard"
+},
+"Dread Reaper": {
+"cmc": 6.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Dread Reaper",
+"type_line": "Creature — Horror"
+},
+"Drivnod, Carnage Dominus": {
+"cmc": 5.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Drivnod, Carnage Dominus",
+"type_line": "Legendary Creature — Phyrexian Horror"
+},
+"Dryad of the Ilysian Grove": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Dryad of the Ilysian Grove",
+"type_line": "Enchantment Creature — Nymph Dryad"
+},
+"Dukhara Peafowl": {
+"cmc": 4.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Dukhara Peafowl",
+"type_line": "Artifact Creature — Bird"
+},
+"Dwynen, Gilt-Leaf Daen": {
+"cmc": 4.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Dwynen, Gilt-Leaf Daen",
+"type_line": "Legendary Creature — Elf Warrior"
+},
+"Early Harvest": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Early Harvest",
+"type_line": "Instant"
+},
+"Eaten Alive": {
+"cmc": 1.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Eaten Alive",
+"type_line": "Sorcery"
+},
+"Eclipsed Flamekin": {
+"cmc": 3.0,
+"color_identity": [
+"R",
+"U"
+],
+"layout": "normal",
+"name": "Eclipsed Flamekin",
+"type_line": "Creature — Elemental Scout"
+},
+"Eiganjo, Seat of the Empire": {
+"cmc": 0.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Eiganjo, Seat of the Empire",
+"type_line": "Legendary Land"
+},
+"Ekundu Cyclops": {
+"cmc": 4.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Ekundu Cyclops",
+"type_line": "Creature — Cyclops"
+},
+"Elas il-Kor, Sadistic Pilgrim": {
+"cmc": 2.0,
+"color_identity": [
+"B",
+"W"
+],
+"layout": "normal",
+"name": "Elas il-Kor, Sadistic Pilgrim",
+"type_line": "Legendary Creature — Phyrexian Kor Cleric"
+},
+"Elderfang Venom": {
+"cmc": 4.0,
+"color_identity": [
+"B",
+"G"
+],
+"layout": "normal",
+"name": "Elderfang Venom",
+"type_line": "Enchantment"
+},
+"Eldrazi Monument": {
+"cmc": 5.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Eldrazi Monument",
+"type_line": "Artifact"
+},
+"Electrostatic Field": {
+"cmc": 2.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Electrostatic Field",
+"type_line": "Creature — Wall"
+},
+"Elesh Norn, Grand Cenobite": {
+"cmc": 7.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Elesh Norn, Grand Cenobite",
+"type_line": "Legendary Creature — Phyrexian Praetor"
+},
+"Elite Interceptor": {
+"cmc": 1.0,
+"color_identity": [
+"W"
+],
+"layout": "prepare",
+"name": "Elite Interceptor // Rejoinder",
+"type_line": "Creature — Human Wizard // Sorcery"
+},
+"Elspeth, Knight-Errant": {
+"cmc": 4.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Elspeth, Knight-Errant",
+"type_line": "Legendary Planeswalker — Elspeth"
+},
+"Elspeth, Storm Slayer": {
+"cmc": 5.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Elspeth, Storm Slayer",
+"type_line": "Legendary Planeswalker — Elspeth"
+},
+"Elspeth, Sun's Champion": {
+"cmc": 6.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Elspeth, Sun's Champion",
+"type_line": "Legendary Planeswalker — Elspeth"
+},
+"Elves of Deep Shadow": {
+"cmc": 1.0,
+"color_identity": [
+"B",
+"G"
+],
+"layout": "normal",
+"name": "Elves of Deep Shadow",
+"type_line": "Creature — Elf Druid"
+},
+"Elvish Archdruid": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Elvish Archdruid",
+"type_line": "Creature — Elf Druid"
+},
+"Elvish Clancaller": {
+"cmc": 2.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Elvish Clancaller",
+"type_line": "Creature — Elf Druid"
+},
+"Elvish Mystic": {
+"cmc": 1.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Elvish Mystic",
+"type_line": "Creature — Elf Druid"
+},
+"Elvish Promenade": {
+"cmc": 4.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Elvish Promenade",
+"type_line": "Kindred Sorcery — Elf"
+},
+"Elvish Warmaster": {
+"cmc": 2.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Elvish Warmaster",
+"type_line": "Creature — Elf Warrior"
+},
+"Emerald Medallion": {
+"cmc": 2.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Emerald Medallion",
+"type_line": "Artifact"
+},
+"Emeria, the Sky Ruin": {
+"cmc": 0.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Emeria, the Sky Ruin",
+"type_line": "Land"
+},
+"Empty the Warrens": {
+"cmc": 4.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Empty the Warrens",
+"type_line": "Sorcery"
+},
+"Enduring Innocence": {
+"cmc": 3.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Enduring Innocence",
+"type_line": "Enchantment Creature — Sheep Glimmer"
+},
+"Enduring Tenacity": {
+"cmc": 4.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Enduring Tenacity",
+"type_line": "Enchantment Creature — Snake Glimmer"
+},
+"Enlightened Tutor": {
+"cmc": 1.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Enlightened Tutor",
+"type_line": "Instant"
+},
+"Enter the Enigma": {
+"cmc": 1.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Enter the Enigma",
+"type_line": "Sorcery"
+},
+"Entish Restoration": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Entish Restoration",
+"type_line": "Instant"
+},
+"Ephara's Enlightenment": {
+"cmc": 3.0,
+"color_identity": [
+"U",
+"W"
+],
+"layout": "normal",
+"name": "Ephara's Enlightenment",
+"type_line": "Enchantment — Aura"
+},
+"Epiphany Storm": {
+"cmc": 1.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Epiphany Storm",
+"type_line": "Enchantment — Aura"
+},
+"Erebos, Bleak-Hearted": {
+"cmc": 4.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Erebos, Bleak-Hearted",
+"type_line": "Legendary Enchantment Creature — God"
+},
+"Esix, Fractal Bloom": {
+"cmc": 6.0,
+"color_identity": [
+"G",
+"U"
+],
+"layout": "normal",
+"name": "Esix, Fractal Bloom",
+"type_line": "Legendary Creature — Fractal"
+},
+"Esper Sentinel": {
+"cmc": 1.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Esper Sentinel",
+"type_line": "Artifact Creature — Human Soldier"
+},
+"Eternal Isolation": {
+"cmc": 2.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Eternal Isolation",
+"type_line": "Sorcery"
+},
+"Eternal Thirst": {
+"cmc": 2.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Eternal Thirst",
+"type_line": "Enchantment — Aura"
+},
+"Eternal Witness": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Eternal Witness",
+"type_line": "Creature — Human Shaman"
+},
+"Ethereal Armor": {
+"cmc": 1.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Ethereal Armor",
+"type_line": "Enchantment — Aura"
+},
+"Evolution Sage": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Evolution Sage",
+"type_line": "Creature — Elf Druid"
+},
+"Evolving Wilds": {
+"cmc": 0.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Evolving Wilds",
+"type_line": "Land"
+},
+"Explore": {
+"cmc": 2.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Explore",
+"type_line": "Sorcery"
+},
+"Expressive Iteration": {
+"cmc": 2.0,
+"color_identity": [
+"R",
+"U"
+],
+"layout": "normal",
+"name": "Expressive Iteration",
+"type_line": "Sorcery"
+},
+"Eye of Vecna": {
+"cmc": 2.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Eye of Vecna",
+"type_line": "Legendary Artifact"
+},
+"Ezuri, Renegade Leader": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Ezuri, Renegade Leader",
+"type_line": "Legendary Creature — Elf Warrior"
+},
+"Fable of the Mirror-Breaker": {
+"cmc": 3.0,
+"color_identity": [
+"R"
+],
+"layout": "transform",
+"name": "Fable of the Mirror-Breaker // Reflection of Kiki-Jiki",
+"type_line": "Enchantment — Saga // Enchantment Creature — Goblin Shaman"
+},
+"Fabled Passage": {
+"cmc": 0.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Fabled Passage",
+"type_line": "Land"
+},
+"Faerie Dreamthief": {
+"cmc": 1.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Faerie Dreamthief",
+"type_line": "Creature — Faerie Warlock"
+},
+"Faerie Mastermind": {
+"cmc": 2.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Faerie Mastermind",
+"type_line": "Creature — Faerie Rogue"
+},
+"Falkenrath Noble": {
+"cmc": 4.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Falkenrath Noble",
+"type_line": "Creature — Vampire Noble"
+},
+"False Floor": {
+"cmc": 4.0,
+"color_identity": [],
+"layout": "normal",
+"name": "False Floor",
+"type_line": "Artifact"
+},
+"Family's Favor": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Family's Favor",
+"type_line": "Enchantment"
+},
+"Fanatic of Rhonas": {
+"cmc": 2.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Fanatic of Rhonas",
+"type_line": "Creature — Snake Druid"
+},
+"Fanatical Firebrand": {
+"cmc": 1.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Fanatical Firebrand",
+"type_line": "Creature — Goblin Pirate"
+},
+"Fast Forward": {
+"cmc": 5.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Fast Forward",
+"type_line": "Sorcery"
+},
+"Fearsome Whelp": {
+"cmc": 2.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Fearsome Whelp",
+"type_line": "Creature — Dragon"
+},
+"Feast of the Victorious Dead": {
+"cmc": 2.0,
+"color_identity": [
+"B",
+"W"
+],
+"layout": "normal",
+"name": "Feast of the Victorious Dead",
+"type_line": "Enchantment"
+},
+"Feather of Flight": {
+"cmc": 2.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Feather of Flight",
+"type_line": "Enchantment — Aura"
+},
+"Feed the Swarm": {
+"cmc": 2.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Feed the Swarm",
+"type_line": "Sorcery"
+},
+"Felidar Retreat": {
+"cmc": 4.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Felidar Retreat",
+"type_line": "Enchantment"
+},
+"Felidar Umbra": {
+"cmc": 2.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Felidar Umbra",
+"type_line": "Enchantment — Aura"
+},
+"Field of Ruin": {
+"cmc": 0.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Field of Ruin",
+"type_line": "Land"
+},
+"Field of Souls": {
+"cmc": 4.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Field of Souls",
+"type_line": "Enchantment"
+},
+"Fiery Confluence": {
+"cmc": 4.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Fiery Confluence",
+"type_line": "Sorcery"
+},
+"Fiery Islet": {
+"cmc": 0.0,
+"color_identity": [
+"R",
+"U"
+],
+"layout": "normal",
+"name": "Fiery Islet",
+"type_line": "Land"
+},
+"Final Payment": {
+"cmc": 2.0,
+"color_identity": [
+"B",
+"W"
+],
+"layout": "normal",
+"name": "Final Payment",
+"type_line": "Instant"
+},
+"Final Vengeance": {
+"cmc": 1.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Final Vengeance",
+"type_line": "Sorcery"
+},
+"Finale of Glory": {
+"cmc": 2.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Finale of Glory",
+"type_line": "Sorcery"
+},
+"Finale of Revelation": {
+"cmc": 2.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Finale of Revelation",
+"type_line": "Sorcery"
+},
+"Finest Hour": {
+"cmc": 5.0,
+"color_identity": [
+"G",
+"U",
+"W"
+],
+"layout": "normal",
+"name": "Finest Hour",
+"type_line": "Enchantment"
+},
+"Fire Nation Palace": {
+"cmc": 0.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Fire Nation Palace",
+"type_line": "Land"
+},
+"Firebrand Archer": {
+"cmc": 2.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Firebrand Archer",
+"type_line": "Creature — Human Archer"
+},
+"Firefist Striker": {
+"cmc": 2.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Firefist Striker",
+"type_line": "Creature — Human Soldier"
+},
+"Flame of Anor": {
+"cmc": 3.0,
+"color_identity": [
+"R",
+"U"
+],
+"layout": "normal",
+"name": "Flame of Anor",
+"type_line": "Instant"
+},
+"Flooded Strand": {
+"cmc": 0.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Flooded Strand",
+"type_line": "Land"
+},
+"Foe-Razer Regent": {
+"cmc": 7.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Foe-Razer Regent",
+"type_line": "Creature — Dragon"
+},
+"Force of Negation": {
+"cmc": 3.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Force of Negation",
+"type_line": "Instant"
+},
+"Forest": {
+"cmc": 0.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Forest",
+"type_line": "Basic Land — Forest"
+},
+"Forgefire Automaton": {
+"cmc": 7.0,
+"color_identity": [
+"B"
+],
+"layout": "prototype",
+"name": "Forgefire Automaton",
+"type_line": "Artifact Creature — Construct"
+},
+"Forsaken Monument": {
+"cmc": 5.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Forsaken Monument",
+"type_line": "Legendary Artifact"
+},
+"Frantic Search": {
+"cmc": 3.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Frantic Search",
+"type_line": "Instant"
+},
+"Freestrider Lookout": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Freestrider Lookout",
+"type_line": "Creature — Human Rogue"
+},
+"Freeze in Place": {
+"cmc": 2.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Freeze in Place",
+"type_line": "Sorcery"
+},
+"Frenzied Baloth": {
+"cmc": 2.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Frenzied Baloth",
+"type_line": "Creature — Beast"
+},
+"Frightshroud Courier": {
+"cmc": 3.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Frightshroud Courier",
+"type_line": "Creature — Zombie"
+},
+"Funeral Room // Awakening Hall": {
+"cmc": 11.0,
+"color_identity": [
+"B"
+],
+"layout": "split",
+"name": "Funeral Room // Awakening Hall",
+"type_line": "Enchantment — Room // Enchantment — Room"
+},
+"Fyndhorn Elves": {
+"cmc": 1.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Fyndhorn Elves",
+"type_line": "Creature — Elf Druid"
+},
+"G'raha Tia, Scion Reborn": {
+"cmc": 3.0,
+"color_identity": [
+"B",
+"U",
+"W"
+],
+"layout": "normal",
+"name": "G'raha Tia, Scion Reborn",
+"type_line": "Legendary Creature — Cat Wizard"
+},
+"Gala Greeters": {
+"cmc": 2.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Gala Greeters",
+"type_line": "Creature — Elf Druid"
+},
+"Galadriel's Dismissal": {
+"cmc": 1.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Galadriel's Dismissal",
+"type_line": "Instant"
+},
+"Gandalf, Wandering Wizard": {
+"cmc": 5.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Gandalf, Wandering Wizard",
+"type_line": "Legendary Creature — Avatar Wizard"
+},
+"Gang of Devils": {
+"cmc": 6.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Gang of Devils",
+"type_line": "Creature — Devil"
+},
+"Garruk's Uprising": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Garruk's Uprising",
+"type_line": "Enchantment"
+},
+"Garruk, Primal Hunter": {
+"cmc": 5.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Garruk, Primal Hunter",
+"type_line": "Legendary Planeswalker — Garruk"
+},
+"Gauntlets of Light": {
+"cmc": 3.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Gauntlets of Light",
+"type_line": "Enchantment — Aura"
+},
+"Geist-Honored Monk": {
+"cmc": 5.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Geist-Honored Monk",
+"type_line": "Creature — Human Monk"
+},
+"General Kreat, the Boltbringer": {
+"cmc": 3.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "General Kreat, the Boltbringer",
+"type_line": "Legendary Creature — Goblin Soldier"
+},
+"Generous Gift": {
+"cmc": 3.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Generous Gift",
+"type_line": "Instant"
+},
+"Get Lost": {
+"cmc": 2.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Get Lost",
+"type_line": "Instant"
+},
+"Get Out": {
+"cmc": 2.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Get Out",
+"type_line": "Instant"
+},
+"Ghalta the Immovable": {
+"cmc": 9.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Ghalta the Immovable",
+"type_line": "Legendary Creature — Elder Dinosaur"
+},
+"Ghalta the Unstoppable": {
+"cmc": 9.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Ghalta the Unstoppable",
+"type_line": "Legendary Creature — Elder Dinosaur"
+},
+"Ghalta, Primal Hunger": {
+"cmc": 12.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Ghalta, Primal Hunger",
+"type_line": "Legendary Creature — Elder Dinosaur"
+},
+"Ghalta, Stampede Tyrant": {
+"cmc": 8.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Ghalta, Stampede Tyrant",
+"type_line": "Legendary Creature — Elder Dinosaur"
+},
+"Ghostly Pilferer": {
+"cmc": 2.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Ghostly Pilferer",
+"type_line": "Creature — Spirit Rogue"
+},
+"Ghostly Prison": {
+"cmc": 3.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Ghostly Prison",
+"type_line": "Enchantment"
+},
+"Giant Growth": {
+"cmc": 1.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Giant Growth",
+"type_line": "Instant"
+},
+"Giant Oyster": {
+"cmc": 4.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Giant Oyster",
+"type_line": "Creature — Oyster"
+},
+"Giant Tortoise": {
+"cmc": 2.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Giant Tortoise",
+"type_line": "Creature — Turtle"
+},
+"Gideon, Ally of Zendikar": {
+"cmc": 4.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Gideon, Ally of Zendikar",
+"type_line": "Legendary Planeswalker — Gideon"
+},
+"Gift Horse": {
+"cmc": 0.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Gift Horse",
+"type_line": "Artifact — Contraption"
+},
+"Giver of Runes": {
+"cmc": 1.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Giver of Runes",
+"type_line": "Creature — Kor Cleric"
+},
+"Glorious Anthem": {
+"cmc": 3.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Glorious Anthem",
+"type_line": "Enchantment"
+},
+"Glorious Gale": {
+"cmc": 2.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Glorious Gale",
+"type_line": "Instant"
+},
+"Gnarlid Colony": {
+"cmc": 2.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Gnarlid Colony",
+"type_line": "Creature — Beast"
+},
+"Go for the Throat": {
+"cmc": 2.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Go for the Throat",
+"type_line": "Instant"
+},
+"Goblin Chieftain": {
+"cmc": 3.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Goblin Chieftain",
+"type_line": "Creature — Goblin"
+},
+"Goblin Engineer": {
+"cmc": 2.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Goblin Engineer",
+"type_line": "Creature — Goblin Artificer"
+},
+"Goblin Instigator": {
+"cmc": 2.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Goblin Instigator",
+"type_line": "Creature — Goblin Rogue"
+},
+"Goblin Matron": {
+"cmc": 3.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Goblin Matron",
+"type_line": "Creature — Goblin"
+},
+"Goblin Negotiation": {
+"cmc": 2.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Goblin Negotiation",
+"type_line": "Sorcery"
+},
+"Goblin Rabblemaster": {
+"cmc": 3.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Goblin Rabblemaster",
+"type_line": "Creature — Goblin Warrior"
+},
+"Goblin Sharpshooter": {
+"cmc": 3.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Goblin Sharpshooter",
+"type_line": "Creature — Goblin"
+},
+"Goblin Trashmaster": {
+"cmc": 4.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Goblin Trashmaster",
+"type_line": "Creature — Goblin Warrior"
+},
+"Goblin Warchief": {
+"cmc": 3.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Goblin Warchief",
+"type_line": "Creature — Goblin Warrior"
+},
+"God-Eternal Rhonas": {
+"cmc": 5.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "God-Eternal Rhonas",
+"type_line": "Legendary Creature — Zombie God"
+},
+"Godless Shrine": {
+"cmc": 0.0,
+"color_identity": [
+"B",
+"W"
+],
+"layout": "normal",
+"name": "Godless Shrine",
+"type_line": "Land — Plains Swamp"
+},
+"Golgari Charm": {
+"cmc": 2.0,
+"color_identity": [
+"B",
+"G"
+],
+"layout": "normal",
+"name": "Golgari Charm",
+"type_line": "Instant"
+},
+"Gollum, Patient Plotter": {
+"cmc": 2.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Gollum, Patient Plotter",
+"type_line": "Legendary Creature — Halfling Horror"
+},
+"Goobbue Gardener": {
+"cmc": 2.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Goobbue Gardener",
+"type_line": "Creature — Plant Beast"
+},
+"Goreclaw, Terror of Qal Sisma": {
+"cmc": 4.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Goreclaw, Terror of Qal Sisma",
+"type_line": "Legendary Creature — Bear"
+},
+"Goro-Goro, Disciple of Ryusei": {
+"cmc": 2.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Goro-Goro, Disciple of Ryusei",
+"type_line": "Legendary Creature — Goblin Samurai"
+},
+"Grand Abolisher": {
+"cmc": 2.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Grand Abolisher",
+"type_line": "Creature — Human Cleric"
+},
+"Gravel-Hide Goblin": {
+"cmc": 2.0,
+"color_identity": [
+"G",
+"R"
+],
+"layout": "normal",
+"name": "Gravel-Hide Goblin",
+"type_line": "Creature — Goblin Shaman"
+},
+"Great Train Heist": {
+"cmc": 1.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Great Train Heist",
+"type_line": "Instant"
+},
+"Greater Good": {
+"cmc": 4.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Greater Good",
+"type_line": "Enchantment"
+},
+"Greenweaver Druid": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Greenweaver Druid",
+"type_line": "Creature — Elf Druid"
+},
+"Grim Haruspex": {
+"cmc": 3.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Grim Haruspex",
+"type_line": "Creature — Human Wizard"
+},
+"Grim Hireling": {
+"cmc": 4.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Grim Hireling",
+"type_line": "Creature — Tiefling Rogue"
+},
+"Gryff's Boon": {
+"cmc": 1.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Gryff's Boon",
+"type_line": "Enchantment — Aura"
+},
+"Guardian Project": {
+"cmc": 4.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Guardian Project",
+"type_line": "Enchantment"
+},
+"Guildpact Informant": {
+"cmc": 3.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Guildpact Informant",
+"type_line": "Creature — Faerie Rogue"
+},
+"Gustcloak Savior": {
+"cmc": 5.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Gustcloak Savior",
+"type_line": "Creature — Bird Soldier"
+},
+"Guttersnipe": {
+"cmc": 3.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Guttersnipe",
+"type_line": "Creature — Goblin Shaman"
+},
+"Gwenna, Eyes of Gaea": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Gwenna, Eyes of Gaea",
+"type_line": "Legendary Creature — Elf Druid Scout"
+},
+"Halcyon Glaze": {
+"cmc": 3.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Halcyon Glaze",
+"type_line": "Enchantment"
+},
+"Hall of Heliod's Generosity": {
+"cmc": 0.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Hall of Heliod's Generosity",
+"type_line": "Legendary Land"
+},
+"Hall of Storm Giants": {
+"cmc": 0.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Hall of Storm Giants",
+"type_line": "Land"
+},
+"Hallowed Spiritkeeper": {
+"cmc": 3.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Hallowed Spiritkeeper",
+"type_line": "Creature — Avatar"
+},
+"Hand of Honor": {
+"cmc": 2.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Hand of Honor",
+"type_line": "Creature — Human Samurai"
+},
+"Hanged Executioner": {
+"cmc": 3.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Hanged Executioner",
+"type_line": "Creature — Spirit"
+},
+"Harmonic Prodigy": {
+"cmc": 2.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Harmonic Prodigy",
+"type_line": "Creature — Human Wizard"
+},
+"Harrow": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Harrow",
+"type_line": "Instant"
+},
+"Hearth Kami": {
+"cmc": 2.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Hearth Kami",
+"type_line": "Creature — Spirit"
+},
+"Hearthborn Battler": {
+"cmc": 3.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Hearthborn Battler",
+"type_line": "Creature — Lizard Warlock"
+},
+"Heartless Act": {
+"cmc": 2.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Heartless Act",
+"type_line": "Instant"
+},
+"Hero of Bladehold": {
+"cmc": 4.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Hero of Bladehold",
+"type_line": "Creature — Human Knight"
+},
+"Heroic Intervention": {
+"cmc": 2.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Heroic Intervention",
+"type_line": "Instant"
+},
+"Hexing Squelcher": {
+"cmc": 2.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Hexing Squelcher",
+"type_line": "Creature — Goblin Sorcerer"
+},
+"Hidden Nursery": {
+"cmc": 0.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Hidden Nursery",
+"type_line": "Land — Cave"
+},
+"Hidden Stockpile": {
+"cmc": 2.0,
+"color_identity": [
+"B",
+"W"
+],
+"layout": "normal",
+"name": "Hidden Stockpile",
+"type_line": "Enchantment"
+},
+"High Sentinels of Arashin": {
+"cmc": 4.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "High Sentinels of Arashin",
+"type_line": "Creature — Bird Soldier"
+},
+"Hinterland Logger": {
+"cmc": 2.0,
+"color_identity": [
+"G"
+],
+"layout": "transform",
+"name": "Hinterland Logger // Timber Shredder",
+"type_line": "Creature — Human Werewolf // Creature — Werewolf"
+},
+"Hobgoblin Bandit Lord": {
+"cmc": 3.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Hobgoblin Bandit Lord",
+"type_line": "Creature — Goblin Rogue"
+},
+"Holy Mantle": {
+"cmc": 4.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Holy Mantle",
+"type_line": "Enchantment — Aura"
+},
+"Hook Horror": {
+"cmc": 5.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Hook Horror",
+"type_line": "Creature — Horror"
+},
+"Hordeling Outburst": {
+"cmc": 3.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Hordeling Outburst",
+"type_line": "Sorcery"
+},
+"Howlsquad Heavy": {
+"cmc": 3.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Howlsquad Heavy",
+"type_line": "Creature — Goblin Mercenary"
+},
+"Hulking Raptor": {
+"cmc": 4.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Hulking Raptor",
+"type_line": "Creature — Dinosaur"
+},
+"Hullbreaker Horror": {
+"cmc": 7.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Hullbreaker Horror",
+"type_line": "Creature — Kraken Horror"
+},
+"Hunted by The Family": {
+"cmc": 7.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Hunted by The Family",
+"type_line": "Sorcery"
+},
+"Hunter's Insight": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Hunter's Insight",
+"type_line": "Instant"
+},
+"Hurkyl's Recall": {
+"cmc": 2.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Hurkyl's Recall",
+"type_line": "Instant"
+},
+"Hyena Umbra": {
+"cmc": 1.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Hyena Umbra",
+"type_line": "Enchantment — Aura"
+},
+"Icetill Explorer": {
+"cmc": 4.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Icetill Explorer",
+"type_line": "Creature — Insect Scout"
+},
+"Icon of Ancestry": {
+"cmc": 3.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Icon of Ancestry",
+"type_line": "Artifact"
+},
+"Idolized": {
+"cmc": 2.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Idolized",
+"type_line": "Enchantment — Aura"
+},
+"Ilysian Caryatid": {
+"cmc": 2.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Ilysian Caryatid",
+"type_line": "Creature — Plant"
+},
+"Immaculate Magistrate": {
+"cmc": 4.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Immaculate Magistrate",
+"type_line": "Creature — Elf Shaman"
+},
+"Imperious Oligarch": {
+"cmc": 2.0,
+"color_identity": [
+"B",
+"W"
+],
+"layout": "normal",
+"name": "Imperious Oligarch",
+"type_line": "Creature — Human Cleric"
+},
+"Imperious Perfect": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Imperious Perfect",
+"type_line": "Creature — Elf Warrior"
+},
+"Increasing Devotion": {
+"cmc": 5.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Increasing Devotion",
+"type_line": "Sorcery"
+},
+"Infernal Grasp": {
+"cmc": 2.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Infernal Grasp",
+"type_line": "Instant"
+},
+"Inga and Esika": {
+"cmc": 4.0,
+"color_identity": [
+"G",
+"U"
+],
+"layout": "normal",
+"name": "Inga and Esika",
+"type_line": "Legendary Creature — Human God"
+},
+"Inner Sanctum": {
+"cmc": 3.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Inner Sanctum",
+"type_line": "Enchantment"
+},
+"Inscription of Abundance": {
+"cmc": 2.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Inscription of Abundance",
+"type_line": "Instant"
+},
+"Inspiring Call": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Inspiring Call",
+"type_line": "Instant"
+},
+"Inspirit": {
+"cmc": 3.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Inspirit",
+"type_line": "Instant"
+},
+"Instrument of the Bards": {
+"cmc": 1.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Instrument of the Bards",
+"type_line": "Legendary Artifact"
+},
+"Intangible Virtue": {
+"cmc": 2.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Intangible Virtue",
+"type_line": "Enchantment"
+},
+"Into the Flood Maw": {
+"cmc": 1.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Into the Flood Maw",
+"type_line": "Instant"
+},
+"Ironclaw Orcs": {
+"cmc": 2.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Ironclaw Orcs",
+"type_line": "Creature — Orc"
+},
+"Ironroot Warlord": {
+"cmc": 3.0,
+"color_identity": [
+"G",
+"W"
+],
+"layout": "normal",
+"name": "Ironroot Warlord",
+"type_line": "Creature — Treefolk Soldier"
+},
+"Island": {
+"cmc": 0.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Island",
+"type_line": "Basic Land — Island"
+},
+"Isolated Chapel": {
+"cmc": 0.0,
+"color_identity": [
+"B",
+"W"
+],
+"layout": "normal",
+"name": "Isolated Chapel",
+"type_line": "Land"
+},
+"Izzet Boilerworks": {
+"cmc": 0.0,
+"color_identity": [
+"R",
+"U"
+],
+"layout": "normal",
+"name": "Izzet Boilerworks",
+"type_line": "Land"
+},
+"Jace, Vryn's Prodigy": {
+"cmc": 2.0,
+"color_identity": [
+"U"
+],
+"layout": "transform",
+"name": "Jace, Vryn's Prodigy // Jace, Telepath Unbound",
+"type_line": "Legendary Creature — Human Wizard // Legendary Planeswalker — Jace"
+},
+"Jackal Pup": {
+"cmc": 1.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Jackal Pup",
+"type_line": "Creature — Jackal"
+},
+"Jaheira, Friend of the Forest": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Jaheira, Friend of the Forest",
+"type_line": "Legendary Creature — Human Elf Druid"
+},
+"Jazal Goldmane": {
+"cmc": 4.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Jazal Goldmane",
+"type_line": "Legendary Creature — Cat Warrior"
+},
+"Jeska's Will": {
+"cmc": 3.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Jeska's Will",
+"type_line": "Sorcery"
+},
+"Jin-Gitaxias, Progress Tyrant": {
+"cmc": 7.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Jin-Gitaxias, Progress Tyrant",
+"type_line": "Legendary Creature — Phyrexian Praetor"
+},
+"Jousting Lance": {
+"cmc": 2.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Jousting Lance",
+"type_line": "Artifact — Equipment"
+},
+"Kaito, Bane of Nightmares": {
+"cmc": 4.0,
+"color_identity": [
+"B",
+"U"
+],
+"layout": "normal",
+"name": "Kaito, Bane of Nightmares",
+"type_line": "Legendary Planeswalker — Kaito"
+},
+"Kefka, Dancing Mad": {
+"cmc": 7.0,
+"color_identity": [
+"B",
+"R"
+],
+"layout": "normal",
+"name": "Kefka, Dancing Mad",
+"type_line": "Legendary Creature — Human Wizard"
+},
+"Kessig Flamebreather": {
+"cmc": 2.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Kessig Flamebreather",
+"type_line": "Creature — Human Shaman"
+},
+"Khalni Ambush": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "modal_dfc",
+"name": "Khalni Ambush // Khalni Territory",
+"type_line": "Instant // Land"
+},
+"Kitsa, Otterball Elite": {
+"cmc": 2.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Kitsa, Otterball Elite",
+"type_line": "Legendary Creature — Otter Wizard"
+},
+"Klement, Novice Acolyte": {
+"cmc": 2.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Klement, Novice Acolyte",
+"type_line": "Legendary Creature — Tiefling Cleric"
+},
+"Knight of the Keep": {
+"cmc": 3.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Knight of the Keep",
+"type_line": "Creature — Human Knight"
+},
+"Kodama of the West Tree": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Kodama of the West Tree",
+"type_line": "Legendary Creature — Spirit"
+},
+"Kogla, the Titan Ape": {
+"cmc": 6.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Kogla, the Titan Ape",
+"type_line": "Legendary Creature — Ape"
+},
+"Kona, Rescue Beastie": {
+"cmc": 4.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Kona, Rescue Beastie",
+"type_line": "Legendary Creature — Beast Survivor"
+},
+"Kor Spiritdancer": {
+"cmc": 2.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Kor Spiritdancer",
+"type_line": "Creature — Kor Wizard"
+},
+"Kozilek's Predator": {
+"cmc": 4.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Kozilek's Predator",
+"type_line": "Creature — Eldrazi Drone"
+},
+"Krenko's Command": {
+"cmc": 2.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Krenko's Command",
+"type_line": "Sorcery"
+},
+"Krenko, Mob Boss": {
+"cmc": 4.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Krenko, Mob Boss",
+"type_line": "Legendary Creature — Goblin Warrior"
+},
+"Krenko, Tin Street Kingpin": {
+"cmc": 3.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Krenko, Tin Street Kingpin",
+"type_line": "Legendary Creature — Goblin"
+},
+"Kyoshi Warrior Exemplars": {
+"cmc": 4.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Kyoshi Warrior Exemplars",
+"type_line": "Creature — Human Warrior Ally"
+},
+"Laelia, the Blade Reforged": {
+"cmc": 3.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Laelia, the Blade Reforged",
+"type_line": "Legendary Creature — Spirit Warrior"
+},
+"Lair of the Hydra": {
+"cmc": 0.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Lair of the Hydra",
+"type_line": "Land"
+},
+"Land Tax": {
+"cmc": 1.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Land Tax",
+"type_line": "Enchantment"
+},
+"Lashknife": {
+"cmc": 2.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Lashknife",
+"type_line": "Enchantment — Aura"
+},
+"Last March of the Ents": {
+"cmc": 8.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Last March of the Ents",
+"type_line": "Sorcery"
+},
+"Lasyd Prowler": {
+"cmc": 4.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Lasyd Prowler",
+"type_line": "Creature — Snake Ranger"
+},
+"Lathril, Blade of the Elves": {
+"cmc": 4.0,
+"color_identity": [
+"B",
+"G"
+],
+"layout": "normal",
+"name": "Lathril, Blade of the Elves",
+"type_line": "Legendary Creature — Elf Noble"
+},
+"Leaf-Crowned Visionary": {
+"cmc": 2.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Leaf-Crowned Visionary",
+"type_line": "Creature — Elf Druid"
+},
+"Ledger Shredder": {
+"cmc": 2.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Ledger Shredder",
+"type_line": "Creature — Bird Advisor"
+},
+"Legion Warboss": {
+"cmc": 3.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Legion Warboss",
+"type_line": "Creature — Goblin Soldier"
+},
+"Legion's Landing": {
+"cmc": 1.0,
+"color_identity": [
+"W"
+],
+"layout": "transform",
+"name": "Legion's Landing // Adanto, the First Fort",
+"type_line": "Legendary Enchantment // Legendary Land"
+},
+"Legolas's Quick Reflexes": {
+"cmc": 1.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Legolas's Quick Reflexes",
+"type_line": "Instant"
+},
+"Liberator, Urza's Battlethopter": {
+"cmc": 3.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Liberator, Urza's Battlethopter",
+"type_line": "Legendary Artifact Creature — Thopter"
+},
+"Life's Legacy": {
+"cmc": 2.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Life's Legacy",
+"type_line": "Sorcery"
+},
+"Lifecrafter's Bestiary": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Lifecrafter's Bestiary",
+"type_line": "Artifact"
+},
+"Lifestream's Blessing": {
+"cmc": 6.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Lifestream's Blessing",
+"type_line": "Instant"
+},
+"Light Up the Stage": {
+"cmc": 3.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Light Up the Stage",
+"type_line": "Sorcery"
+},
+"Light-Paws, Emperor's Voice": {
+"cmc": 2.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Light-Paws, Emperor's Voice",
+"type_line": "Legendary Creature — Fox Advisor"
+},
+"Lightning Bolt": {
+"cmc": 1.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Lightning Bolt",
+"type_line": "Instant"
+},
+"Lightning Greaves": {
+"cmc": 2.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Lightning Greaves",
+"type_line": "Artifact — Equipment"
+},
+"Lightning Strike": {
+"cmc": 2.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Lightning Strike",
+"type_line": "Instant"
+},
+"Lim-Dûl's Vault": {
+"cmc": 2.0,
+"color_identity": [
+"B",
+"U"
+],
+"layout": "normal",
+"name": "Lim-Dûl's Vault",
+"type_line": "Instant"
+},
+"Lindblum, Industrial Regency": {
+"cmc": 0.0,
+"color_identity": [
+"R"
+],
+"layout": "adventure",
+"name": "Lindblum, Industrial Regency // Mage Siege",
+"type_line": "Land — Town // Instant — Adventure"
+},
+"Llanowar Elves": {
+"cmc": 1.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Llanowar Elves",
+"type_line": "Creature — Elf Druid"
+},
+"Llanowar Tribe": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Llanowar Tribe",
+"type_line": "Creature — Elf Druid"
+},
+"Llanowar Visionary": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Llanowar Visionary",
+"type_line": "Creature — Elf Druid"
+},
+"Llanowar Wastes": {
+"cmc": 0.0,
+"color_identity": [
+"B",
+"G"
+],
+"layout": "normal",
+"name": "Llanowar Wastes",
+"type_line": "Land"
+},
+"Loran of the Third Path": {
+"cmc": 3.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Loran of the Third Path",
+"type_line": "Legendary Creature — Human Artificer"
+},
+"Lotho, Corrupt Shirriff": {
+"cmc": 2.0,
+"color_identity": [
+"B",
+"W"
+],
+"layout": "normal",
+"name": "Lotho, Corrupt Shirriff",
+"type_line": "Legendary Creature — Halfling Rogue"
+},
+"Lotus Cobra": {
+"cmc": 2.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Lotus Cobra",
+"type_line": "Creature — Snake"
+},
+"Luminescent Rain": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Luminescent Rain",
+"type_line": "Instant"
+},
+"Luminous Broodmoth": {
+"cmc": 4.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Luminous Broodmoth",
+"type_line": "Creature — Insect"
+},
+"Lumra, Bellow of the Woods": {
+"cmc": 6.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Lumra, Bellow of the Woods",
+"type_line": "Legendary Creature — Elemental Bear"
+},
+"Lurking Evil": {
+"cmc": 3.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Lurking Evil",
+"type_line": "Enchantment"
+},
+"Lux Cannon": {
+"cmc": 4.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Lux Cannon",
+"type_line": "Artifact"
+},
+"Lys Alana Huntmaster": {
+"cmc": 4.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Lys Alana Huntmaster",
+"type_line": "Creature — Elf Warrior"
+},
+"Lórien Revealed": {
+"cmc": 5.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Lórien Revealed",
+"type_line": "Sorcery"
+},
+"Mana Sculpt": {
+"cmc": 3.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Mana Sculpt",
+"type_line": "Instant"
+},
+"Mantle of the Ancients": {
+"cmc": 5.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Mantle of the Ancients",
+"type_line": "Enchantment — Aura"
+},
+"Marble Diamond": {
+"cmc": 2.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Marble Diamond",
+"type_line": "Artifact"
+},
+"Market Gnome": {
+"cmc": 1.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Market Gnome",
+"type_line": "Artifact Creature — Gnome"
+},
+"Martial Coup": {
+"cmc": 2.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Martial Coup",
+"type_line": "Sorcery"
+},
+"Marvin, Murderous Mimic": {
+"cmc": 2.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Marvin, Murderous Mimic",
+"type_line": "Legendary Artifact Creature — Toy"
+},
+"Marwyn, the Nurturer": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Marwyn, the Nurturer",
+"type_line": "Legendary Creature — Elf Druid"
+},
+"Mask of Law and Grace": {
+"cmc": 1.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Mask of Law and Grace",
+"type_line": "Enchantment — Aura"
+},
+"Massacre Wurm": {
+"cmc": 6.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Massacre Wurm",
+"type_line": "Creature — Phyrexian Wurm"
+},
+"Matopi Golem": {
+"cmc": 5.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Matopi Golem",
+"type_line": "Artifact Creature — Golem"
+},
+"Mentor of the Meek": {
+"cmc": 3.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Mentor of the Meek",
+"type_line": "Creature — Human Soldier"
+},
+"Merfolk Mistbinder": {
+"cmc": 2.0,
+"color_identity": [
+"G",
+"U"
+],
+"layout": "normal",
+"name": "Merfolk Mistbinder",
+"type_line": "Creature — Merfolk Shaman"
+},
+"Merfolk Windrobber": {
+"cmc": 1.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Merfolk Windrobber",
+"type_line": "Creature — Merfolk Rogue"
+},
+"Metallurgic Summonings": {
+"cmc": 5.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Metallurgic Summonings",
+"type_line": "Enchantment"
+},
+"Meteor Golem": {
+"cmc": 7.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Meteor Golem",
+"type_line": "Artifact Creature — Golem"
+},
+"Miara, Thorn of the Glade": {
+"cmc": 2.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Miara, Thorn of the Glade",
+"type_line": "Legendary Creature — Elf Scout"
+},
+"Midnight Reaper": {
+"cmc": 3.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Midnight Reaper",
+"type_line": "Creature — Zombie Knight"
+},
+"Mind Stone": {
+"cmc": 2.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Mind Stone",
+"type_line": "Artifact"
+},
+"Mirkwood Bats": {
+"cmc": 4.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Mirkwood Bats",
+"type_line": "Creature — Bat"
+},
+"Mischievous Catgeist": {
+"cmc": 2.0,
+"color_identity": [
+"U"
+],
+"layout": "transform",
+"name": "Mischievous Catgeist // Catlike Curiosity",
+"type_line": "Creature — Cat Spirit // Enchantment — Aura"
+},
+"Misery's Shadow": {
+"cmc": 2.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Misery's Shadow",
+"type_line": "Creature — Shade"
+},
+"Mistcaller": {
+"cmc": 1.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Mistcaller",
+"type_line": "Creature — Merfolk Wizard"
+},
+"Mistrise Village": {
+"cmc": 0.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Mistrise Village",
+"type_line": "Land"
+},
+"Mistveil Plains": {
+"cmc": 0.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Mistveil Plains",
+"type_line": "Land — Plains"
+},
+"Misty Rainforest": {
+"cmc": 0.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Misty Rainforest",
+"type_line": "Land"
+},
+"Mithril Coat": {
+"cmc": 3.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Mithril Coat",
+"type_line": "Legendary Artifact — Equipment"
+},
+"Mob Lookout": {
+"cmc": 2.0,
+"color_identity": [
+"B",
+"U"
+],
+"layout": "normal",
+"name": "Mob Lookout",
+"type_line": "Creature — Human Rogue Villain"
+},
+"Mogg Sentry": {
+"cmc": 1.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Mogg Sentry",
+"type_line": "Creature — Goblin Warrior"
+},
+"Momentous Fall": {
+"cmc": 4.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Momentous Fall",
+"type_line": "Instant"
+},
+"Monastery Mentor": {
+"cmc": 3.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Monastery Mentor",
+"type_line": "Creature — Human Monk"
+},
+"Mondrak, Glory Dominus": {
+"cmc": 4.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Mondrak, Glory Dominus",
+"type_line": "Legendary Creature — Phyrexian Horror"
+},
+"Monster Mashup": {
+"cmc": 4.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Monster Mashup",
+"type_line": "Creature — Werewolf Fish Zombie Vampire"
+},
+"Moonshaker Cavalry": {
+"cmc": 8.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Moonshaker Cavalry",
+"type_line": "Creature — Spirit Knight"
+},
+"Morbid Opportunist": {
+"cmc": 3.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Morbid Opportunist",
+"type_line": "Creature — Human Rogue"
+},
+"Mortify": {
+"cmc": 3.0,
+"color_identity": [
+"B",
+"W"
+],
+"layout": "normal",
+"name": "Mortify",
+"type_line": "Instant"
+},
+"Mosswort Bridge": {
+"cmc": 0.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Mosswort Bridge",
+"type_line": "Land"
+},
+"Mother of Runes": {
+"cmc": 1.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Mother of Runes",
+"type_line": "Creature — Human Cleric"
+},
+"Mountain": {
+"cmc": 0.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Mountain",
+"type_line": "Basic Land — Mountain"
+},
+"Mox Amber": {
+"cmc": 0.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Mox Amber",
+"type_line": "Legendary Artifact"
+},
+"Murmuring Mystic": {
+"cmc": 4.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Murmuring Mystic",
+"type_line": "Creature — Human Wizard"
+},
+"Muxus, Goblin Grandee": {
+"cmc": 6.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Muxus, Goblin Grandee",
+"type_line": "Legendary Creature — Goblin Noble"
+},
+"Myojin of Towering Might": {
+"cmc": 8.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Myojin of Towering Might",
+"type_line": "Legendary Creature — Spirit"
+},
+"Myr Battlesphere": {
+"cmc": 7.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Myr Battlesphere",
+"type_line": "Artifact Creature — Myr Construct"
+},
+"Myriad Landscape": {
+"cmc": 0.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Myriad Landscape",
+"type_line": "Land"
+},
+"Mystic Sanctuary": {
+"cmc": 0.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Mystic Sanctuary",
+"type_line": "Land — Island"
+},
+"Mystical Tutor": {
+"cmc": 1.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Mystical Tutor",
+"type_line": "Instant"
+},
+"Narset's Reversal": {
+"cmc": 2.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Narset's Reversal",
+"type_line": "Instant"
+},
+"Nature's Lore": {
+"cmc": 2.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Nature's Lore",
+"type_line": "Sorcery"
+},
+"Naya Panorama": {
+"cmc": 0.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Naya Panorama",
+"type_line": "Land"
+},
+"Necrotic Hex": {
+"cmc": 7.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Necrotic Hex",
+"type_line": "Sorcery"
+},
+"Negate": {
+"cmc": 2.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Negate",
+"type_line": "Instant"
+},
+"Nether Spirit": {
+"cmc": 3.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Nether Spirit",
+"type_line": "Creature — Spirit"
+},
+"Night's Whisper": {
+"cmc": 2.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Night's Whisper",
+"type_line": "Sorcery"
+},
+"Nissa, Who Shakes the World": {
+"cmc": 5.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Nissa, Who Shakes the World",
+"type_line": "Legendary Planeswalker — Nissa"
+},
+"Norn's Wellspring": {
+"cmc": 2.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Norn's Wellspring",
+"type_line": "Artifact"
+},
+"Nykthos, Shrine to Nyx": {
+"cmc": 0.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Nykthos, Shrine to Nyx",
+"type_line": "Legendary Land"
+},
+"Nyxbloom Ancient": {
+"cmc": 7.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Nyxbloom Ancient",
+"type_line": "Enchantment Creature — Elemental"
+},
+"Ogre Slumlord": {
+"cmc": 5.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Ogre Slumlord",
+"type_line": "Creature — Ogre Rogue"
+},
+"Ohran Frostfang": {
+"cmc": 5.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Ohran Frostfang",
+"type_line": "Snow Creature — Snake"
+},
+"Ojer Kaslem, Deepest Growth": {
+"cmc": 5.0,
+"color_identity": [
+"G"
+],
+"layout": "transform",
+"name": "Ojer Kaslem, Deepest Growth // Temple of Cultivation",
+"type_line": "Legendary Creature — God // Land"
+},
+"Old Gnawbone": {
+"cmc": 7.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Old Gnawbone",
+"type_line": "Legendary Creature — Dragon"
+},
+"Old-Growth Dryads": {
+"cmc": 1.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Old-Growth Dryads",
+"type_line": "Creature — Dryad"
+},
+"Open the Armory": {
+"cmc": 2.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Open the Armory",
+"type_line": "Sorcery"
+},
+"Open the Graves": {
+"cmc": 5.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Open the Graves",
+"type_line": "Enchantment"
+},
+"Ophiomancer": {
+"cmc": 3.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Ophiomancer",
+"type_line": "Creature — Human Shaman"
+},
+"Opt": {
+"cmc": 1.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Opt",
+"type_line": "Instant"
+},
+"Optimistic Scavenger": {
+"cmc": 1.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Optimistic Scavenger",
+"type_line": "Creature — Human Scout"
+},
+"Orcish Bowmasters": {
+"cmc": 2.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Orcish Bowmasters",
+"type_line": "Creature — Orc Archer"
+},
+"Ornithopter": {
+"cmc": 0.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Ornithopter",
+"type_line": "Artifact Creature — Thopter"
+},
+"Ornithopter of Paradise": {
+"cmc": 2.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Ornithopter of Paradise",
+"type_line": "Artifact Creature — Thopter"
+},
+"Orzhov Enforcer": {
+"cmc": 2.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Orzhov Enforcer",
+"type_line": "Creature — Human Rogue"
+},
+"Ossification": {
+"cmc": 2.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Ossification",
+"type_line": "Enchantment — Aura"
+},
+"Otawara, Soaring City": {
+"cmc": 0.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Otawara, Soaring City",
+"type_line": "Legendary Land"
+},
+"Out of Bounds": {
+"cmc": 4.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Out of Bounds",
+"type_line": "Instant"
+},
+"Overgrown Tomb": {
+"cmc": 0.0,
+"color_identity": [
+"B",
+"G"
+],
+"layout": "normal",
+"name": "Overgrown Tomb",
+"type_line": "Land — Swamp Forest"
+},
+"Painiac": {
+"cmc": 3.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Painiac",
+"type_line": "Creature — Brainiac"
+},
+"Palladium Myr": {
+"cmc": 3.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Palladium Myr",
+"type_line": "Artifact Creature — Myr"
+},
+"Panharmonicon": {
+"cmc": 4.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Panharmonicon",
+"type_line": "Artifact"
+},
+"Pariah": {
+"cmc": 3.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Pariah",
+"type_line": "Enchantment — Aura"
+},
+"Pashalik Mons": {
+"cmc": 3.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Pashalik Mons",
+"type_line": "Legendary Creature — Goblin Warrior"
+},
+"Patchwork Banner": {
+"cmc": 3.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Patchwork Banner",
+"type_line": "Artifact"
+},
+"Path to Exile": {
+"cmc": 1.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Path to Exile",
+"type_line": "Instant"
+},
+"Pearl Medallion": {
+"cmc": 2.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Pearl Medallion",
+"type_line": "Artifact"
+},
+"Pearl-Ear, Imperial Advisor": {
+"cmc": 3.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Pearl-Ear, Imperial Advisor",
+"type_line": "Legendary Creature — Fox Advisor"
+},
+"Personal Tutor": {
+"cmc": 1.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Personal Tutor",
+"type_line": "Sorcery"
+},
+"Phyrexian Arena": {
+"cmc": 3.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Phyrexian Arena",
+"type_line": "Enchantment"
+},
+"Pitiless Plunderer": {
+"cmc": 4.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Pitiless Plunderer",
+"type_line": "Creature — Human Pirate"
+},
+"Plains": {
+"cmc": 0.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Plains",
+"type_line": "Basic Land — Plains"
+},
+"Plaza of Heroes": {
+"cmc": 0.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Plaza of Heroes",
+"type_line": "Land"
+},
+"Poison-Tip Archer": {
+"cmc": 4.0,
+"color_identity": [
+"B",
+"G"
+],
+"layout": "normal",
+"name": "Poison-Tip Archer",
+"type_line": "Creature — Elf Archer"
+},
+"Polluted Delta": {
+"cmc": 0.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Polluted Delta",
+"type_line": "Land"
+},
+"Pond Prophet": {
+"cmc": 2.0,
+"color_identity": [
+"G",
+"U"
+],
+"layout": "normal",
+"name": "Pond Prophet",
+"type_line": "Creature — Frog Advisor"
+},
+"Ponder": {
+"cmc": 1.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Ponder",
+"type_line": "Sorcery"
+},
+"Pongify": {
+"cmc": 1.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Pongify",
+"type_line": "Instant"
+},
+"Prayer of Binding": {
+"cmc": 4.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Prayer of Binding",
+"type_line": "Enchantment"
+},
+"Prehistoric Turtlesaurus": {
+"cmc": 5.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Prehistoric Turtlesaurus",
+"type_line": "Creature — Mutant Ninja Turtle Dinosaur"
+},
+"Preordain": {
+"cmc": 1.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Preordain",
+"type_line": "Sorcery"
+},
+"Priest of Forgotten Gods": {
+"cmc": 2.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Priest of Forgotten Gods",
+"type_line": "Creature — Human Cleric"
+},
+"Priest of Titania": {
+"cmc": 2.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Priest of Titania",
+"type_line": "Creature — Elf Druid"
+},
+"Priest of the Crossing": {
+"cmc": 4.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Priest of the Crossing",
+"type_line": "Creature — Zombie Bird Cleric"
+},
+"Primal Amulet": {
+"cmc": 4.0,
+"color_identity": [],
+"layout": "transform",
+"name": "Primal Amulet // Primal Wellspring",
+"type_line": "Artifact // Land"
+},
+"Primal Might": {
+"cmc": 1.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Primal Might",
+"type_line": "Sorcery"
+},
+"Primeval Protector": {
+"cmc": 11.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Primeval Protector",
+"type_line": "Creature — Avatar"
+},
+"Prismari Command": {
+"cmc": 3.0,
+"color_identity": [
+"R",
+"U"
+],
+"layout": "normal",
+"name": "Prismari Command",
+"type_line": "Instant"
+},
+"Pristine Talisman": {
+"cmc": 3.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Pristine Talisman",
+"type_line": "Artifact"
+},
+"Professional Face-Breaker": {
+"cmc": 3.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Professional Face-Breaker",
+"type_line": "Creature — Human Warrior"
+},
+"Prosperous Partnership": {
+"cmc": 3.0,
+"color_identity": [
+"R",
+"W"
+],
+"layout": "normal",
+"name": "Prosperous Partnership",
+"type_line": "Enchantment"
+},
+"Pugnacious Hammerskull": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Pugnacious Hammerskull",
+"type_line": "Creature — Dinosaur"
+},
+"Pull from Tomorrow": {
+"cmc": 2.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Pull from Tomorrow",
+"type_line": "Instant"
+},
+"Purphoros, God of the Forge": {
+"cmc": 4.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Purphoros, God of the Forge",
+"type_line": "Legendary Enchantment Creature — God"
+},
+"Pyretic Rebirth": {
+"cmc": 4.0,
+"color_identity": [
+"B",
+"R"
+],
+"layout": "normal",
+"name": "Pyretic Rebirth",
+"type_line": "Instant"
+},
+"Quest for Renewal": {
+"cmc": 2.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Quest for Renewal",
+"type_line": "Enchantment"
+},
+"Rabble Rousing": {
+"cmc": 5.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Rabble Rousing",
+"type_line": "Enchantment"
+},
+"Radiant Fountain": {
+"cmc": 0.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Radiant Fountain",
+"type_line": "Land"
+},
+"Railway Brawler": {
+"cmc": 5.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Railway Brawler",
+"type_line": "Creature — Rhino Warrior"
+},
+"Ral, Crackling Wit": {
+"cmc": 4.0,
+"color_identity": [
+"R",
+"U"
+],
+"layout": "normal",
+"name": "Ral, Crackling Wit",
+"type_line": "Legendary Planeswalker — Ral"
+},
+"Rally for the Throne": {
+"cmc": 3.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Rally for the Throne",
+"type_line": "Instant"
+},
+"Ram Through": {
+"cmc": 2.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Ram Through",
+"type_line": "Instant"
+},
+"Ramosian Sky Marshal": {
+"cmc": 5.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Ramosian Sky Marshal",
+"type_line": "Creature — Human Rebel"
+},
+"Rampaging Baloths": {
+"cmc": 6.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Rampaging Baloths",
+"type_line": "Creature — Beast"
+},
+"Rampant Growth": {
+"cmc": 2.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Rampant Growth",
+"type_line": "Sorcery"
+},
+"Ramunap Ruins": {
+"cmc": 0.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Ramunap Ruins",
+"type_line": "Land — Desert"
+},
+"Ranger-Captain of Eos": {
+"cmc": 3.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Ranger-Captain of Eos",
+"type_line": "Creature — Human Soldier Ranger"
+},
+"Rapid Hybridization": {
+"cmc": 1.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Rapid Hybridization",
+"type_line": "Instant"
+},
+"Ray Fillet, Wave Warrior": {
+"cmc": 3.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Ray Fillet, Wave Warrior",
+"type_line": "Legendary Creature — Fish Mutant"
+},
+"Razor Hippogriff": {
+"cmc": 5.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Razor Hippogriff",
+"type_line": "Creature — Hippogriff"
+},
+"Razorkin Needlehead": {
+"cmc": 2.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Razorkin Needlehead",
+"type_line": "Creature — Human Assassin"
+},
+"Read the Bones": {
+"cmc": 3.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Read the Bones",
+"type_line": "Sorcery"
+},
+"Realmwalker": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Realmwalker",
+"type_line": "Creature — Shapeshifter"
+},
+"Reassembling Skeleton": {
+"cmc": 2.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Reassembling Skeleton",
+"type_line": "Creature — Skeleton Warrior"
+},
+"Rebuke": {
+"cmc": 3.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Rebuke",
+"type_line": "Instant"
+},
+"Reckless Lackey": {
+"cmc": 1.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Reckless Lackey",
+"type_line": "Creature — Goblin Pirate"
+},
+"Reclamation Sage": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Reclamation Sage",
+"type_line": "Creature — Elf Shaman"
+},
+"Recruiter of the Guard": {
+"cmc": 3.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Recruiter of the Guard",
+"type_line": "Creature — Human Soldier"
+},
+"Regal Behemoth": {
+"cmc": 6.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Regal Behemoth",
+"type_line": "Creature — Dinosaur"
+},
+"Regal Imperiosaur": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Regal Imperiosaur",
+"type_line": "Creature — Dinosaur"
+},
+"Reinterpret": {
+"cmc": 4.0,
+"color_identity": [
+"R",
+"U"
+],
+"layout": "normal",
+"name": "Reinterpret",
+"type_line": "Instant"
+},
+"Reliquary Tower": {
+"cmc": 0.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Reliquary Tower",
+"type_line": "Land"
+},
+"Replenish": {
+"cmc": 4.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Replenish",
+"type_line": "Sorcery"
+},
+"Resculpt": {
+"cmc": 2.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Resculpt",
+"type_line": "Instant"
+},
+"Restless Fortress": {
+"cmc": 0.0,
+"color_identity": [
+"B",
+"W"
+],
+"layout": "normal",
+"name": "Restless Fortress",
+"type_line": "Land"
+},
+"Restoration Magic": {
+"cmc": 1.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Restoration Magic",
+"type_line": "Instant"
+},
+"Retether": {
+"cmc": 4.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Retether",
+"type_line": "Sorcery"
+},
+"Return of the Wildspeaker": {
+"cmc": 5.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Return of the Wildspeaker",
+"type_line": "Instant"
+},
+"Reverent Hoplite": {
+"cmc": 5.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Reverent Hoplite",
+"type_line": "Creature — Human Soldier"
+},
+"Rhystic Study": {
+"cmc": 3.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Rhystic Study",
+"type_line": "Enchantment"
+},
+"Righteousness": {
+"cmc": 1.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Righteousness",
+"type_line": "Instant"
+},
+"Riku and Riku": {
+"cmc": 4.0,
+"color_identity": [
+"G",
+"R",
+"U"
+],
+"layout": "normal",
+"name": "Riku and Riku",
+"type_line": "Legendary Creature — Human Wizard"
+},
+"Rishkar's Expertise": {
+"cmc": 6.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Rishkar's Expertise",
+"type_line": "Sorcery"
+},
+"Rising of the Day": {
+"cmc": 3.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Rising of the Day",
+"type_line": "Enchantment"
+},
+"Risky Research": {
+"cmc": 3.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Risky Research",
+"type_line": "Sorcery"
+},
+"Rite of the Dragoncaller": {
+"cmc": 6.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Rite of the Dragoncaller",
+"type_line": "Enchantment"
+},
+"Riverpyre Verge": {
+"cmc": 0.0,
+"color_identity": [
+"R",
+"U"
+],
+"layout": "normal",
+"name": "Riverpyre Verge",
+"type_line": "Land"
+},
+"Roaming Throne": {
+"cmc": 4.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Roaming Throne",
+"type_line": "Artifact Creature — Golem"
+},
+"Rogue's Passage": {
+"cmc": 0.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Rogue's Passage",
+"type_line": "Land"
+},
+"Rootha, Mastering the Moment": {
+"cmc": 4.0,
+"color_identity": [
+"R",
+"U"
+],
+"layout": "normal",
+"name": "Rootha, Mastering the Moment",
+"type_line": "Legendary Creature — Orc Sorcerer"
+},
+"Rubinia Soulsinger": {
+"cmc": 5.0,
+"color_identity": [
+"G",
+"U",
+"W"
+],
+"layout": "normal",
+"name": "Rubinia Soulsinger",
+"type_line": "Legendary Creature — Faerie"
+},
+"Ruin Crab": {
+"cmc": 1.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Ruin Crab",
+"type_line": "Creature — Crab"
+},
+"Rumor Gatherer": {
+"cmc": 3.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Rumor Gatherer",
+"type_line": "Creature — Elf Wizard"
+},
+"Rush of Knowledge": {
+"cmc": 5.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Rush of Knowledge",
+"type_line": "Sorcery"
+},
+"Ruthless Winnower": {
+"cmc": 5.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Ruthless Winnower",
+"type_line": "Creature — Elf Rogue"
+},
+"Sabertooth Alley Cat": {
+"cmc": 3.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Sabertooth Alley Cat",
+"type_line": "Creature — Cat"
+},
+"Sage's Reverie": {
+"cmc": 4.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Sage's Reverie",
+"type_line": "Enchantment — Aura"
+},
+"Salt Road Patrol": {
+"cmc": 4.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Salt Road Patrol",
+"type_line": "Creature — Human Scout"
+},
+"Sarinth Greatwurm": {
+"cmc": 6.0,
+"color_identity": [
+"G",
+"R"
+],
+"layout": "normal",
+"name": "Sarinth Greatwurm",
+"type_line": "Creature — Wurm"
+},
+"Scalding Tarn": {
+"cmc": 0.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Scalding Tarn",
+"type_line": "Land"
+},
+"Scavenger Grounds": {
+"cmc": 0.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Scavenger Grounds",
+"type_line": "Land — Desert"
+},
+"Scorched Geyser": {
+"cmc": 0.0,
+"color_identity": [
+"R",
+"U"
+],
+"layout": "normal",
+"name": "Scorched Geyser",
+"type_line": "Land — Island Mountain"
+},
+"Scoured Barrens": {
+"cmc": 0.0,
+"color_identity": [
+"B",
+"W"
+],
+"layout": "normal",
+"name": "Scoured Barrens",
+"type_line": "Land"
+},
+"Scrap Trawler": {
+"cmc": 3.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Scrap Trawler",
+"type_line": "Artifact Creature — Construct"
+},
+"Scrapshooter": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Scrapshooter",
+"type_line": "Creature — Raccoon Archer"
+},
+"Scute Mob": {
+"cmc": 1.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Scute Mob",
+"type_line": "Creature — Insect"
+},
+"Scute Swarm": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Scute Swarm",
+"type_line": "Creature — Insect"
+},
+"Searslicer Goblin": {
+"cmc": 2.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Searslicer Goblin",
+"type_line": "Creature — Goblin Warrior"
+},
+"Season of Gathering": {
+"cmc": 6.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Season of Gathering",
+"type_line": "Sorcery"
+},
+"Secluded Steppe": {
+"cmc": 0.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Secluded Steppe",
+"type_line": "Land"
+},
+"Secure the Wastes": {
+"cmc": 1.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Secure the Wastes",
+"type_line": "Instant"
+},
+"Seedborn Muse": {
+"cmc": 5.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Seedborn Muse",
+"type_line": "Creature — Spirit"
+},
+"Seer of Stolen Sight": {
+"cmc": 3.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Seer of Stolen Sight",
+"type_line": "Creature — Phyrexian Warlock"
+},
+"Selfless Spirit": {
+"cmc": 2.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Selfless Spirit",
+"type_line": "Creature — Spirit Cleric"
+},
+"Selvala, Heart of the Wilds": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Selvala, Heart of the Wilds",
+"type_line": "Legendary Creature — Elf Scout"
+},
+"Sensation Gorger": {
+"cmc": 3.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Sensation Gorger",
+"type_line": "Creature — Goblin Shaman"
+},
+"Sentinel's Eyes": {
+"cmc": 1.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Sentinel's Eyes",
+"type_line": "Enchantment — Aura"
+},
+"Serpent's Soul-Jar": {
+"cmc": 3.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Serpent's Soul-Jar",
+"type_line": "Artifact"
+},
+"Serra's Sanctum": {
+"cmc": 0.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Serra's Sanctum",
+"type_line": "Legendary Land"
+},
+"Shadowy Backstreet": {
+"cmc": 0.0,
+"color_identity": [
+"B",
+"W"
+],
+"layout": "normal",
+"name": "Shadowy Backstreet",
+"type_line": "Land — Plains Swamp"
+},
+"Shaman of the Great Hunt": {
+"cmc": 4.0,
+"color_identity": [
+"G",
+"R",
+"U"
+],
+"layout": "normal",
+"name": "Shaman of the Great Hunt",
+"type_line": "Creature — Orc Shaman"
+},
+"Shaman of the Pack": {
+"cmc": 3.0,
+"color_identity": [
+"B",
+"G"
+],
+"layout": "normal",
+"name": "Shaman of the Pack",
+"type_line": "Creature — Elf Shaman"
+},
+"Shamanic Revelation": {
+"cmc": 5.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Shamanic Revelation",
+"type_line": "Sorcery"
+},
+"Shardmage's Rescue": {
+"cmc": 1.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Shardmage's Rescue",
+"type_line": "Enchantment — Aura"
+},
+"Shared Roots": {
+"cmc": 2.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Shared Roots",
+"type_line": "Sorcery — Lesson"
+},
+"Shark Typhoon": {
+"cmc": 6.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Shark Typhoon",
+"type_line": "Enchantment"
+},
+"Shattered Sanctum": {
+"cmc": 0.0,
+"color_identity": [
+"B",
+"W"
+],
+"layout": "normal",
+"name": "Shattered Sanctum",
+"type_line": "Land"
+},
+"She-Hulk, Jennifer Walters": {
+"cmc": 4.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "She-Hulk, Jennifer Walters",
+"type_line": "Legendary Creature — Gamma Berserker Hero"
+},
+"Sheltered by Ghosts": {
+"cmc": 2.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Sheltered by Ghosts",
+"type_line": "Enchantment — Aura"
+},
+"Sheoldred, Whispering One": {
+"cmc": 7.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Sheoldred, Whispering One",
+"type_line": "Legendary Creature — Phyrexian Praetor"
+},
+"Shield of Duty and Reason": {
+"cmc": 1.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Shield of Duty and Reason",
+"type_line": "Enchantment — Aura"
+},
+"Shivan Reef": {
+"cmc": 0.0,
+"color_identity": [
+"R",
+"U"
+],
+"layout": "normal",
+"name": "Shivan Reef",
+"type_line": "Land"
+},
+"Shock": {
+"cmc": 1.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Shock",
+"type_line": "Instant"
+},
+"Shoot the Sheriff": {
+"cmc": 2.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Shoot the Sheriff",
+"type_line": "Instant"
+},
+"Shoreline Looter": {
+"cmc": 2.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Shoreline Looter",
+"type_line": "Creature — Rat Rogue"
+},
+"Shriek Raptor": {
+"cmc": 5.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Shriek Raptor",
+"type_line": "Creature — Phyrexian Bird"
+},
+"Siege Modification": {
+"cmc": 3.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Siege Modification",
+"type_line": "Enchantment — Aura"
+},
+"Siege-Gang Commander": {
+"cmc": 5.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Siege-Gang Commander",
+"type_line": "Creature — Goblin"
+},
+"Sifter of Skulls": {
+"cmc": 4.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Sifter of Skulls",
+"type_line": "Creature — Eldrazi"
+},
+"Sigarda's Aid": {
+"cmc": 1.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Sigarda's Aid",
+"type_line": "Enchantment"
+},
+"Silent Clearing": {
+"cmc": 0.0,
+"color_identity": [
+"B",
+"W"
+],
+"layout": "normal",
+"name": "Silent Clearing",
+"type_line": "Land"
+},
+"Silent Hallcreeper": {
+"cmc": 2.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Silent Hallcreeper",
+"type_line": "Enchantment Creature — Horror"
+},
+"Silundi Vision": {
+"cmc": 3.0,
+"color_identity": [
+"U"
+],
+"layout": "modal_dfc",
+"name": "Silundi Vision // Silundi Isle",
+"type_line": "Instant // Land"
+},
+"Silverback Elder": {
+"cmc": 5.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Silverback Elder",
+"type_line": "Creature — Ape Shaman"
+},
+"Siren Stormtamer": {
+"cmc": 1.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Siren Stormtamer",
+"type_line": "Creature — Siren Pirate Wizard"
+},
+"Skemfar Avenger": {
+"cmc": 2.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Skemfar Avenger",
+"type_line": "Creature — Elf Berserker"
+},
+"Skemfar Shadowsage": {
+"cmc": 4.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Skemfar Shadowsage",
+"type_line": "Creature — Elf Cleric"
+},
+"Skirk Prospector": {
+"cmc": 1.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Skirk Prospector",
+"type_line": "Creature — Goblin"
+},
+"Skrelv, Defector Mite": {
+"cmc": 1.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Skrelv, Defector Mite",
+"type_line": "Legendary Artifact Creature — Phyrexian Mite"
+},
+"Skullclamp": {
+"cmc": 1.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Skullclamp",
+"type_line": "Artifact — Equipment"
+},
+"Skyclave Squid": {
+"cmc": 2.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Skyclave Squid",
+"type_line": "Creature — Squid"
+},
+"Slip Through Space": {
+"cmc": 1.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Slip Through Space",
+"type_line": "Sorcery"
+},
+"Smite": {
+"cmc": 1.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Smite",
+"type_line": "Instant"
+},
+"Smothering Tithe": {
+"cmc": 4.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Smothering Tithe",
+"type_line": "Enchantment"
+},
+"Snapcaster Mage": {
+"cmc": 2.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Snapcaster Mage",
+"type_line": "Creature — Human Wizard"
+},
+"Snow-Covered Plains": {
+"cmc": 0.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Snow-Covered Plains",
+"type_line": "Basic Snow Land — Plains"
+},
+"Sokenzan, Crucible of Defiance": {
+"cmc": 0.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Sokenzan, Crucible of Defiance",
+"type_line": "Legendary Land"
+},
+"Sol Ring": {
+"cmc": 1.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Sol Ring",
+"type_line": "Artifact"
+},
+"Solemn Offering": {
+"cmc": 3.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Solemn Offering",
+"type_line": "Sorcery"
+},
+"Solemn Simulacrum": {
+"cmc": 4.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Solemn Simulacrum",
+"type_line": "Artifact Creature — Golem"
+},
+"Song of the Worldsoul": {
+"cmc": 6.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Song of the Worldsoul",
+"type_line": "Enchantment"
+},
+"Songbirds' Blessing": {
+"cmc": 4.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Songbirds' Blessing",
+"type_line": "Enchantment — Aura"
+},
+"Soul Manipulation": {
+"cmc": 3.0,
+"color_identity": [
+"B",
+"U"
+],
+"layout": "normal",
+"name": "Soul Manipulation",
+"type_line": "Instant"
+},
+"Soul Partition": {
+"cmc": 2.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Soul Partition",
+"type_line": "Instant"
+},
+"Soul's Majesty": {
+"cmc": 5.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Soul's Majesty",
+"type_line": "Sorcery"
+},
+"Spectra Ward": {
+"cmc": 5.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Spectra Ward",
+"type_line": "Enchantment — Aura"
+},
+"Spectral Procession": {
+"cmc": 6.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Spectral Procession",
+"type_line": "Sorcery"
+},
+"Spell Pierce": {
+"cmc": 1.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Spell Pierce",
+"type_line": "Instant"
+},
+"Spellgyre": {
+"cmc": 4.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Spellgyre",
+"type_line": "Instant"
+},
+"Spider-Slayer, Hatred Honed": {
+"cmc": 2.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Spider-Slayer, Hatred Honed",
+"type_line": "Legendary Artifact Creature — Human Villain"
+},
+"Spirit Link": {
+"cmc": 1.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Spirit Link",
+"type_line": "Enchantment — Aura"
+},
+"Spirit Mantle": {
+"cmc": 2.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Spirit Mantle",
+"type_line": "Enchantment — Aura"
+},
+"Springbloom Druid": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Springbloom Druid",
+"type_line": "Creature — Elf Druid"
+},
+"Springheart Nantuko": {
+"cmc": 2.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Springheart Nantuko",
+"type_line": "Enchantment Creature — Insect Monk"
+},
+"Squee, the Immortal": {
+"cmc": 3.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Squee, the Immortal",
+"type_line": "Legendary Creature — Goblin"
+},
+"Staff of the Storyteller": {
+"cmc": 2.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Staff of the Storyteller",
+"type_line": "Artifact"
+},
+"Starfield Mystic": {
+"cmc": 2.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Starfield Mystic",
+"type_line": "Creature — Human Cleric"
+},
+"Startled Awake": {
+"cmc": 4.0,
+"color_identity": [
+"U"
+],
+"layout": "transform",
+"name": "Startled Awake // Persistent Nightmare",
+"type_line": "Sorcery // Creature — Nightmare"
+},
+"Starving Revenant": {
+"cmc": 4.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Starving Revenant",
+"type_line": "Creature — Spirit Horror"
+},
+"Steam Vents": {
+"cmc": 0.0,
+"color_identity": [
+"R",
+"U"
+],
+"layout": "normal",
+"name": "Steam Vents",
+"type_line": "Land — Island Mountain"
+},
+"Steward of Valeron": {
+"cmc": 2.0,
+"color_identity": [
+"G",
+"W"
+],
+"layout": "normal",
+"name": "Steward of Valeron",
+"type_line": "Creature — Human Druid Knight"
+},
+"Sting, the Glinting Dagger": {
+"cmc": 2.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Sting, the Glinting Dagger",
+"type_line": "Legendary Artifact — Equipment"
+},
+"Stoneskin": {
+"cmc": 3.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Stoneskin",
+"type_line": "Enchantment — Aura"
+},
+"Storm-Kiln Artist": {
+"cmc": 4.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Storm-Kiln Artist",
+"type_line": "Creature — Dwarf Shaman"
+},
+"Stormcarved Coast": {
+"cmc": 0.0,
+"color_identity": [
+"R",
+"U"
+],
+"layout": "normal",
+"name": "Stormcarved Coast",
+"type_line": "Land"
+},
+"Stormcatch Mentor": {
+"cmc": 2.0,
+"color_identity": [
+"R",
+"U"
+],
+"layout": "normal",
+"name": "Stormcatch Mentor",
+"type_line": "Creature — Otter Wizard"
+},
+"Stroke of Genius": {
+"cmc": 3.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Stroke of Genius",
+"type_line": "Instant"
+},
+"Stroke of Midnight": {
+"cmc": 3.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Stroke of Midnight",
+"type_line": "Instant"
+},
+"Sublime Epiphany": {
+"cmc": 6.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Sublime Epiphany",
+"type_line": "Instant"
+},
+"Sulfur Falls": {
+"cmc": 0.0,
+"color_identity": [
+"R",
+"U"
+],
+"layout": "normal",
+"name": "Sulfur Falls",
+"type_line": "Land"
+},
+"Summon: Kujata": {
+"cmc": 6.0,
+"color_identity": [
+"R"
+],
+"layout": "saga",
+"name": "Summon: Kujata",
+"type_line": "Enchantment Creature — Saga Ox"
+},
+"Sunblade Elf": {
+"cmc": 1.0,
+"color_identity": [
+"G",
+"W"
+],
+"layout": "normal",
+"name": "Sunblade Elf",
+"type_line": "Creature — Elf Warrior"
+},
+"Supreme Will": {
+"cmc": 3.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Supreme Will",
+"type_line": "Instant"
+},
+"Surge of Salvation": {
+"cmc": 1.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Surge of Salvation",
+"type_line": "Instant"
+},
+"Surrak and Goreclaw": {
+"cmc": 6.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Surrak and Goreclaw",
+"type_line": "Legendary Creature — Human Bear"
+},
+"Swamp": {
+"cmc": 0.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Swamp",
+"type_line": "Basic Land — Swamp"
+},
+"Swiftfoot Boots": {
+"cmc": 2.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Swiftfoot Boots",
+"type_line": "Artifact — Equipment"
+},
+"Sword of the Squeak": {
+"cmc": 2.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Sword of the Squeak",
+"type_line": "Artifact — Equipment"
+},
+"Swords to Plowshares": {
+"cmc": 1.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Swords to Plowshares",
+"type_line": "Instant"
+},
+"Sylvan Caryatid": {
+"cmc": 2.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Sylvan Caryatid",
+"type_line": "Creature — Plant"
+},
+"Synth Eradicator": {
+"cmc": 3.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Synth Eradicator",
+"type_line": "Artifact Creature — Synth Soldier"
+},
+"Syr Konrad, the Grim": {
+"cmc": 5.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Syr Konrad, the Grim",
+"type_line": "Legendary Creature — Human Knight"
+},
+"Tainted Remedy": {
+"cmc": 3.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Tainted Remedy",
+"type_line": "Enchantment"
+},
+"Takenuma, Abandoned Mire": {
+"cmc": 0.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Takenuma, Abandoned Mire",
+"type_line": "Legendary Land"
+},
+"Talisman of Creativity": {
+"cmc": 2.0,
+"color_identity": [
+"R",
+"U"
+],
+"layout": "normal",
+"name": "Talisman of Creativity",
+"type_line": "Artifact"
+},
+"Talisman of Hierarchy": {
+"cmc": 2.0,
+"color_identity": [
+"B",
+"W"
+],
+"layout": "normal",
+"name": "Talisman of Hierarchy",
+"type_line": "Artifact"
+},
+"Talrand, Sky Summoner": {
+"cmc": 4.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Talrand, Sky Summoner",
+"type_line": "Legendary Creature — Merfolk Wizard"
+},
+"Taxi Driver": {
+"cmc": 2.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Taxi Driver",
+"type_line": "Creature — Human Pilot"
+},
+"Tear Asunder": {
+"cmc": 2.0,
+"color_identity": [
+"B",
+"G"
+],
+"layout": "normal",
+"name": "Tear Asunder",
+"type_line": "Instant"
+},
+"Teferi's Protection": {
+"cmc": 3.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Teferi's Protection",
+"type_line": "Instant"
+},
+"Temple of Silence": {
+"cmc": 0.0,
+"color_identity": [
+"B",
+"W"
+],
+"layout": "normal",
+"name": "Temple of Silence",
+"type_line": "Land"
+},
+"Tergrid's Shadow": {
+"cmc": 5.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Tergrid's Shadow",
+"type_line": "Instant"
+},
+"Terra Ravager": {
+"cmc": 4.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Terra Ravager",
+"type_line": "Creature — Elemental Beast"
+},
+"Terramorphic Expanse": {
+"cmc": 0.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Terramorphic Expanse",
+"type_line": "Land"
+},
+"Tetsuko Umezawa, Fugitive": {
+"cmc": 2.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Tetsuko Umezawa, Fugitive",
+"type_line": "Legendary Creature — Human Rogue"
+},
+"Teysa Karlov": {
+"cmc": 4.0,
+"color_identity": [
+"B",
+"W"
+],
+"layout": "normal",
+"name": "Teysa Karlov",
+"type_line": "Legendary Creature — Human Advisor"
+},
+"Thalisse, Reverent Medium": {
+"cmc": 5.0,
+"color_identity": [
+"B",
+"W"
+],
+"layout": "normal",
+"name": "Thalisse, Reverent Medium",
+"type_line": "Legendary Creature — Human Cleric"
+},
+"The Earth King": {
+"cmc": 4.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "The Earth King",
+"type_line": "Legendary Creature — Human Noble Ally"
+},
+"The Great Henge": {
+"cmc": 9.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "The Great Henge",
+"type_line": "Legendary Artifact"
+},
+"The Last Agni Kai": {
+"cmc": 2.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "The Last Agni Kai",
+"type_line": "Instant"
+},
+"The Legend of Kyoshi": {
+"cmc": 6.0,
+"color_identity": [
+"G"
+],
+"layout": "transform",
+"name": "The Legend of Kyoshi // Avatar Kyoshi",
+"type_line": "Enchantment — Saga // Legendary Creature — Avatar"
+},
+"The Masamune": {
+"cmc": 3.0,
+"color_identity": [],
+"layout": "normal",
+"name": "The Masamune",
+"type_line": "Legendary Artifact — Equipment"
+},
+"The Meathook Massacre": {
+"cmc": 2.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "The Meathook Massacre",
+"type_line": "Legendary Enchantment"
+},
+"The Mind Stone": {
+"cmc": 2.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "The Mind Stone",
+"type_line": "Legendary Artifact — Infinity Stone"
+},
+"The One Ring": {
+"cmc": 4.0,
+"color_identity": [],
+"layout": "normal",
+"name": "The One Ring",
+"type_line": "Legendary Artifact"
+},
+"The Sea Devils": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "saga",
+"name": "The Sea Devils",
+"type_line": "Enchantment — Saga"
+},
+"The Soul Stone": {
+"cmc": 2.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "The Soul Stone",
+"type_line": "Legendary Artifact — Infinity Stone"
+},
+"Thermo-Alchemist": {
+"cmc": 2.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Thermo-Alchemist",
+"type_line": "Creature — Human Shaman"
+},
+"Thieves' Guild Enforcer": {
+"cmc": 1.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Thieves' Guild Enforcer",
+"type_line": "Creature — Human Rogue"
+},
+"Third Path Iconoclast": {
+"cmc": 2.0,
+"color_identity": [
+"R",
+"U"
+],
+"layout": "normal",
+"name": "Third Path Iconoclast",
+"type_line": "Creature — Human Monk"
+},
+"Thornweald Archer": {
+"cmc": 2.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Thornweald Archer",
+"type_line": "Creature — Elf Archer"
+},
+"Thought Vessel": {
+"cmc": 2.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Thought Vessel",
+"type_line": "Artifact"
+},
+"Thraben Sentry": {
+"cmc": 4.0,
+"color_identity": [
+"W"
+],
+"layout": "transform",
+"name": "Thraben Sentry // Thraben Militia",
+"type_line": "Creature — Human Soldier // Creature — Human Soldier"
+},
+"Thrashing Brontodon": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Thrashing Brontodon",
+"type_line": "Creature — Dinosaur"
+},
+"Three Visits": {
+"cmc": 2.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Three Visits",
+"type_line": "Sorcery"
+},
+"Threefold Thunderhulk": {
+"cmc": 7.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Threefold Thunderhulk",
+"type_line": "Artifact Creature — Gnome"
+},
+"Throne of the God-Pharaoh": {
+"cmc": 2.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Throne of the God-Pharaoh",
+"type_line": "Legendary Artifact"
+},
+"Thrummingbird": {
+"cmc": 2.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Thrummingbird",
+"type_line": "Creature — Phyrexian Bird Horror"
+},
+"Thunderclap Drake": {
+"cmc": 2.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Thunderclap Drake",
+"type_line": "Creature — Drake"
+},
+"Thundering Falls": {
+"cmc": 0.0,
+"color_identity": [
+"R",
+"U"
+],
+"layout": "normal",
+"name": "Thundering Falls",
+"type_line": "Land — Island Mountain"
+},
+"Timberwatch Elf": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Timberwatch Elf",
+"type_line": "Creature — Elf"
+},
+"Timely Reinforcements": {
+"cmc": 3.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Timely Reinforcements",
+"type_line": "Sorcery"
+},
+"Tireless Provisioner": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Tireless Provisioner",
+"type_line": "Creature — Elf Scout"
+},
+"Tireless Tracker": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Tireless Tracker",
+"type_line": "Creature — Human Scout"
+},
+"Tithe Taker": {
+"cmc": 2.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Tithe Taker",
+"type_line": "Creature — Human Soldier"
+},
+"Tocasia's Welcome": {
+"cmc": 3.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Tocasia's Welcome",
+"type_line": "Enchantment"
+},
+"Tolabow, Loch Rascal": {
+"cmc": 4.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Tolabow, Loch Rascal",
+"type_line": "Legendary Creature — Otter"
+},
+"Topiary Stomper": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Topiary Stomper",
+"type_line": "Creature — Plant Dinosaur"
+},
+"Training Center": {
+"cmc": 0.0,
+"color_identity": [
+"R",
+"U"
+],
+"layout": "normal",
+"name": "Training Center",
+"type_line": "Land"
+},
+"Transmogrant Altar": {
+"cmc": 3.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Transmogrant Altar",
+"type_line": "Artifact"
+},
+"Trap Runner": {
+"cmc": 4.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Trap Runner",
+"type_line": "Creature — Human Soldier"
+},
+"Trash for Treasure": {
+"cmc": 3.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Trash for Treasure",
+"type_line": "Sorcery"
+},
+"Traumatize": {
+"cmc": 5.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Traumatize",
+"type_line": "Sorcery"
+},
+"Treasonous Ogre": {
+"cmc": 4.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Treasonous Ogre",
+"type_line": "Creature — Ogre Shaman"
+},
+"Treasure Cruise": {
+"cmc": 8.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Treasure Cruise",
+"type_line": "Sorcery"
+},
+"Triclopean Sight": {
+"cmc": 2.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Triclopean Sight",
+"type_line": "Enchantment — Aura"
+},
+"Triskaidekaphile": {
+"cmc": 2.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Triskaidekaphile",
+"type_line": "Creature — Human Wizard"
+},
+"Turbulent Springs": {
+"cmc": 0.0,
+"color_identity": [
+"R",
+"U"
+],
+"layout": "normal",
+"name": "Turbulent Springs",
+"type_line": "Land — Island Mountain"
+},
+"Twilight Diviner": {
+"cmc": 3.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Twilight Diviner",
+"type_line": "Creature — Elf Cleric"
+},
+"Twilight Drover": {
+"cmc": 3.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Twilight Drover",
+"type_line": "Creature — Spirit"
+},
+"Twinblade Blessing": {
+"cmc": 3.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Twinblade Blessing",
+"type_line": "Enchantment — Aura"
+},
+"Tyvar, Jubilant Brawler": {
+"cmc": 3.0,
+"color_identity": [
+"B",
+"G"
+],
+"layout": "normal",
+"name": "Tyvar, Jubilant Brawler",
+"type_line": "Legendary Planeswalker — Tyvar"
+},
+"Ugin, Eye of the Storms": {
+"cmc": 7.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Ugin, Eye of the Storms",
+"type_line": "Legendary Planeswalker — Ugin"
+},
+"Ugin, the Ineffable": {
+"cmc": 6.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Ugin, the Ineffable",
+"type_line": "Legendary Planeswalker — Ugin"
+},
+"Undercity Sewers": {
+"cmc": 0.0,
+"color_identity": [
+"B",
+"U"
+],
+"layout": "normal",
+"name": "Undercity Sewers",
+"type_line": "Land — Island Swamp"
+},
+"Underground Mortuary": {
+"cmc": 0.0,
+"color_identity": [
+"B",
+"G"
+],
+"layout": "normal",
+"name": "Underground Mortuary",
+"type_line": "Land — Swamp Forest"
+},
+"Underworld Fires": {
+"cmc": 2.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Underworld Fires",
+"type_line": "Sorcery"
+},
+"Unearth": {
+"cmc": 1.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Unearth",
+"type_line": "Sorcery"
+},
+"University Campus": {
+"cmc": 0.0,
+"color_identity": [
+"U",
+"W"
+],
+"layout": "normal",
+"name": "University Campus",
+"type_line": "Land"
+},
+"Unnatural Growth": {
+"cmc": 5.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Unnatural Growth",
+"type_line": "Enchantment"
+},
+"Unquestioned Authority": {
+"cmc": 3.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Unquestioned Authority",
+"type_line": "Enchantment — Aura"
+},
+"Untimely Malfunction": {
+"cmc": 2.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Untimely Malfunction",
+"type_line": "Instant"
+},
+"Utter End": {
+"cmc": 4.0,
+"color_identity": [
+"B",
+"W"
+],
+"layout": "normal",
+"name": "Utter End",
+"type_line": "Instant"
+},
+"Vampire Gourmand": {
+"cmc": 2.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Vampire Gourmand",
+"type_line": "Creature — Vampire"
+},
+"Vampiric Rites": {
+"cmc": 1.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Vampiric Rites",
+"type_line": "Enchantment"
+},
+"Vastlands Scavenger": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "prepare",
+"name": "Vastlands Scavenger // Bind to Life",
+"type_line": "Creature — Bear Druid // Instant"
+},
+"Vault of the Archangel": {
+"cmc": 0.0,
+"color_identity": [
+"B",
+"W"
+],
+"layout": "normal",
+"name": "Vault of the Archangel",
+"type_line": "Land"
+},
+"Vein Ripper": {
+"cmc": 6.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Vein Ripper",
+"type_line": "Creature — Vampire Assassin"
+},
+"Veyran, Voice of Duality": {
+"cmc": 3.0,
+"color_identity": [
+"R",
+"U"
+],
+"layout": "normal",
+"name": "Veyran, Voice of Duality",
+"type_line": "Legendary Creature — Efreet Wizard"
+},
+"Victimize": {
+"cmc": 3.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Victimize",
+"type_line": "Sorcery"
+},
+"Village Rites": {
+"cmc": 1.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Village Rites",
+"type_line": "Instant"
+},
+"Vindictive Vampire": {
+"cmc": 4.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Vindictive Vampire",
+"type_line": "Creature — Vampire"
+},
+"Viper's Kiss": {
+"cmc": 1.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Viper's Kiss",
+"type_line": "Enchantment — Aura"
+},
+"Voracious Dragon": {
+"cmc": 5.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Voracious Dragon",
+"type_line": "Creature — Dragon"
+},
+"Vorinclex": {
+"cmc": 5.0,
+"color_identity": [
+"G"
+],
+"layout": "transform",
+"name": "Vorinclex // The Grand Evolution",
+"type_line": "Legendary Creature — Phyrexian Praetor // Enchantment — Saga"
+},
+"Vow of Flight": {
+"cmc": 3.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Vow of Flight",
+"type_line": "Enchantment — Aura"
+},
+"Vraska the Unseen": {
+"cmc": 5.0,
+"color_identity": [
+"B",
+"G"
+],
+"layout": "normal",
+"name": "Vraska the Unseen",
+"type_line": "Legendary Planeswalker — Vraska"
+},
+"Wall of Blossoms": {
+"cmc": 2.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Wall of Blossoms",
+"type_line": "Creature — Plant Wall"
+},
+"Wall of Vines": {
+"cmc": 1.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Wall of Vines",
+"type_line": "Creature — Plant Wall"
+},
+"Wan Shi Tong, Librarian": {
+"cmc": 2.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Wan Shi Tong, Librarian",
+"type_line": "Legendary Creature — Bird Spirit"
+},
+"War Room": {
+"cmc": 0.0,
+"color_identity": [],
+"layout": "normal",
+"name": "War Room",
+"type_line": "Land"
+},
+"Warren Soultrader": {
+"cmc": 3.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Warren Soultrader",
+"type_line": "Creature — Zombie Goblin Wizard"
+},
+"Warriors' Lesson": {
+"cmc": 1.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Warriors' Lesson",
+"type_line": "Instant"
+},
+"Wayfarer's Bauble": {
+"cmc": 1.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Wayfarer's Bauble",
+"type_line": "Artifact"
+},
+"Wayward Swordtooth": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Wayward Swordtooth",
+"type_line": "Creature — Dinosaur"
+},
+"Weatherseed Totem": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Weatherseed Totem",
+"type_line": "Artifact"
+},
+"Web-Shooters": {
+"cmc": 2.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Web-Shooters",
+"type_line": "Artifact — Equipment"
+},
+"Welcoming Vampire": {
+"cmc": 3.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Welcoming Vampire",
+"type_line": "Creature — Vampire"
+},
+"Wellwisher": {
+"cmc": 2.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Wellwisher",
+"type_line": "Creature — Elf"
+},
+"Wharf Infiltrator": {
+"cmc": 2.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Wharf Infiltrator",
+"type_line": "Creature — Human Horror"
+},
+"Whip of Erebos": {
+"cmc": 4.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Whip of Erebos",
+"type_line": "Legendary Enchantment Artifact"
+},
+"Whisper, Blood Liturgist": {
+"cmc": 4.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Whisper, Blood Liturgist",
+"type_line": "Legendary Creature — Human Cleric"
+},
+"Whispersilk Cloak": {
+"cmc": 3.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Whispersilk Cloak",
+"type_line": "Artifact — Equipment"
+},
+"Windbrisk Heights": {
+"cmc": 0.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Windbrisk Heights",
+"type_line": "Land"
+},
+"Wirewood Lodge": {
+"cmc": 0.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Wirewood Lodge",
+"type_line": "Land"
+},
+"Witch Enchanter": {
+"cmc": 4.0,
+"color_identity": [
+"W"
+],
+"layout": "modal_dfc",
+"name": "Witch Enchanter // Witch-Blessed Meadow",
+"type_line": "Creature — Human Warlock // Land"
+},
+"With Great Power . . .": {
+"cmc": 4.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "With Great Power . . .",
+"type_line": "Enchantment — Aura"
+},
+"Withering Torment": {
+"cmc": 3.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Withering Torment",
+"type_line": "Instant"
+},
+"Woe Strider": {
+"cmc": 3.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Woe Strider",
+"type_line": "Creature — Horror"
+},
+"Wolverine Riders": {
+"cmc": 6.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Wolverine Riders",
+"type_line": "Creature — Elf Warrior"
+},
+"Wood Elves": {
+"cmc": 3.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Wood Elves",
+"type_line": "Creature — Elf Scout"
+},
+"Wooded Foothills": {
+"cmc": 0.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Wooded Foothills",
+"type_line": "Land"
+},
+"Worldly Tutor": {
+"cmc": 1.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Worldly Tutor",
+"type_line": "Instant"
+},
+"Worn Powerstone": {
+"cmc": 3.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Worn Powerstone",
+"type_line": "Artifact"
+},
+"Wrap in Vigor": {
+"cmc": 2.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Wrap in Vigor",
+"type_line": "Instant"
+},
+"Wurmcoil Engine": {
+"cmc": 6.0,
+"color_identity": [],
+"layout": "normal",
+"name": "Wurmcoil Engine",
+"type_line": "Artifact Creature — Phyrexian Wurm"
+},
+"Yahenni, Undying Partisan": {
+"cmc": 3.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Yahenni, Undying Partisan",
+"type_line": "Legendary Creature — Aetherborn Vampire"
+},
+"Young Pyromancer": {
+"cmc": 2.0,
+"color_identity": [
+"R"
+],
+"layout": "normal",
+"name": "Young Pyromancer",
+"type_line": "Creature — Human Shaman"
+},
+"Yuan-Ti Malison": {
+"cmc": 2.0,
+"color_identity": [
+"U"
+],
+"layout": "normal",
+"name": "Yuan-Ti Malison",
+"type_line": "Creature — Snake Rogue"
+},
+"Zahur, Glory's Past": {
+"cmc": 2.0,
+"color_identity": [
+"B",
+"W"
+],
+"layout": "normal",
+"name": "Zahur, Glory's Past",
+"type_line": "Legendary Creature — Zombie Cat Warrior"
+},
+"Zealot's Conviction": {
+"cmc": 1.0,
+"color_identity": [
+"W"
+],
+"layout": "normal",
+"name": "Zealot's Conviction",
+"type_line": "Enchantment — Aura"
+},
+"Zopandrel, Hunger Dominus": {
+"cmc": 7.0,
+"color_identity": [
+"G"
+],
+"layout": "normal",
+"name": "Zopandrel, Hunger Dominus",
+"type_line": "Legendary Creature — Phyrexian Horror"
+},
+"Zulaport Cutthroat": {
+"cmc": 2.0,
+"color_identity": [
+"B"
+],
+"layout": "normal",
+"name": "Zulaport Cutthroat",
+"type_line": "Creature — Human Rogue Ally"
+}
+},
+"seed": 1112
+}

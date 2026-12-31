@@ -32,6 +32,7 @@ PRIORITY_CLICK_CAP = 2      # don't keep clicking a card that did nothing (card_
 PAY_REPEAT_CAP = 4          # round SB1: the same payment question back this often in one step -> decline it
 CONFIRM_REPEAT_CAP = 4      # round SB4: the same yes/no question back this often in one step -> No
 PLAY_LAND = "Play land"     # round SB2: Forge's label for a land's own "play it" ability ("Play land (Silundi Isle)" for an MDFC)
+SHOW_LEGAL_ATTACKS = "Show legal attacks"     # round FB4: the second answer of Forge's refused-attack question
 PLAY_LAND_SHARE = 0.9       # round SB2: how often the bot takes it when a land's click asks "Choose an ability"
 MULLIGAN_WORDS = ("mulligan", "coin toss")
 ATTACK_PLAN_CAP = 40       # round ENG-SOAKATTACK: at most this many declarations tried after Alpha Strike was refused
@@ -58,6 +59,15 @@ def _play_land_index(req, items):
         if isinstance(label, str) and (label == PLAY_LAND or label.startswith(PLAY_LAND + " (")):
             return i
     return None
+
+
+def refused_attack_question(req):
+    """Round FB4: since Forge 0d5b72f9 (#12053) a refused attack declaration is a question, not the message "Attack declaration
+    invalid": the reasons, then OK / "Show legal attacks". The index of OK, else None (req isn't that question)."""
+    if req.get("kind") != "choose":
+        return None
+    labels = [card_check.item_label(it).strip() for it in req.get("items") or []]
+    return labels.index("OK") if "OK" in labels and SHOW_LEGAL_ATTACKS in labels else None
 
 
 def _is_land(card):
@@ -141,6 +151,12 @@ class SoakBot:
         upkeep was the first one), because nothing was clicking OK to pass it."""
         if requests:
             req = requests[0]
+            ok = refused_attack_question(req)
+            if ok is not None:                      # round FB4: read it as the old refusal message, and answer OK
+                if mem.get("soak_refused_id") != req.get("id"):
+                    mem["soak_refused_id"] = req.get("id")
+                    mem.setdefault("infos", []).append({"text": "Attack declaration invalid"})
+                return ("answer", req, [ok])
             return ("answer", req, self.answer_request(req))
         if not state:
             return None
@@ -539,7 +555,7 @@ class SoakBot:
 
     @staticmethod
     def _attack_refused(mem):
-        """True once for each new "Attack declaration invalid" message from Forge (the bot marks the ones it has read)."""
+        """(Round FB4: next_action notes Forge's refusal question here as the same message.) True once for each new "Attack declaration invalid" message from Forge (the bot marks the ones it has read)."""
         for info in reversed(mem.get("infos") or []):
             if "Attack declaration invalid" in (info.get("text") or ""):
                 if info.get("_soak_read"):

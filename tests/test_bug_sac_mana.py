@@ -32,26 +32,33 @@ import tests.live as live
 SRC = os.path.join(BASE, "java_bridge", "src")
 REL = "forge/ai/ComputerUtilMana.java"
 CLS = "forge.ai.ComputerUtilMana"
-UPSTREAM_COMMIT = "9a6f776"
-UPSTREAM_SHA = "8775c783c56366a578b3701772848551c2a0563a0deab530b904185fca75b93b"   # git show 9a6f776:<file>, LF endings
+UPSTREAM_COMMIT = "0d5b72f9"               # round FB4 (was a2643644)
+UPSTREAM_SHA = "11a899b2a55851d76f4cad8665977008f0f691d46b991256eff0d52f8915397a"   # git show 0d5b72f9:<file>, LF endings
 CHANGES = [
-    ("""            newAbilities.addAll(filtersFirst ? 0 : newAbilities.size(), filters);
+    ("""            newAbilities.addAll(fixers);
             // Manticore (bug-1567033887345877012): a creature is sacrificed for mana only after every other source
             final List<SpellAbility> sacrifices = new ArrayList<>();
             newAbilities.removeIf(m -> sacrificesCreature(m) && sacrifices.add(m));
             newAbilities.addAll(sacrifices);
 """,
-     """            newAbilities.addAll(filtersFirst ? 0 : newAbilities.size(), filters);
+     """            newAbilities.addAll(fixers);
 """),
-    ("""            if (amount < 2 || sacrificesCreature(ma)) {      // Manticore (bug-1567033887345877012): never ahead of the others
+    # round FB4: Forge 0d5b72f9 leaves out its color fixers here too (#12894); ours goes beside it
+    ("""            // Manticore (bug-1567033887345877012): nor is a creature's sacrifice ever put ahead of the others
+            if (amount < 2 || onlyFixesColor(ma) || sacrificesCreature(ma)) {
 """,
-     """            if (amount < 2) {
+     """            if (amount < 2 || onlyFixesColor(ma)) {
 """),
+    # round FB3: Forge a2643644 wraps this removal in "if (!ManaSacrifice.canUseAgainInTest(...))" (#12516); ours stays inside it
     ("""                // Manticore (bug-1567033887345877012): a creature tapped for mana can still be sacrificed for more, as when paying
-                sourcesForShards.values().removeIf(s -> CardTraitPredicates.isHostCard(saPayment.getHostCard()).test(s)
-                        && !(sacrificesCreature(s) && !s.getPayCosts().hasTapCost() && !sacrificesCreature(saPayment)));
+                if (!ManaSacrifice.canUseAgainInTest(ai, saPayment)) {
+                    sourcesForShards.values().removeIf(s -> CardTraitPredicates.isHostCard(saPayment.getHostCard()).test(s)
+                            && !(sacrificesCreature(s) && !s.getPayCosts().hasTapCost() && !sacrificesCreature(saPayment)));
+                }
 """,
-     """                sourcesForShards.values().removeIf(CardTraitPredicates.isHostCard(saPayment.getHostCard()));
+     """                if (!ManaSacrifice.canUseAgainInTest(ai, saPayment)) {
+                    sourcesForShards.values().removeIf(CardTraitPredicates.isHostCard(saPayment.getHostCard()));
+                }
 """),
     ("""    // Manticore (bug-1567033887345877012): a mana ability that sacrifices the creature it is on
     private static boolean sacrificesCreature(final SpellAbility ma) {

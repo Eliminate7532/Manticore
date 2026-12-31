@@ -703,6 +703,22 @@ CUBE DRAFT (rounds CD1 and CD2, Karl's answers of 9 Oct 2026; the plan: docs/inc
   tools\draft_sim.py measures the AI drafters over many drafts; tools\cd2_screens.py and tools\cd3_screens.py make pictures of
   the screens.
 
+SEALED (round SEALED1, Karl 12 Nov 2026: "build: More formats: Two-Headed Giant and Sealed")
+  Main menu > Draft > Sealed (top right of the Draft window). You and three AI players each open six booster packs and build a
+  40-card deck from what you opened, plus free basic lands (Comprehensive Rules 100.2b: limited play, 40 cards at least, as many
+  of a card as you opened). 20 life, best of one.
+    - The packs: one of 16 sets (Foundations, M21 ... 6th Edition - the Adventure's packs, made by Forge's own booster recipes;
+      24 different packs of each set's 200 are drawn for a pool), or a stock cube dealt as packs of 15 (a cube needs 360 cards
+      this Forge can play; Turbo Cube keeps its emblem).
+    - Your six packs are shown one at a time, rares first (Next pack / Enter, or Skip to the decks). The pool is saved as soon as
+      it is opened (saves\drafts\<id>_sealed_<set>\): Save and leave (Esc), and Sealed offers "Continue it".
+    - The decks: each pool's best 40-card deck (one or two colours, the pool's lands, basics to 40). A set card's value is
+      Manticore's own estimate (rarity, removal, creatures and flying, the Adventure's power tiers) - Forge's draft rankings are not
+      in its bundle. Edit my deck is CD4's builder (Auto-build, Suggest lands, "40 / 40").
+    - Click an AI's deck to play it (the default: one opponent you pick), or "Play all three" - a gauntlet: AI 1 first, and each
+      game's end offers "Next opponent: AI 2", then AI 3. All four decks go to My decks as Draft decks ("# sealed: M21" in the
+      file); Play again and Edit deck work as after a draft. Stats record the games as Draft with "source": "sealed".
+
 ADVENTURE - THE RPG MODE (Round RPG8, Karl 13 Oct 2026: "First playable loop"; the plan: "Manticore RPG Mode: Plan", a Claude Doc)
   Main menu > Adventure. The first playable version of the RPG mode: walk a map, duel what you meet, and build a deck from the
   cards you win and buy. Everything in it lives in its own save (rpg_saves\save_<slot>.json in your data folder); the deck

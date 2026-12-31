@@ -313,11 +313,12 @@ class KeywordCaptionTests(unittest.TestCase):
 
     def test_the_caption_lists_gained_keywords(self):
         card = creature(["Flying", "Haste"])
-        self.assertEqual(self.gui(card).keyword_caption(card), "Gained: Flying, Haste")
+        # round FOCUS-PT1 (expected change): every current keyword, gained ones marked "+", replaces "Gained: Flying, Haste"
+        self.assertEqual(self.gui(card).keyword_caption(card), "+Flying, +Haste")
 
     def test_no_caption_without_gains_or_for_hidden_cards(self):
         gui = self.gui(creature([]))
-        self.assertEqual(gui.keyword_caption(creature(["Flying"], "Flying")), "")
+        self.assertEqual(gui.keyword_caption(creature(["Flying"], "Flying")), "Flying")     # round FOCUS-PT1: printed ones listed too
         self.assertEqual(gui.keyword_caption(dict(creature(["Flying"]), hidden=True)), "")
         self.assertEqual(gui.keyword_caption(creature()), "")
 

@@ -1,5 +1,5 @@
 /*
- * This file is a copy of forge-game's forge/game/card/CardCopyService.java at Forge 9a6f776 (Forge, GNU GPL v3, see
+ * This file is a copy of forge-game's forge/game/card/CardCopyService.java at Forge 0d5b72f9 (Forge, GNU GPL v3, see
  * forge_bundle/FORGE_LICENSE.txt) with ONE change, marked "Manticore". It is packed into forge_bridge.jar, which comes
  * before forge.jar on the class path, so this version is the one Forge loads (as with MulliganService and InputPayMana).
  * Modified 2026-11-04 by Manticore (round ENG-SCUTE, the Scute Swarm out-of-memory crash):
@@ -12,6 +12,10 @@
  *      ran out of memory. Forge already does the same for the cast ability below (castSA ... CardCollection.EMPTY); this does
  *      it for replacement effects. The cleared value is never read on an LKI copy before Forge sets it again: a replacement
  *      sets it each time it runs (ReplacementHandler, before the effect resolves).
+ * Round FB3 (2026-11-13): made again from Forge a2643644 by a 3-way merge (base: Forge 9a6f776's file); the changes
+ *   above are the same.
+ * Round FB4 (2026-12-30): made again from Forge 0d5b72f9 by a 3-way merge (base: Forge a2643644's file); the changes
+ *   above are the same.
  */
 package forge.game.card;
 
@@ -60,6 +64,10 @@ public class CardCopyService {
         Card out;
         if (copyFrom.isRealToken() || copyFrom.getCopiedPermanent() != null || copyFrom.getPaperCard() == null) {
             out = copyStats(copyFrom, owner, assignNewId);
+            // own traits belong to the new object, like when the card is rebuilt from its paper card
+            for (final CardStateName state : out.getStates()) {
+                out.getState(state).resetOriginalHost(copyFrom);
+            }
             out.setEffectSource(copyFrom.getEffectSource());
             out.setBoon(copyFrom.isBoon());
             out.dangerouslySetGame(toGame);
@@ -435,8 +443,6 @@ public class CardCopyService {
         }
 
         newCopy.getGoadMap().putAll(copyFrom.getGoadMap());
-
-        newCopy.setMayPlay(copyFrom.getMayPlay());
 
         forgetLastStates(newCopy);                      // Manticore (change 1)
 

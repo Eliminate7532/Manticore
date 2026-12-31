@@ -26,7 +26,7 @@ import setup_forge
 import tests.live as live
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-NEW = "9a6f776b84809522f81287fe962df0aca64a9c73"      # round FB2 (23 Oct 2026): was fb4d809 (FB1)
+NEW = "0d5b72f94a024c49ddff360ee3f88ace55a7d5d3"      # round FB4 (30 Dec 2026): was a2643644 (FB3), 9a6f776 (FB2), fb4d809 (FB1)
 OLD = "3a74143aa2a4d1475e929e140865bd0c574adf1c"
 
 # Reality Fracture cards with no script in Forge 3a74143 (checked 2 Oct against the set's edition file); all have one at fb4d809.
@@ -48,7 +48,7 @@ class BuildIsNamedTheSameEverywhereTests(unittest.TestCase):
     def test_the_bundle_is_forge_fb4d809(self):
         m = self.manifest()
         self.assertEqual(m["forge_commit"], NEW)
-        self.assertTrue(m["forge_version"].startswith("2.0.16-SNAPSHOT"))
+        self.assertTrue(m["forge_version"].startswith("2.0.17-SNAPSHOT"))
         self.assertEqual(sum(p["size"] for p in m["parts"]), m["tar_size"])
 
     def test_the_licence_manifest_names_the_same_build(self):
@@ -58,7 +58,7 @@ class BuildIsNamedTheSameEverywhereTests(unittest.TestCase):
 
     def test_the_bundle_readme_and_third_party_notices_name_it(self):
         self.assertIn(NEW, read("forge_bundle", "README.txt"))
-        self.assertIn("2.0.16-SNAPSHOT-jar-with-dependencies.jar", read("forge_bundle", "README.txt"))
+        self.assertIn("2.0.17-SNAPSHOT-jar-with-dependencies.jar", read("forge_bundle", "README.txt"))
         self.assertIn(NEW, read("THIRD_PARTY_NOTICES.txt"))
         self.assertNotIn(OLD, read("THIRD_PARTY_NOTICES.txt"))
 

@@ -357,7 +357,7 @@ class LiveFetchTests(unittest.TestCase):
                 msg = (s.state.get("prompt") or {}).get("message") or ""
                 if isinstance(gui.modal, dlg.ChooseDialog) and gui.modal.zone == "library":
                     search = gui.modal
-                elif gui.modal is None and msg.startswith("Do you want") and not paid:
+                elif gui.modal is None and msg.startswith(("Do you want", "Pay 1 life")) and not paid:
                     paid = True
                     gui.press("ok")                                     # pay 1 life: the Yes button (rc17: Enter no longer
                     # answers a cost question - bug-1568353208475066370, Karl 7 Nov: "Yes or No must be clicked")

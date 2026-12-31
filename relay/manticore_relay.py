@@ -15,10 +15,22 @@ How it works (one JSON line each way, then the two connections are joined byte f
   host's game, one data connection per guest:  {"c":"accept","v":1,"room","key","id"}        ->  {"t":"paired"}
   guest's game:                     {"c":"join","v":1,"room":"<room>"}                        ->  {"t":"paired"}
   After "paired" the relay copies bytes both ways and never looks at them. The game's own TLS 1.3 runs INSIDE that stream, from
-  the guest to the host's engine, and the guest checks the host's certificate fingerprint from the invite code, so the relay
-  can't read or change anything: it sees encrypted bytes, their sizes and the two internet addresses. The game password is
-  checked by the host's engine as before; the relay never sees it.
+  the guest to the host's engine, and the guest checks the host's certificate fingerprint, so the relay can't read anything:
+  it sees encrypted bytes, their sizes and the two internet addresses.
   Refusals: {"t":"refused","reason":"version"|"taken"|"full"|"no_room"|"busy"|"no_answer"|"bad"} and the connection closes.
+
+Round RLY3 (Karl, 2 Nov 2026: no invite codes and no passwords) - the list of games. Still relay protocol 1: a relay from before
+RLY3 refuses "list" as "bad" and ignores "listing", and an old copy's host / accept / join work here unchanged.
+  host's game, control connection:  {"c":"host",...,"listing":{...}}   (optional: the game is listed from the start)
+                                    {"c":"listing","listing":{...}|null}                      ->  {"t":"listed","on":true|false}
+  anyone:                           {"c":"list","v":1}                 ->  {"t":"games","games":[{...,"room","age"}]}, then closed
+  A listing is what the host's game says about itself (clean_listing keeps only these, cut to size): name (the host's name),
+  game (one line: "Commander - 2 players"), fmt, rules, draft, state ("open": people can join; "playing": people can watch),
+  free (seats free), watch (watching allowed), fp (the host's certificate fingerprint, which the guest's game then checks),
+  code (the host's version code), proto (its game protocol). Nobody gets in by finding a game here: the host's own engine
+  asks the host to let each person in (NetHost, round RLY3). The list trusts what each host says - a stranger could list a
+  game named "Karl" - and the list itself travels unencrypted, so someone on the network path could change it; the game's
+  own connection is still TLS.
 
 Limits: --max-rooms rooms; 8 guests waiting per room; 32 connections per address; a guest waits at most 15 s for the host's
 game to answer; a joined pair that sends nothing for 10 minutes is closed (a game sends a heartbeat every 5 s).
@@ -43,6 +55,45 @@ WAITING_PER_ROOM = 8
 ROOM_RE = re.compile(r"^[A-Za-z0-9_-]{6,40}$")
 KEY_RE = re.compile(r"^[A-Za-z0-9_-]{16,128}$")
 BUF = 64 * 1024
+LIST_MAX = 100                       # round RLY3: games in one list answer (newest first)
+NAME_MAX = 24
+GAME_MAX = 60
+WORD_RE = re.compile(r"^[a-z0-9_]{1,24}$")
+FP_RE = re.compile(r"^[0-9a-f]{64}$")
+CODE_RE = re.compile(r"^[A-Za-z0-9]{0,16}$")
+
+
+def _text(value, limit):
+    """Printable text only (no control characters, no line breaks), cut to `limit`; "" for anything that isn't a string."""
+    if not isinstance(value, str):
+        return ""
+    return "".join(ch for ch in value if ch.isprintable()).strip()[:limit]
+
+
+def clean_listing(d):
+    """Round RLY3: a host's listing with only the known fields, each checked and cut to size; None when it can't be listed
+    (no name, no fingerprint, an unknown state)."""
+    if not isinstance(d, dict):
+        return None
+    name, fp, state = _text(d.get("name"), NAME_MAX), d.get("fp"), d.get("state")
+    if not name or not isinstance(fp, str) or not FP_RE.match(fp) or state not in ("open", "playing"):
+        return None
+    out = {"name": name, "game": _text(d.get("game"), GAME_MAX), "state": state, "fp": fp}
+    fmt = d.get("fmt")
+    if isinstance(fmt, str) and WORD_RE.match(fmt):
+        out["fmt"] = fmt
+    rules = d.get("rules")
+    if isinstance(rules, list):
+        out["rules"] = [r for r in rules if isinstance(r, str) and WORD_RE.match(r)][:4]
+    out["draft"] = d.get("draft") is True
+    out["watch"] = d.get("watch") is True
+    free = d.get("free")
+    out["free"] = free if isinstance(free, int) and not isinstance(free, bool) and 0 <= free <= 7 else 0
+    code = d.get("code")
+    out["code"] = code if isinstance(code, str) and CODE_RE.match(code) else ""
+    proto = d.get("proto")
+    out["proto"] = proto if isinstance(proto, int) and not isinstance(proto, bool) and 0 < proto < 100 else 0
+    return out
 
 log = logging.getLogger("relay")
 
@@ -53,6 +104,8 @@ class Room:
         self.waiting = {}                 # id -> (guest reader, guest writer, future set when the host's data connection arrives)
         self.next_id = 1
         self.last_heard = time.monotonic()
+        self.listing = None               # round RLY3: what the list shows about this room (clean_listing), or None: unlisted
+        self.listed_at = None
 
 
 class Relay:
@@ -113,6 +166,8 @@ class Relay:
                 await self.accept(m, reader, writer)
             elif c == "join":
                 await self.join(m, reader, writer)
+            elif c == "list":                                   # round RLY3
+                await self.list_games(writer)
             else:
                 await self.refuse(writer, "bad")
         finally:
@@ -137,6 +192,9 @@ class Relay:
         room = Room(name, key, writer)
         if old is not None:
             room.waiting, room.next_id = old.waiting, old.next_id
+            room.listing, room.listed_at = old.listing, old.listed_at
+        if "listing" in m:                                  # round RLY3
+            self.set_listing(room, m.get("listing"))
         self.rooms[name] = room
         log.info("room %s opened", name)
         try:
@@ -151,6 +209,9 @@ class Relay:
                 room.last_heard = time.monotonic()
                 if msg.get("c") == "ping":
                     await self.send(writer, {"t": "pong"})
+                elif msg.get("c") == "listing":             # round RLY3: the host's game changed (a seat taken, started)
+                    self.set_listing(room, msg.get("listing"))
+                    await self.send(writer, {"t": "listed", "on": room.listing is not None})
         except (ConnectionError, OSError):
             pass
         finally:
@@ -161,6 +222,30 @@ class Relay:
                     if not fut.done():
                         fut.cancel()
             writer.close()
+
+    @staticmethod
+    def set_listing(room, listing):
+        """Round RLY3: list the room with what its host says (or unlist it: null, or anything clean_listing can't use)."""
+        clean = clean_listing(listing)
+        if clean is None:
+            room.listing = room.listed_at = None
+        else:
+            if room.listing is None:
+                room.listed_at = time.monotonic()
+            room.listing = clean
+
+    def games(self):
+        """Round RLY3: every listed room, newest first, at most LIST_MAX."""
+        now = time.monotonic()
+        rooms = sorted((r for r in self.rooms.values() if r.listing is not None), key=lambda r: -r.listed_at)
+        return [dict(r.listing, room=r.name, age=int(now - r.listed_at)) for r in rooms[:LIST_MAX]]
+
+    async def list_games(self, writer):
+        try:
+            await self.send(writer, {"t": "games", "games": self.games()})
+        except (ConnectionError, OSError):
+            pass
+        writer.close()
 
     async def join(self, m, reader, writer):
         room = self.rooms.get(str(m.get("room") or ""))
@@ -261,7 +346,7 @@ class Relay:
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="Manticore's meeting point for online games (round MP2d).")
+    ap = argparse.ArgumentParser(description="Manticore's meeting point for online games (round MP2d; list of games: RLY3).")
     ap.add_argument("--bind", default="0.0.0.0")
     ap.add_argument("--port", type=int, default=36900)
     ap.add_argument("--max-rooms", type=int, default=200)

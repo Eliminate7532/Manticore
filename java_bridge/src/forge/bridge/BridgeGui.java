@@ -24,6 +24,7 @@ import forge.player.PlayerZoneUpdate;
 import forge.util.FSerializableFunction;
 import forge.util.ITriggerEvent;
 import forge.game.player.IHasIcon;
+import forge.game.zone.ZoneType;
 import forge.LobbyPlayer;
 import forge.trackable.TrackableCollection;
 
@@ -797,8 +798,6 @@ public class BridgeGui extends AbstractGuiGame {
         m.addProperty("t", "bad_action");
         wire.send(m);
     }
-    @Override public void enableOverlay() { }
-    @Override public void disableOverlay() { }
     @Override public void setCard(CardView card) { }
     @Override public void setPanelSelection(CardView hostCard) { }
     @Override public void setPlayerAvatar(LobbyPlayer player, IHasIcon ihi) { }
@@ -1008,7 +1007,7 @@ public class BridgeGui extends AbstractGuiGame {
 
     @Override
     public List<CardView> manipulateCardList(String title, Iterable<CardView> cards, Iterable<CardView> manipulable,
-                                             boolean toTop, boolean toBottom, boolean toAnywhere) {
+                                             ZoneType secondPile) {     // round FB4: Forge names the second pile's zone (#13013)
         Checks.autoAnswered("manipulate", strip(title) + ": cards left in their current order (the table has no dialog for this)");
         List<CardView> list = new ArrayList<>();
         for (CardView c : cards) list.add(c);

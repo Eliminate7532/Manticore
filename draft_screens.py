@@ -495,6 +495,8 @@ class DraftFlow(dlg.Dialog):
         elif name.startswith("seat_"):
             self.review_seat, self.scroll = int(name[5:]), 0
             gui.play_cue("ui.click")
+        elif name.startswith("mode_"):                        # round SEALED1
+            self.switch_mode(gui, name[5:])
         elif name.startswith("stock_"):                       # round CD3
             self.choose_stock(gui, int(name[6:]))
         elif name.startswith("style_"):
@@ -667,16 +669,75 @@ class DraftFlow(dlg.Dialog):
             x -= int(10 * gui.L.fs)
         return y
 
-    def header(self, gui, rect, title, sub=None):
-        """The title (and a line under it); returns the y below them."""
+    def header(self, gui, rect, title, sub=None, right=None):
+        """The title (and a line under it); returns the y below them. Round SEALED1: `right` - where something at the top right
+        starts (the title is clipped before it; the y below is at least below those buttons)."""
         scr, pad = gui.screen, self.pad
         tf, small = gui.font("title", True), gui.font("small")
-        draw_text(scr, clip_text(title, tf, rect.w - 2 * pad), rect.x + pad, rect.y + pad, tf, GOLD)
+        title_w = (right - rect.x - pad - int(12 * gui.L.fs)) if right is not None else rect.w - 2 * pad
+        draw_text(scr, clip_text(title, tf, max(20, title_w)), rect.x + pad, rect.y + pad, tf, GOLD)
         y = rect.y + pad + tf.get_height() + int(4 * gui.L.fs)
+        if right is not None:
+            y = max(y, rect.y + pad + self.bh + int(4 * gui.L.fs))
         if sub:
             draw_text(scr, clip_text(sub, small, rect.w - 2 * pad), rect.x + pad, y, small, DIM)
             y += small.get_height() + int(4 * gui.L.fs)
         return y + int(6 * gui.L.fs)
+
+    MODE = "draft"                                            # round SEALED1: which of the two windows this is
+
+    def draw_mode_switch(self, gui, rect):
+        """Round SEALED1: "Cube draft | Sealed" at the window's top right on the setup stage (Draft on the main menu opens the cube
+        draft; Sealed is one click away). Returns the x where the buttons start (the title is clipped before it)."""
+        fs = gui.L.fs
+        gap = int(8 * fs)
+        x = rect.right - self.pad
+        for label, mode in (("Sealed", "sealed"), ("Cube draft", "draft")):
+            w = gui.button_width(label, "small")
+            x -= w
+            self.button(gui, pygame.Rect(x, rect.y + self.pad, w, self.bh), label, f"mode_{mode}", True, mode == self.MODE,
+                        fkey="small")
+            x -= gap
+        return x
+
+    def switch_mode(self, gui, mode):
+        """Round SEALED1: the other window (the draft or sealed pool in this one stays saved as it is)."""
+        if mode == self.MODE:
+            return
+        gui.play_cue("ui.click")
+        self.done = True
+        opener = getattr(gui, "open_sealed" if mode == "sealed" else "open_draft", None)
+        if opener is not None:
+            opener(from_title=self.from_title)
+
+    def decks_heading(self):
+        """Round SEALED1: the decks stage's title and the line under it."""
+        if self.pod.classic:
+            return ("The decks - choose the AI you play",
+                    "Each is the best 40-card deck its pool makes: one or two colours, their best cards by Cube Cobra's "
+                    "ratings, the pool's lands, then this cube's basic lands to 40. Click an AI's deck to play against it.")
+        return ("The decks", "Each is the best deck its pool makes: a commander, the best cards of its colours by Cube Cobra's "
+                "ratings, the pool's lands, then basic lands to 60. Edit my deck builds yours by hand.")
+
+    def decks_back(self):
+        """Round SEALED1: the decks stage's way back: (label, button name)."""
+        return ("Back to the review", "to_review")
+
+    def is_versus(self, seat):
+        """Round SEALED1: whether you will play this seat (a classic pod's chosen AI)."""
+        return self.pod.classic and seat == self.opponent
+
+    def decks_extra(self, mine_ok):
+        """Round SEALED1: more buttons on the decks stage's right (before Save)."""
+        return []
+
+    def decks_top_right(self, gui, rect):
+        """Round SEALED1: buttons at the decks stage's top right; returns where they start (None: none)."""
+        return None
+
+    def save_label(self):
+        return (f"Save the decks and play {self.pod.seat_name(self.opponent)}" if self.pod.classic
+                else "Save the decks and choose them")
 
     def draw_message(self, gui, x, y, w):
         if self.message:
@@ -700,7 +761,7 @@ class DraftFlow(dlg.Dialog):
     def draw_setup(self, gui, rect):
         scr, fs, pad = gui.screen, gui.L.fs, self.pad
         body, small, smallb = gui.font("body"), gui.font("small"), gui.font("small", True)
-        y = self.header(gui, rect, TITLE)
+        y = self.header(gui, rect, TITLE, right=self.draw_mode_switch(gui, rect))      # round SEALED1: Cube draft | Sealed
         wrap_w = min(rect.w - 2 * pad, int(1100 * fs))
         foot_top = rect.bottom - pad - self.bh
         room = foot_top - int(8 * fs)
@@ -1029,14 +1090,7 @@ class DraftFlow(dlg.Dialog):
         scr, fs, pad = gui.screen, gui.L.fs, self.pad
         pod = self.pod
         small, smallb, body = gui.font("small"), gui.font("small", True), gui.font("body", True)
-        if pod.classic:                                           # round CD3
-            y = self.header(gui, rect, "The decks - choose the AI you play",
-                            "Each is the best 40-card deck its pool makes: one or two colours, their best cards by Cube Cobra's "
-                            "ratings, the pool's lands, then this cube's basic lands to 40. Click an AI's deck to play against it.")
-        else:
-            y = self.header(gui, rect, "The decks",
-                            "Each is the best deck its pool makes: a commander, the best cards of its colours by Cube Cobra's "
-                            "ratings, the pool's lands, then basic lands to 60. Edit my deck builds yours by hand.")
+        y = self.header(gui, rect, *self.decks_heading(), right=self.decks_top_right(gui, rect))     # round CD3 / SEALED1
         foot = rect.bottom - pad - self.bh - int(10 * fs)
         n = len(self.decks or [])
         gap = int(14 * fs)
@@ -1047,7 +1101,7 @@ class DraftFlow(dlg.Dialog):
             col = pygame.Rect(rect.x + pad + s * (col_w + gap), y, col_w, foot - y)
             if s == 0:
                 mine_col = col
-            versus = pod.classic and s == self.opponent           # round CD3: the AI you will play
+            versus = s > 0 and self.is_versus(s)                  # round CD3: the AI you will play (SEALED1: or all three)
             round_rect(scr, col, gfx.ROW_BG, 10, 2 if (s == 0 or versus) else 1,
                        GOLD if s == 0 else (gfx.VS_TEXT if versus else gfx.ROW_EDGE))
             if pod.classic and s > 0:
@@ -1099,10 +1153,9 @@ class DraftFlow(dlg.Dialog):
                 cy += tiny.get_height()
             scr.set_clip(prev)
         mine_ok = bool(self.decks) and self.decks[0] is not None
-        save_label = (f"Save the decks and play {pod.seat_name(self.opponent)}" if pod.classic
-                      else "Save the decks and choose them")
-        top = self.footer(gui, rect, [("Back to the review", "to_review", True, False), ("Save and leave", "leave", True, False)],
-                          [(save_label, "save", mine_ok, True)])
+        back_label, back_name = self.decks_back()                # round SEALED1
+        top = self.footer(gui, rect, [(back_label, back_name, True, False), ("Save and leave", "leave", True, False)],
+                          [(self.save_label(), "save", mine_ok, True)] + self.decks_extra(mine_ok))
         if mine_col is not None:                              # round CD4: in your deck's column, under its card list
             w = min(mine_col.w - int(16 * fs), max(gui.button_width("Edit my deck"), int(140 * fs)))
             self.button(gui, pygame.Rect(mine_col.centerx - w // 2, mine_col.bottom - self.bh - int(8 * fs), w, self.bh),
@@ -1117,7 +1170,8 @@ class DraftFlow(dlg.Dialog):
         small, smallb, tiny = gui.font("small"), gui.font("small", True), gui.font("tiny")
         self.btiles, self.hover = [], None
         sub = ("Click a card in your pool to put it in your deck; click a card in the deck to take it out. "
-               + ("Any colours; this cube's own basic lands are free." if pod.classic else
+               + (("Any colours; basic lands are free." if getattr(pod, "sealed", False) else
+                   "Any colours; this cube's own basic lands are free.") if pod.classic else
                   "Greyed: outside your commander's colours. Basic lands are free."))
         y = self.header(gui, rect, "Build your deck", sub)
         gap = int(8 * fs)

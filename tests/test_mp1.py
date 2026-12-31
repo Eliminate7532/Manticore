@@ -946,6 +946,9 @@ class LiveTests(unittest.TestCase):
         self.assertLess(time.time() - t0, 5.5)
         self.assertTrue(wait_for(lambda: h.game_over or (h.state or {}).get("gameOver"), 20, pump=[h]),
                         "the game didn't end after the guest left")
+        # Round FB4: Forge says "game over" just before it names the winner (GameView.updateGameOver sets one, then the other), so
+        # a snapshot can fall between them (2 of 25 runs); the next one has the name.
+        wait_for(lambda: (h.state or {}).get("winner"), 5, pump=[h])
         self.assertEqual((h.state or {}).get("winner"), "Karl")
         h.close()
         self.assertTrue(wait_for(lambda: not h.alive(), 5), "the host's engine didn't exit")

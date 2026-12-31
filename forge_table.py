@@ -77,6 +77,7 @@ import tour as ftour
 import version
 from art_loader import ArtLoader
 import card_data as cdata
+import spawn_art
 from gfx import (CYAN, DIM, GOLD, GOLD_DARK, GREEN, ORANGE, RED, TEXT, WHITE, YELLOW, clip_text, draw_text, get_font, round_rect,
                  wrap_text)
 
@@ -257,6 +258,59 @@ def keyword_tags(card):
     return out + ["+" + kw for kw in gained]
 
 
+# Round FOCUS-PT1 - Karl, 8 Nov 2026: "The focus card should indicate current power/toughness as well as starting power/toughness
+# and indicate every currently active keyword."
+CAPTION_MAX_LINES = 6            # the focus card's strip: P/T, keywords (wrapped), imprint - never more lines than this
+
+
+def keyword_label(kw):
+    """Forge's keyword title as a person reads it: Forge 9a6f776 writes "Protection from from red" (checked live)."""
+    return re.sub(r"\bfrom from\b", "from", kw.strip(), flags=re.IGNORECASE)
+
+
+def current_keywords(card):
+    """[(label, gained)] for every keyword the permanent has right now (Forge's current list, in its order). A printed keyword the
+    card has lost (Humility) is not in Forge's list, so it isn't here. A face-down card's keywords are its face-down state's, not
+    marked as gained (its text is hidden, so gained_keywords can't tell)."""
+    if card.get("hidden"):
+        return []
+    gained = [] if card.get("faceDown") else gained_keywords(card)
+    out, seen = [], set()
+    for kw in card.get("keywords") or []:
+        label = keyword_label(kw)
+        if label and label not in seen:
+            seen.add(label)
+            out.append((label, kw in gained))
+    return out
+
+
+def on_battlefield(card):
+    return card.get("zone") == "Battlefield" or "basePower" in card
+
+
+def focus_pt(card):
+    """{"power", "toughness", "basePower", "baseToughness", "damage"} for something with power/toughness on the battlefield, else
+    None (in a hand, on the stack, in a graveyard the printed P/T is on the picture). The base values are the bridge's (the card's
+    own P/T before counters and effects); a snapshot without them (an older bridge or host) gives None for both."""
+    if card.get("hidden") or not on_battlefield(card):
+        return None
+    p, t = card.get("power"), card.get("toughness")
+    if p is None or t is None:
+        return None
+    return {"power": p, "toughness": t, "basePower": card.get("basePower"), "baseToughness": card.get("baseToughness"),
+            "damage": card.get("damage") or 0}
+
+
+def pt_colour(cur, base):
+    """Green when the current value is above the starting one, red below, white when equal (or not comparable: a "*")."""
+    if isinstance(cur, int) and isinstance(base, int) and not isinstance(base, bool):
+        if cur > base:
+            return GREEN
+        if cur < base:
+            return RED
+    return WHITE
+
+
 def makes_imprinted_colours(card):
     """True for a Chrome Mox: 'Add one mana of any of the exiled card's colors'. Its colours are the whole point of the card, and nothing
     on the table said which they were (bug report 2026-09-20 16:14: a blue card was imprinted, {G} could not be paid)."""
@@ -332,18 +386,26 @@ HELP_LINES = [
 ]
 
 
+_SEALED_LINE = re.compile(r"^\s*#\s*sealed\s*[:=]\s*(\S+)\s*$", re.I | re.M)
+
+
 def draft_of(entry):
-    """Round CD4: {"pod": id, "path": file} when a deck entry is a drafted deck with its "# draft:" line, else None."""
+    """Round CD4: {"pod": id, "path": file} when a deck entry is a drafted deck with its "# draft:" line, else None. Round
+    SEALED1: a sealed pool's deck also has "sealed": the set or cube its packs came from (its "# sealed:" line)."""
     path = getattr(entry, "path", None)
     if not path or not formats.drafted(getattr(entry, "format", None)):
         return None
     try:
         import draft_pod as dp
         with open(path, encoding="utf-8") as f:
-            pid = dp.draft_id_of(f.read())
+            text = f.read()
+        pid = dp.draft_id_of(text)
     except (OSError, UnicodeDecodeError):
         return None
-    return {"pod": pid, "path": path} if pid else None
+    if not pid:
+        return None
+    m = _SEALED_LINE.search(text)
+    return {"pod": pid, "path": path, **({"sealed": m.group(1)} if m else {})}
 
 
 def deck_meta(entry):
@@ -825,6 +887,7 @@ LANDING_SQUASH = 0.09              # seconds of squash-and-recover after a fligh
 
 DOT_GAP = 4                         # Round EMB2: px between a pod panel's name and its priority dot
 BOARD_FRAME_BELOW = 200             # a battlefield card shorter than this (times max(1, fs/1.3)) gets a compact board frame
+CHIP_GAP = 3                       # Round CHIPS-PT1: px kept between a chip and the P/T, loyalty or damage badge
 COPYRIGHT_BAND = 0.065              # bottom fraction of a real Scryfall picture kept clear of badges (an estimate - Round 27)
 
 GHOST_MAX = 12                      # more than this and the oldest are dropped, so a big board wipe cannot flood the screen
@@ -857,6 +920,23 @@ def rs_music(name):
     module is loaded only once the Adventure is opened, as before."""
     import rpg_screens
     return getattr(rpg_screens, name)
+
+def commander_damage_line(name, dmg, font, width):
+    """'Cmdr dmg: <commander> 14/21' that fits `width`: the commander's name is shortened, never the number (bug
+    1573870081467748594: "The Wise Mothman" pushed the damage off a 1v1 panel - 'Cmdr dmg: The Wise Moth...')."""
+    full = f"Cmdr dmg: {name} {dmg}/21"
+    if font.size(full)[0] <= width:
+        return full
+    tail = f" {dmg}/21"
+    room = width - font.size(tail)[0]
+    head = f"Cmdr dmg: {name}"
+    if font.size("Cmdr dmg: " + name[:1] + "...")[0] <= room:
+        return clip_text(head, font, room) + tail
+    for short in (f"Cmdr dmg {dmg}/21", f"Cmdr {dmg}/21", f"{dmg}/21"):
+        if font.size(short)[0] <= width:
+            return short
+    return f"{dmg}/21"
+
 
 class ForgeTable:
     def __init__(self, session, store=None, prefetch_names=None, settings_path=None, window_size=None, art=None, deck_names=(),
@@ -900,6 +980,10 @@ class ForgeTable:
         self.art_picker_zoom = 1.0          # patch 38: the Card art window's card size (art_picker.ZOOM_STEPS), remembered
         self.choose_card_zoom = 1.0         # round UI8: the card-picking windows' card size (forge_dialogs.CHOOSE_ZOOM_STEPS), remembered
         self.draft_cube = None              # round CDFIX1: the last cube drafted ({"stock": key} or {"ref": link, "style": ...})
+        self.sealed_source = None           # round SEALED1: the last sealed pool's source ({"kind": "set" | "cube", "key"})
+        self.sealed_gauntlet = None         # round SEALED1: {"mine": path, "opps": [AI 1-3 paths], "names"} while a gauntlet runs
+        self.stats_source = None            # round SEALED1: "sealed" when my deck is a sealed pool's (the stats' start line says so)
+        self.current_opponent_path = None   # round SEALED1: the first AI's deck file of the game started from the deck screen
         self.auto_pass = True               # Forge passes for me whenever I have nothing to do (Skip window); remembered between runs
                                             # (patch 43: on by default; a settings file from before patch 43 is switched on once)
         self.always_stop = []               # patch 43: card names whose stack items always stop me (Skip window); remembered
@@ -935,6 +1019,7 @@ class ForgeTable:
         self.tour_done = 0                  # Round UX1: the TOUR_VERSION last finished or skipped (settings.json "tour_done")
         self.resumed_game = False           # Round UX1: the game on screen was resumed from a save (never auto-starts the tour)
         self.online_prefs = {}              # Round MP1: settings.json "online": name, port, upnp, address, known_hosts
+        self.host_dialog_kept = None        # round HOST-DECK1: the Host dialog's contents while Change deck is used (memory only)
         self.check_updates = True           # Round 30: an installed copy looks for a newer build on the title screen
         self.skip_update_version = None     # Round 30: "Skip this version" on the update card
         self.windowed_size = DEFAULT_WINDOW
@@ -957,6 +1042,8 @@ class ForgeTable:
         self.art = art or (ArtLoader(store, prefetch_names, custom_dir=paths.my_art_dir()) if store else None)
         self.seat_printings = []            # round ALT1: per seat (me, AI 1, ...) {card name lower: (set, cn)} from the deck files
         self._seat_ids = (None, None)       # round ALT1: (players' ids, {player id: seat index}) cached per snapshot layout
+        self.table_card_names = set()       # round TOKENS-ART1: every seat's deck card names (for the tokens they list in all_parts)
+        self._creator_ids = (None, None)    # round TOKENS-ART1: (table_card_names snapshot, cached tuple of candidate token ids)
         self.audio = None                   # AudioDirector, once its background thread has finished building it (round 24)
         self._start_audio()
         self.particles = mot.ParticlePool(PARTICLE_PALETTE, capacity=PARTICLE_CAPACITY)      # round 25: one pool for the whole program
@@ -1101,6 +1188,9 @@ class ForgeTable:
             dc_ = data.get("draft_cube")                            # round CDFIX1: only plain short strings are kept
             self.draft_cube = ({k: v for k, v in dc_.items() if k in ("stock", "ref", "style") and isinstance(v, str) and len(v) <= 300}
                                or None) if isinstance(dc_, dict) else None
+            ss_ = data.get("sealed_source")                         # round SEALED1: two plain short strings
+            self.sealed_source = ({k: v for k, v in ss_.items() if k in ("kind", "key") and isinstance(v, str) and len(v) <= 80}
+                                  or None) if isinstance(ss_, dict) else None
             self.auto_pass = bool(data.get("auto_pass", True))
             if int(data.get("passing_version", 0) or 0) < PASSING_VERSION:
                 # Patch 43: auto-pass used to be off by default, and nearly every saved file says so only because it was.
@@ -1167,6 +1257,8 @@ class ForgeTable:
             data["decks"] = self.deck_choice
         if self.draft_cube:                                         # round CDFIX1: only once a draft has been started
             data["draft_cube"] = self.draft_cube
+        if self.sealed_source:                                      # round SEALED1: only once packs have been opened
+            data["sealed_source"] = self.sealed_source
         if self.reporter_name:
             data["reporter_name"] = self.reporter_name
         if self.player_name:
@@ -2045,12 +2137,15 @@ class ForgeTable:
             preview_card = self.preview_card() if self.state else None
             if preview_card is None:
                 preview_card = getattr(self, "last_preview", None)
-            needs_caption = bool(preview_card) and bool(self.imprint_caption(preview_card) or self.keyword_caption(preview_card))
+            # Round FOCUS-PT1: the strip is as tall as this card's lines (P/T, keywords, imprint), measured at the picture's
+            # width - twice, since a taller strip makes the picture (and so the strip) narrower.
             cap_reserve = 0
-            if needs_caption:
-                cap_f = get_font(px["small"], True)
-                cap_reserve = 4 * cap_f.get_height() + 8 + m       # draw_imprint_caption's worst case: 4 lines + its own padding
-            prev_h = min(int(L.right_w / CARD_ASPECT), max(40, avail_h - cap_reserve))
+            prev_h = min(int(L.right_w / CARD_ASPECT), max(40, avail_h))
+            if preview_card:
+                for _ in range(2):
+                    cap = self.caption_height(preview_card, int(prev_h * CARD_ASPECT), get_font(px["small"], True))
+                    cap_reserve = (cap + 4 + m) if cap else 0
+                    prev_h = min(int(L.right_w / CARD_ASPECT), max(40, avail_h - cap_reserve))
             prev_w = int(prev_h * CARD_ASPECT)
             L.preview = pygame.Rect(L.right.x + (L.right_w - prev_w) // 2, L.right.y, prev_w, prev_h)
             L.caption = pygame.Rect(L.preview.x, L.preview.bottom + 4, L.preview.w, max(0, cap_reserve - 4))
@@ -2191,27 +2286,66 @@ class ForgeTable:
     # ---- card drawing ------------------------------------------------------------------
 
     def art_name(self, card):
-        """The name to look the picture up under, or None when the card has no real picture (Treasure, Goblin and other tokens).
-        A token that is a COPY of a real card (Consecrated Sphinx made by a copy effect) shares that card's name, so it gets the
-        real card's picture instead of a drawn stand-in."""
+        """True-ish when the card has a real picture (not a drawn stand-in). A plain card: its name. A token: round TOKENS-ART1
+        matches it to a Scryfall token face (self.token_key); a token that is a COPY of a real card (Consecrated Sphinx made by a
+        copy effect) still shares that card's name and gets the real card's picture. None when there's no real picture."""
         if not self.art:
             return None
-        name = card.get("name", "?")
         if not card.get("token"):
-            return name
+            return card.get("name", "?")
         store = self.art.store
         peek_card = getattr(store, "peek_card", None)
         peek_image = getattr(store, "peek_image_path", None)
-        for cand in (name, card.get("oracleName")):
+        name = card.get("name", "?")
+        for cand in (name, card.get("oracleName")):             # a copy of a real card: that card's picture, as before
             if cand and (cand in self.art.imgs or (peek_card and peek_card(cand)) or (peek_image and peek_image(cand))):
                 return cand
-        return None
+        return name if self.token_key(card) is not None else None    # a token with a matched face
+
+    def creator_token_ids(self):
+        """Round TOKENS-ART1: the Scryfall ids of the tokens every seat's deck cards make (their all_parts), cached until the
+        set of table card names changes. [] until the decks' card data is cached."""
+        names = self.table_card_names
+        if not self.art or not hasattr(self.art.store, "peek_card"):
+            return ()
+        if self._creator_ids[0] is names:
+            return self._creator_ids[1]
+        ids = tuple(i for i, _n, _t in spawn_art.deck_token_parts(sorted(names), self.art.store.peek_card))
+        self._creator_ids = (names, ids)
+        return ids
+
+    def token_key(self, card):
+        """Round TOKENS-ART1: the picture key (ArtKey) for a token on the table, or None (a drawn stand-in). Matches the token to
+        a Scryfall face (in the background); the owner seat's deck may choose a different printing of that same token."""
+        desc = spawn_art.describe(card)
+        if desc is None:
+            return None
+        face = self.art.token_match(desc, self.creator_token_ids()) if self.art else None
+        if not face:
+            return None
+        set_code, cn = face.get("set"), face.get("cn")
+        oracle = face.get("oracle_id")
+        pid = card.get("owner", card.get("controller"))
+        seat = self.seat_of(pid)
+        pmap = self.seat_printings[seat] if seat is not None and seat < len(self.seat_printings) else None
+        if pmap:                                                # the owner's deck chose a printing of THIS token (same oracle id)
+            for k, v in pmap.items():
+                if spawn_art.is_token_printing_key(k) and len(v) >= 3 and v[2] == oracle:
+                    set_code, cn = v[0], v[1]
+                    break
+        if not (set_code and cn):
+            return None
+        return cdata.art_key(spawn_art.key_name(face.get("name") or desc.label), set_code, cn)
 
     def art_key(self, card):
         """Round ALT1: which picture this card gets - card_data.art_key(): its name (a str) for Scryfall's default printing, or
         an ArtKey when the deck it came from names a printing ("1 Sol Ring (C21) 263"). The printing is looked up in its OWNER's
-        deck when the snapshot says who that is ("owner", not sent by the bridge yet), else its controller's. A token gets the
-        default printing. None when the card has no real picture (art_name)."""
+        deck when the snapshot says who that is ("owner"), else its controller's. A token (round TOKENS-ART1): its matched token
+        face's key. None when the card has no real picture."""
+        if card.get("token") and not (card.get("name", "?") in self.art.imgs if self.art else False):
+            tk = self.token_key(card)                           # a token's own matched face (unless it's a copy of a real card
+            if tk is not None or self.art_name(card) is None:   # already cached by name, handled below)
+                return tk
         name = self.art_name(card)
         if name is None or card.get("token") or not self.seat_printings:
             return name
@@ -2230,6 +2364,12 @@ class ForgeTable:
             order = [me] + [i for i in players if i != me]
             self._seat_ids = ((players, me), {pid: n for n, pid in enumerate(order)})
         return self._seat_ids[1].get(player_id)
+
+    def set_table_card_names(self, names):
+        """Round TOKENS-ART1: the card names of every seat's deck, so a token on the table can be matched to the tokens those
+        cards make (all_parts). A new set object, so creator_token_ids()'s cache (keyed by identity) is refreshed."""
+        self.table_card_names = set(names or ())
+        self._creator_ids = (None, None)
 
     def set_seat_printings(self, printings):
         """Round ALT1: [mine, AI 1's, ...] as DeckEntry.printings ({name lower: (set, cn)}); a double-faced card's line is also
@@ -2342,12 +2482,14 @@ class ForgeTable:
         f = get_font(max(9, h * 0.13), True)
         small = get_font(max(8, h * 0.085), True)
         floor = h - int(h * COPYRIGHT_BAND) if real else h
+        keep_clear = []                  # Round CHIPS-PT1: the P/T, loyalty and damage badges; no chip may touch them
         if card.get("isPlaneswalker") and card.get("loyalty") is not None:
             r = pygame.Rect(0, 0, int(w * 0.36), int(h * 0.15))
             r.bottomright = (w - 3, floor - 3)
             pygame.draw.rect(surf, gfx.BADGE_DARK, r, border_radius=6)
             pygame.draw.rect(surf, GOLD, r, 2, border_radius=6)
             draw_text(surf, str(card["loyalty"]), r.centerx, r.centery, f, WHITE, "center")
+            keep_clear.append(r)
         elif card.get("power") is not None:
             dmg = card.get("damage") or 0
             r = pygame.Rect(0, 0, int(w * 0.46), int(h * 0.15))
@@ -2355,21 +2497,54 @@ class ForgeTable:
             pygame.draw.rect(surf, gfx.BADGE_DARK, r, border_radius=6)
             pygame.draw.rect(surf, RED if dmg else GOLD, r, 2, border_radius=6)
             draw_text(surf, f"{card['power']}/{card['toughness']}", r.centerx, r.centery, f, RED if dmg else WHITE, "center")
+            keep_clear.append(r)
             if dmg:
                 d = pygame.Rect(0, 0, int(w * 0.3), int(h * 0.1))
                 d.bottomright = (r.right, r.top - 2)
                 pygame.draw.rect(surf, RED, d, border_radius=5)
                 draw_text(surf, f"-{dmg}", d.centerx, d.centery, small, WHITE, "center")
+                keep_clear.append(d)
+        layout = {"badges": [pygame.Rect(b) for b in keep_clear], "chips": []}
+        self.badge_layout = layout
+
+        def room(top, bottom):
+            """The right edge a chip spanning top..bottom may reach: the card's edge, or CHIP_GAP short of a badge beside it."""
+            right = w - 3
+            for b in keep_clear:
+                if top < b.bottom + CHIP_GAP and bottom > b.top - CHIP_GAP:
+                    right = min(right, b.left - CHIP_GAP)
+            return right
+
+        def above_badges(y):
+            return min([y] + [b.top - CHIP_GAP for b in keep_clear])
+
+        def chip(text, cap, y):
+            """Place one chip whose bottom is y: its text shortened to fit beside the badges, or - when even a few letters
+            would not fit there - the chip moved up above them. Returns (label, rect)."""
+            th = small.size(text)[1]
+            for attempt in (0, 1):
+                avail = min(cap, room(y - th - 4, y) - 3 - 10)
+                least = small.size(text if len(text) <= 3 else text[:3] + "...")[0]
+                if avail >= least or attempt:
+                    label = clip_text(text, small, max(1, avail))
+                    tw = small.size(label)[0]
+                    return label, pygame.Rect(3, y - th - 4, tw + 10, th + 4)
+                y = above_badges(y)
+
         y = floor - 3
         if makes_imprinted_colours(card):                       # Chrome Mox: the colours it can make, or "no mana" while nothing is imprinted
             cols = imprint_colours(card)
             r = max(5, int(w * 0.075))
-            if cols:
-                pill = pygame.Rect(3, y - 2 * r - 6, len(cols) * (2 * r + 3) + 6, 2 * r + 6)
-            else:
-                label = "no mana"
-                tw, th = small.size(label)
-                pill = pygame.Rect(3, y - th - 8, tw + 12, th + 8)
+            for attempt in (0, 1):
+                if cols:
+                    pill = pygame.Rect(3, y - 2 * r - 6, len(cols) * (2 * r + 3) + 6, 2 * r + 6)
+                else:
+                    label = "no mana"
+                    tw, th = small.size(label)
+                    pill = pygame.Rect(3, y - th - 8, tw + 12, th + 8)
+                if pill.right <= room(pill.top, pill.bottom):
+                    break
+                y = above_badges(y)
             pygame.draw.rect(surf, gfx.BADGE_DARK, pill, border_radius=pill.h // 2)
             pygame.draw.rect(surf, GOLD, pill, 1, border_radius=pill.h // 2)
             if cols:
@@ -2377,32 +2552,29 @@ class ForgeTable:
                     gfx.mana_symbol(surf, col, pill.x + 3 + r + 1 + k * (2 * r + 3), pill.centery, r)
             else:
                 draw_text(surf, label, pill.centerx, pill.centery, small, DIM, "center")
+            layout["chips"].append(pygame.Rect(pill))
             y = pill.top - 2
         gained = keyword_tags(card)       # "+Flying" chips: what it has now that its text does not say (Jump, an Equipment ...); "Menace" (round 32)
         for kw in gained[:2]:
-            label = clip_text(kw, small, int(w * 0.8))
-            tw, th = small.size(label)
-            r = pygame.Rect(3, y - th - 4, tw + 10, th + 4)
+            label, r = chip(kw, int(w * 0.8), y)
             pygame.draw.rect(surf, gfx.STATUS_PURPLE_BG, r, border_radius=5)
             pygame.draw.rect(surf, gfx.STATUS_PURPLE_EDGE, r, 1, border_radius=5)
             draw_text(surf, label, r.centerx, r.centery, small, WHITE, "center")
+            layout["chips"].append(pygame.Rect(r))
             y = r.top - 2
         if len(gained) > 2:
-            label = f"+{len(gained) - 2} more"
-            tw, th = small.size(label)
-            r = pygame.Rect(3, y - th - 4, tw + 10, th + 4)
+            label, r = chip(f"+{len(gained) - 2} more", w, y)
             pygame.draw.rect(surf, gfx.STATUS_PURPLE_BG, r, border_radius=5)
             draw_text(surf, label, r.centerx, r.centery, small, WHITE, "center")
+            layout["chips"].append(pygame.Rect(r))
             y = r.top - 2
         for name, n in list((card.get("counters") or {}).items())[:3]:
             word = counter_name(name)           # Round CTR1: Forge's own words ("-0/-1", "Acquired taste"), not "M0M1"
-            label = f"{n} x {word}" if n > 1 else word
-            label = clip_text(label, small, int(w * 0.55))
-            tw, th = small.size(label)
-            r = pygame.Rect(3, y - th - 4, tw + 10, th + 4)
+            label, r = chip(f"{n} x {word}" if n > 1 else word, int(w * 0.55), y)
             pygame.draw.rect(surf, gfx.STATUS_TEAL_BG, r, border_radius=5)
             pygame.draw.rect(surf, gfx.STATUS_TEAL_EDGE, r, 1, border_radius=5)
             draw_text(surf, label, r.centerx, r.centery, small, WHITE, "center")
+            layout["chips"].append(pygame.Rect(r))
             y = r.top - 2
         if card.get("commander"):
             c = (int(w * 0.14) + 3, int(w * 0.14) + 3)
@@ -2414,6 +2586,7 @@ class ForgeTable:
             r.topright = (w - 3, 3)
             pygame.draw.rect(surf, gfx.BADGE_SLEEP_BG, r, border_radius=5)
             draw_text(surf, "Zz", r.centerx, r.centery, small, gfx.STATUS_SLEEP_TEXT, "center")
+        return layout
 
     def draw_card_at(self, card, x, y, w, h, tapped=False, plate=True, flags=True, lift=0, board=False):
         """Draw a card (rotated 90 degrees when tapped). Returns the rect it covers on screen. `board=True` (battlefield slots
@@ -3138,7 +3311,7 @@ class ForgeTable:
             card = self.find_card(int(cid))
             nm = (card or {}).get("name", "Commander").split(",")[0]
             col = RED if dmg >= 15 else TEXT
-            draw_text(scr, clip_text(f"Cmdr dmg: {nm} {dmg}/21", small, w), x, y, small, col)
+            draw_text(scr, commander_damage_line(nm, dmg, small, w), x, y, small, col)
             y += small.get_height() + 1
         if player.get("lost"):
             draw_text(scr, "Defeated", rect.centerx, rect.bottom - L.pad - 8, self.font("title", True), RED, "center", True)
@@ -4048,8 +4221,19 @@ class ForgeTable:
             card = self.card_by_name(name) if name else None
         if card is None:
             return
-        gfx.shadowed(self.screen, r, max(6, int(r.w * 0.05)), 4, 110)
-        self.screen.blit(self.preview_surface(card, r.w, r.h), r)
+        cap = self.caption_height(card, r.w)                   # round FOCUS-PT1: the strip under the picture, inside the slot
+        pr = pygame.Rect(r)
+        if cap and r.h - cap - 4 >= 40:
+            ph = r.h - cap - 4
+            pw = min(r.w, int(ph * CARD_ASPECT))
+            ph = int(pw / CARD_ASPECT)
+            pr = pygame.Rect(r.x + (r.w - pw) // 2, r.y, pw, ph)
+        else:
+            cap = 0
+        gfx.shadowed(self.screen, pr, max(6, int(pr.w * 0.05)), 4, 110)
+        self.screen.blit(self.preview_surface(card, pr.w, pr.h), pr)
+        if cap:
+            self.draw_imprint_caption(card, pygame.Rect(r.x, pr.bottom + 4, r.w, cap))
 
     def flow_up(self):
         """A full-screen moment (the opening hand, VICTORY / DEFEAT) is covering the table."""
@@ -4281,37 +4465,117 @@ class ForgeTable:
         return "Imprinted: " + ", ".join(parts)
 
     def keyword_caption(self, card):
-        """'Gained: Flying' when the permanent has a keyword its own text does not mention, '' otherwise (and for hidden cards)."""
-        if card.get("hidden") or card.get("faceDown"):
-            return ""
-        gained = gained_keywords(card)
-        return "Gained: " + ", ".join(gained) if gained else ""
+        """Round FOCUS-PT1: every keyword the permanent has right now, gained ones marked "+" ("Flying, +Haste"); '' when it has none
+        (and for hidden cards). It replaced round 13's "Gained: ..." line: everything that said is still here."""
+        return ", ".join(("+" if g else "") + k for k, g in current_keywords(card))
 
-    def caption_height(self, card, width):
+    def caption_rows(self, card, width, font=None):
+        """The focus card's strip, as rows of (text, colour) runs no wider than `width` - 16, at most CAPTION_MAX_LINES:
+        "5/7  (starting 3/3)  ·  2 damage" (power and toughness green above starting, red below), then every current keyword
+        (printed plain, gained "+Flying" in gold, wrapped between keywords), then what is imprinted."""
+        f = font or self.font("small", True)
+        room = max(20, width - 16)
+        rows = []
+
+        def flow(groups):
+            """Lay groups (each a list of runs that stay together) into rows, breaking between groups; a group wider than the
+            room on its own is broken between its words (its colour kept)."""
+            row, used = [], 0
+            for g in groups:
+                text = "".join(t for t, _c in g).strip()
+                w = f.size(text)[0]
+                if w > room:
+                    if row:
+                        rows.append(row)
+                    row, used = [], 0
+                    colour = g[-1][1]
+                    for ln in wrap_text(text, f, room):
+                        rows.append([(clip_text(ln, f, room), colour)])
+                    continue
+                gap = f.size("  ")[0] if row else 0
+                if row and used + gap + w > room:
+                    rows.append(row)
+                    row, used, gap = [], 0, 0
+                first = True
+                for t, c in g:
+                    t = t.lstrip() if first else t
+                    row.append((("  " if gap and first else "") + t, c))
+                    first = False
+                used += gap + w
+            if row:
+                rows.append(row)
+
+        pt = focus_pt(card)
+        if pt is not None:
+            p, t, bp, bt = pt["power"], pt["toughness"], pt["basePower"], pt["baseToughness"]
+            groups = [[(str(p), pt_colour(p, bp)), ("/", WHITE), (str(t), pt_colour(t, bt))]]
+            if bp is not None and bt is not None:
+                groups.append([(f"(starting {bp}/{bt})", TEXT)])
+            if pt["damage"]:
+                groups.append([(f"\u00b7  {pt['damage']} damage", RED)])
+            flow(groups)
+        kws = current_keywords(card)
+        kw_rows = []                                             # the row each keyword starts in
+        if kws:
+            row, used = [], 0
+            for i, (k, g) in enumerate(kws):
+                piece = ("+" if g else "") + k + ("," if i < len(kws) - 1 else "")
+                colour = GOLD if g else WHITE
+                gap = f.size(" ")[0] if row else 0
+                w = f.size(piece)[0]
+                if row and used + gap + w > room:
+                    rows.append(row)
+                    row, used, gap = [], 0, 0
+                kw_rows.append(len(rows))
+                if w > room:                                     # one keyword wider than the strip: broken between its words
+                    lines = wrap_text(piece, f, room)
+                    rows.extend([[(clip_text(ln, f, room), colour)] for ln in lines[:-1]])
+                    piece = clip_text(lines[-1], f, room)
+                    w = f.size(piece)[0]
+                row.append(((" " if gap else "") + piece, colour))
+                used += gap + w
+            if row:
+                rows.append(row)
+        imp = self.imprint_caption(card)
+        if imp:
+            rows.extend([[(ln, WHITE)] for ln in wrap_text(imp, f, room)])
+        if len(rows) > CAPTION_MAX_LINES:                        # too many: the last row says how many keywords aren't shown
+            keep = CAPTION_MAX_LINES - 1
+            hidden = sum(1 for r in kw_rows if r >= keep)
+            more = f"+{hidden} more keyword{'s' if hidden != 1 else ''}" if hidden else "more not shown"
+            if hidden and f.size(more)[0] > room:
+                more = f"+{hidden} more"
+            return rows[:keep] + [[(clip_text(more, f, room), DIM)]]
+        return rows
+
+    def caption_height(self, card, width, font=None):
         """How tall draw_imprint_caption's strip is for this card at this width (0: it has nothing to say)."""
-        notes = [t for t in (self.imprint_caption(card), self.keyword_caption(card)) if t]
-        if not notes:
-            return 0
-        f = self.font("small", True)
-        lines = [ln for t in notes for ln in wrap_text(t, f, width - 16)][:4]
-        return len(lines) * f.get_height() + 8
+        f = font or self.font("small", True)
+        rows = self.caption_rows(card, width, f)
+        return len(rows) * f.get_height() + 8 if rows else 0
 
     def draw_imprint_caption(self, card, r):
         """A dark strip BELOW the big card picture (r = L.caption, reserved by make_layout - never over the picture
         itself, so it never covers the artist/copyright line Scryfall's images carry) with what the card's own art
-        cannot show: what is imprinted on it and any keyword it has gained (wrapped, at most 4 lines)."""
-        notes = [t for t in (self.imprint_caption(card), self.keyword_caption(card)) if t]
-        if not notes:
-            return None
+        cannot show: its power/toughness now and at the start, every keyword it has now, what is imprinted on it.
+        Only the rows that fit inside r are drawn."""
         f = self.font("small", True)
-        lines = [ln for t in notes for ln in wrap_text(t, f, r.w - 16)][:4]
+        rows = self.caption_rows(card, r.w, f)
         lh = f.get_height()
-        strip = pygame.Rect(r.x + 4, r.y, r.w - 8, min(r.h, len(lines) * lh + 8))
+        rows = rows[:max(0, (r.h - 8) // lh)] if r.h < len(rows) * lh + 8 else rows
+        if not rows:
+            return None
+        strip = pygame.Rect(r.x + 4, r.y, r.w - 8, min(r.h, len(rows) * lh + 8))
         scr = self.screen
         pygame.draw.rect(scr, gfx.STRIP_BG, strip, border_radius=6)
         pygame.draw.rect(scr, GOLD, strip, 1, border_radius=6)
-        for k, ln in enumerate(lines):
-            draw_text(scr, ln, strip.centerx, strip.y + 4 + k * lh + lh // 2, f, WHITE, "center")
+        for k, row in enumerate(rows):
+            total = sum(f.size(t)[0] for t, _c in row)
+            x = strip.centerx - total // 2
+            y = strip.y + 4 + k * lh + lh // 2
+            for t, c in row:
+                draw_text(scr, t, x, y, f, c, "midleft")
+                x += f.size(t)[0]
         return strip
 
     # ---- what just happened: the stack, the log, the opponent's action feed -----------------------------------
@@ -5060,7 +5324,44 @@ class ForgeTable:
         extra = [("Play again", self.restart_game)]
         if self.current_draft:
             extra.append(("Edit deck", self.edit_draft_deck))
+        nxt = self.gauntlet_next_index()                      # round SEALED1: the sealed gauntlet's next AI
+        if nxt is not None:
+            extra.insert(0, (f"Next opponent: {self.sealed_gauntlet['names'][nxt]}", self.gauntlet_next))
         return extra
+
+    def gauntlet_next_index(self):
+        """Round SEALED1: the index (0-2) of the gauntlet's next AI after the game just played, or None (no gauntlet, another
+        deck, or the last AI was just played)."""
+        g = self.sealed_gauntlet
+        cur = self.current_draft or {}
+        if not g or cur.get("path") != g.get("mine") or not self.current_opponent_path:
+            return None
+        try:
+            i = g["opps"].index(self.current_opponent_path)
+        except ValueError:
+            return None
+        return i + 1 if i + 1 < len(g["opps"]) else None
+
+    def gauntlet_next(self):
+        """Round SEALED1: the sealed gauntlet's next game - my sealed deck against the next AI's (20 life, a fresh game)."""
+        i = self.gauntlet_next_index()
+        if i is None:
+            return
+        g = self.sealed_gauntlet
+        base = self.deck_dirs[2] if getattr(self, "deck_dirs", None) else None
+        try:
+            mine = lib.DeckEntry(g["mine"], os.path.splitext(os.path.basename(g["mine"]))[0], False, base).load()
+            opp = lib.DeckEntry(g["opps"][i], os.path.splitext(os.path.basename(g["opps"][i]))[0], False, base).load()
+        except OSError as e:
+            self.say(f"The gauntlet's decks can't be read: {e}", RED, 8.0)
+            self.open_menu()
+            return
+        problem = self.start_game(mine, opp, 1, fmt=getattr(mine, "format", None))
+        if problem:
+            self.say(problem, RED, 8.0)
+            self.open_menu()
+        else:
+            self.say(f"Gauntlet: game {i + 1} of {len(g['opps'])}, against {g['names'][i]}.", GREEN, 6.0)
 
     def edit_draft_deck(self):
         """Round CD4: Edit deck at the end of a draft game - the draft window's builder on my deck as saved (the pod's pool)."""
@@ -5628,6 +5929,17 @@ class ForgeTable:
         self.modal = draft_screens.DraftFlow(self, from_title=from_title)
         self.play_cue("ui.dialog_open")
 
+    def open_sealed(self, from_title=False):
+        """Round SEALED1: the Sealed window (sealed_screens.SealedFlow) over the deck screen - from the Draft window's Sealed."""
+        if self.launcher is None:
+            self.say("This copy was started without the deck screen.", DIM)
+            return
+        import sealed_screens
+        if self.menu is None:
+            self.open_menu()
+        self.modal = sealed_screens.SealedFlow(self, from_title=from_title)
+        self.play_cue("ui.dialog_open")
+
     def open_adventure(self, folder=None):
         """Round RPG8: the Adventure (rpg_screens.AdventureFlow) - its save slots, a new game, the map, towns and duels. Opened
         from the main menu; it goes back there when you leave it."""
@@ -5649,6 +5961,7 @@ class ForgeTable:
         deck_name = (g.deck() or {}).get("name") or adv.DECK_NAME
         mine = ([], adv.deck_cards(duel.player_main()))
         theirs = ([], adv.deck_cards(duel.enemy_main()))
+        self.stats_source = self.current_opponent_path = None               # round SEALED1
         self.stats_decks = ({"id": f"rpg:{g.slot}:{deck_name}", "name": deck_name},
                             [{"id": f"rpg-enemy:{duel.kind}", "name": duel.enemy_name}])
         self.stats_folder = adv.duel_stats_dir(g.folder)
@@ -5777,6 +6090,8 @@ class ForgeTable:
                 return (f"{who[0].upper() + who[1:]} is a {formats.name(getattr(e, 'format', None))} deck, and this is a "
                         f"{formats.name(fmt)} game.")
         self.stats_decks = (deck_meta(mine), [deck_meta(e) for e in seats])        # patch 44
+        self.stats_source = "sealed" if (draft_of(mine) or {}).get("sealed") else None     # round SEALED1
+        self.current_opponent_path = getattr(seats[0], "path", None) if seats else None    # round SEALED1: the gauntlet
         rules = house_rules.of_entries([mine] + seats)                            # round CD3: e.g. Turbo Cube's emblem
         problem = self.begin((mine.commanders, mine.deck), [(e.commanders, e.deck) for e in seats],
                              labels=(getattr(mine, "name", ""), [getattr(e, "name", "") for e in seats]),
@@ -5829,9 +6144,10 @@ class ForgeTable:
         self.start_journal()
         names = set(my_deck[0]) | set(my_deck[1])
         self.deck_names = set(names)
+        for o in opp_decks:
+            names |= set(o[0]) | set(o[1])
+        self.set_table_card_names(names)              # round TOKENS-ART1: every seat's cards, for the tokens they make
         if self.art:
-            for o in opp_decks:
-                names |= set(o[0]) | set(o[1])
             self.art.add_names(names | self.printing_keys())
         self.current_decks = (my_deck, list(opp_decks))
         self.current_format = fmt
@@ -6685,6 +7001,25 @@ class ForgeTable:
             "New game", ("The game in progress ends. " if running else "") + "Play the same decks again with a fresh shuffle, or choose decks first.",
             [("Same decks, new shuffle", self.restart_game, "normal"), ("Choose decks...   (Ctrl+N)", self.open_menu, "normal")],
             "Keep playing" if running else "Cancel")
+
+    def deck_renamed(self, old_id, new_id, name, old_path=None, new_path=None):
+        """Round RENAME1: the deck screen renamed a deck (its id is its path). Everything the table keeps that names the old
+        id follows: the remembered picks (settings.json "decks": every seat, every format), the stats ids of the game on screen
+        (Restart counts under the new name), the drafted deck's file (Play again / Edit deck) and the unfinished online saves.
+        The stats file gets its own line from the deck screen (stats.note_rename)."""
+        self.deck_choice = lib.replace_id(self.deck_choice or {}, old_id, new_id)
+        if self.stats_decks:
+            mine, opps = self.stats_decks
+            fix = lambda d: dict(d, id=new_id, name=name) if isinstance(d, dict) and d.get("id") == old_id else d   # noqa: E731
+            self.stats_decks = (fix(mine), [fix(d) for d in opps or []])
+        draft = getattr(self, "current_draft", None)
+        if isinstance(draft, dict) and old_path and draft.get("path") == old_path:
+            self.current_draft = dict(draft, path=new_path)
+        try:
+            online_save.rename_deck(SAVES_DIR, old_id, new_id, name)
+        except OSError:
+            pass
+        self.save_settings()
 
     def restart_game(self):
         problem = self.begin(*self.current_decks, labels=self.current_deck_labels,
@@ -7645,6 +7980,8 @@ class ForgeTable:
             opps = [{"id": None, "name": n or ""} for n in (labels[1] or [])]
         info = {"id": gstats.new_id(), "format": formats.normal(fmt), "online": None, "deck": dict(mine),
                 "opponent_decks": [dict(o) for o in opps or []]}
+        if self.stats_source:                         # round SEALED1: a sealed pool's deck ("draft" format, "source": "sealed")
+            info["source"] = self.stats_source
         if self.stats_folder:                         # Round RPG8: an Adventure duel's record goes to the Adventure's own file
             info["folder"] = self.stats_folder
         if self.stats_adventure is not None:          # Round RPG8: and the journal knows it is one (not offered to Resume)

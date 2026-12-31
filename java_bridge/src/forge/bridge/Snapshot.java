@@ -83,6 +83,46 @@ public final class Snapshot {
         }
     }
 
+    /** Round FOCUS-PT1 - Karl, 8 Nov 2026: "The focus card should indicate current power/toughness as well as starting
+     *  power/toughness". "basePower" / "baseToughness": the card's own P/T before counters and effects, as Forge has it - its
+     *  current state's base P/T (a token's own, a copy's copied card's, a face-down 2/2's 2/2), with its own characteristic-
+     *  defining ability applied (Tarmogoyf's star/1+star: Forge's newPTCharacterDefining table, the same values getCurrentPower
+     *  starts from). A base that isn't a number (*, X) with no CDA value is sent as "*". Read from the game card on Swing's
+     *  thread beside the game thread, so any exception leaves the two fields out for this one snapshot (the table then shows the
+     *  current P/T only). */
+    static void basePT(CardView v, JsonObject o) {
+        try {
+            if (Main.match == null || Main.match.getGame() == null) return;
+            forge.game.card.Card c = Main.match.getGame().findById(v.getId());
+            if (c == null) return;
+            Integer p = numeric(c.getBasePowerString()) ? Integer.valueOf(c.getBasePower()) : null;
+            Integer t = numeric(c.getBaseToughnessString()) ? Integer.valueOf(c.getBaseToughness()) : null;
+            com.google.common.collect.Table<Long, Long, org.apache.commons.lang3.tuple.Pair<Integer, Integer>> cda =
+                    c.getSetPTCharacterDefiningTable();
+            if (cda != null) {
+                for (org.apache.commons.lang3.tuple.Pair<Integer, Integer> pt : new java.util.ArrayList<>(cda.values())) {
+                    if (pt == null) continue;
+                    if (pt.getLeft() != null) p = pt.getLeft();
+                    if (pt.getRight() != null) t = pt.getRight();
+                }
+            }
+            if (p != null) o.addProperty("basePower", p); else o.addProperty("basePower", "*");
+            if (t != null) o.addProperty("baseToughness", t); else o.addProperty("baseToughness", "*");
+        } catch (RuntimeException e) {
+            o.remove("basePower");
+            o.remove("baseToughness");
+        }
+    }
+
+    static boolean numeric(String s) {
+        if (s == null || s.isEmpty()) return true;              // no string: Forge's int is the value
+        for (int i = 0; i < s.length(); i++) {
+            char ch = s.charAt(i);
+            if (!(Character.isDigit(ch) || (i == 0 && ch == '-'))) return false;
+        }
+        return true;
+    }
+
     static JsonObject card(CardView c, PlayerView viewer, BridgeGui gui) {
         JsonObject o = new JsonObject();
         o.addProperty("id", c.getId());
@@ -113,6 +153,9 @@ public final class Snapshot {
             }
             if (st.isPlaneswalker()) {
                 o.addProperty("loyalty", st.getLoyalty());
+            }
+            if (z == ZoneType.Battlefield && (st.isCreature() || st.hasPrintedPT())) {
+                basePT(c, o);                                    // round FOCUS-PT1: the starting power/toughness
             }
             String set = st.getSetCode();
             if (set != null) o.addProperty("set", set);
@@ -169,7 +212,7 @@ public final class Snapshot {
             o.addProperty("selectable", gui.isSelectable(c));
             int weak;
             try {
-                weak = gui.getWeakSelectableStrength(c);
+                weak = gui.getActionableStrength(c);       // Forge a2643644 (#12414): was getWeakSelectableStrength
             } catch (RuntimeException e) {
                 // Round 28bb: Forge's "you could act with this" list is changed by the game thread while this snapshot is
                 // built on another; reading it at that moment threw ArrayIndexOutOfBoundsException and the whole snapshot was

@@ -53,6 +53,8 @@ a = Analysis(
         "tools.soak", "tools.net_selftest", "tools.bench_board", "soak_bot", "soak_report", "soak_boards", "bridge_rules", "card_check", "deck_loader",
         # Round RPG8: the Adventure is opened from the main menu by a function-level import
         "rpg_screens", "rpg_map_view", "rpg.adventure", "rpg.explore", "rpg.tmx", "pytmx",
+        # Round SEALED1: the Sealed window, opened from the Draft window by a function-level import; it reads rpg/data/packs
+        "sealed_screens", "sealed", "rpg.products",
     ],
     hookspath=[],
     runtime_hooks=[],

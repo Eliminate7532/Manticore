@@ -1,17 +1,16 @@
 /*
- * This file is a copy of forge-gui's forge/gamemodes/match/input/InputPayMana.java at Forge 9a6f776 (Forge, GNU GPL v3, see
- * forge_bundle/FORGE_LICENSE.txt) with TWO changes, both marked "Manticore". It is packed into forge_bridge.jar, which comes
+ * This file is a copy of forge-gui's forge/gamemodes/match/input/InputPayMana.java at Forge 0d5b72f9 (Forge, GNU GPL v3, see
+ * forge_bundle/FORGE_LICENSE.txt) with ONE change, marked "Manticore". It is packed into forge_bridge.jar, which comes
  * before forge.jar on the class path, so this version is the one Forge loads (as with MulliganService).
- * Modified 2026-10-06 by Manticore (patch 45, the mana-payment race):
- *   1. showMessage() does no board scan and doesn't unlock the payment while a mana ability is still being paid on Forge's
- *      game thread. Paying with a source whose cost asks a question (Ashnod's Altar, Phyrexian Altar, Springleaf Drum) closes
- *      that question, and Forge's input queue shows the payment again on the GUI thread while the game thread is still paying:
- *      the scan rebuilt static effects beside the game thread (ConcurrentModificationException / NoSuchElementException), and
- *      the unlock let a second mana ability start beside the first. The game thread's own refresh when the ability ends
- *      (onStateChanged -> updateMessage) still pushes the highlights and the auto-pay preview.
- *   2. If the ability (or Auto) throws, the payment is still unlocked, so clicks aren't refused as "busy" for good.
- * Round FB2 (2026-10-23): Forge's own file is byte for byte the same at 9a6f776 as at fb4d809, where it was copied; only the
- *   commit named above changed.
+ * Modified 2026-10-06 by Manticore (patch 45, the mana-payment race); re-made from Forge a2643644 by round FB3 (2026-11-13):
+ *   Patch 45 had two changes. Forge fixed the same race itself after 9a6f776 (#12501 "Fix CME when paying with a mana ability
+ *   that has its own cost", a198319a "Fix CME and off-thread layer rewrite in payment highlights"): showMessageInitial() now
+ *   returns while the payment is busy (isBusy() = locked), showMessage() no longer scans the board, and the mana ability's task
+ *   shows the payment again in a finally block, so an ability that throws no longer leaves it locked. Patch 45's change 1 is
+ *   therefore gone (kept, it would stop that finally from unlocking), and change 2 is kept only where Forge has no finally:
+ *   2. If Auto's task throws, the payment is still unlocked, so clicks aren't refused as "busy" for good.
+ * Round FB4 (2026-12-30): made again from Forge 0d5b72f9 by a 3-way merge (base: Forge a2643644's file); the changes
+ *   above are the same.
  */
 package forge.gamemodes.match.input;
 
@@ -32,10 +31,11 @@ import forge.game.player.Player;
 import forge.game.player.PlayerController.FullControlFlag;
 import forge.game.player.PlayerView;
 import forge.game.player.actions.PayManaFromPoolAction;
+import forge.game.player.actions.PlayerAction;
+import forge.game.player.actions.SelectCardAction;
 import forge.game.spellability.AbilityManaPart;
 import forge.game.spellability.SpellAbility;
 import forge.game.spellability.SpellAbilityView;
-import forge.gui.FThreads;
 import forge.player.PlayerControllerHuman;
 import forge.util.Evaluator;
 import forge.util.ITriggerEvent;
@@ -81,7 +81,6 @@ public abstract class InputPayMana extends InputSyncronizedBase {
 
     @Override
     protected void onStop() {
-        getController().clearActionableCards();
         if (!isFinished()) {
             // Clear current Mana cost being paid for SA
             saPaidFor.setManaCostBeingPaid(null);
@@ -118,7 +117,10 @@ public abstract class InputPayMana extends InputSyncronizedBase {
         if (manaAbilities.size() == 1) {
             return activateManaAbility(card, manaAbilities.get(0));
         }
-        SpellAbility spellAbility = getController().getAbilityToPlay(card, manaAbilities, triggerEvent);
+        SpellAbility spellAbility = getController().macros().rememberedManaAbility(manaAbilities);
+        if (spellAbility == null) {
+            spellAbility = getController().getAbilityToPlay(card, manaAbilities, triggerEvent);
+        }
         if (spellAbility != null) {
             return activateManaAbility(card, spellAbility);
         }
@@ -126,14 +128,25 @@ public abstract class InputPayMana extends InputSyncronizedBase {
     }
 
     protected List<SpellAbility> getAllManaAbilities(Card card) {
+        return getAllManaAbilities(card, player);
+    }
+
+    /**
+     * The playable mana abilities of {@code card} for {@code activator}. Only mana abilities (and
+     * their alternative costs) are considered, never spells, so this does not reach the stack
+     * look-ahead in {@link GameActionUtil#getAlternativeCosts} that rewrites layer state through
+     * {@code checkStaticAbilities}. That makes it the right predicate for UI-thread callers
+     * such as the payment highlights, which must not mutate the game while the game thread runs.
+     */
+    public static List<SpellAbility> getAllManaAbilities(Card card, Player activator) {
         List<SpellAbility> result = Lists.newArrayList();
         for (SpellAbility sa : card.getManaAbilities()) {
             result.add(sa);
-            result.addAll(GameActionUtil.getAlternativeCosts(sa, player, false));
+            result.addAll(GameActionUtil.getAlternativeCosts(sa, activator, false));
         }
         final Collection<SpellAbility> toRemove = Lists.newArrayListWithCapacity(result.size());
         for (final SpellAbility sa : result) {
-            sa.setActivatingPlayer(player);
+            sa.setActivatingPlayer(activator);
             if (sa.canPlay(true)) {
                 continue;
             }
@@ -324,7 +337,12 @@ public abstract class InputPayMana extends InputSyncronizedBase {
             }
 
             ArrayList<SpellAbilityView> choices = new ArrayList<>(abilitiesMap.keySet());
-            chosen = abilitiesMap.size() > 1 && choice ? abilitiesMap.get(getController().getGui().one(Localizer.getInstance().getMessage("lblChooseManaAbility"),  choices)) : abilitiesMap.get(choices.get(0));
+            if (abilitiesMap.size() > 1 && choice) {
+                final SpellAbility remembered = getController().macros().rememberedManaAbility(new ArrayList<>(abilitiesMap.values()));
+                chosen = remembered != null ? remembered : abilitiesMap.get(getController().getGui().one(Localizer.getInstance().getMessage("lblChooseManaAbility"),  choices));
+            } else {
+                chosen = abilitiesMap.get(choices.get(0));
+            }
         } else {
             chosen = chosenAbility;
         }
@@ -343,38 +361,42 @@ public abstract class InputPayMana extends InputSyncronizedBase {
 
         // System.out.println("Chosen sa=" + chosen + " of " + chosen.getHostCard() + " to pay mana");
 
+        getController().macros().addRememberedAction(
+                new SelectCardAction(card.getView(), PlayerAction.Prompt.OTHER, chosen.toUnsuppressedString()));
         locked = true;
         game.getAction().invoke(() -> {
             try {
-            if (PlaySpellAbility.playSpellAbility(getController(), chosen.getActivatingPlayer(), chosen)) {
-                final List<AbilityManaPart> manaAbilities = chosen.getAllManaParts();
-                boolean restrictionsMet = true;
+                if (PlaySpellAbility.playSpellAbility(getController(), chosen.getActivatingPlayer(), chosen)) {
+                    final List<AbilityManaPart> manaAbilities = chosen.getAllManaParts();
+                    boolean restrictionsMet = true;
 
-                for (AbilityManaPart sa : manaAbilities) {
-                    if (!sa.meetsManaRestrictions(saPaidFor)) {
-                        restrictionsMet = false;
-                        break;
+                    for (AbilityManaPart sa : manaAbilities) {
+                        if (!sa.meetsManaRestrictions(saPaidFor)) {
+                            restrictionsMet = false;
+                            break;
+                        }
+                    }
+
+                    if (restrictionsMet && !player.getController().isFullControl(FullControlFlag.NoPaymentFromManaAbility)) {
+                        player.getManaPool().payManaFromAbility(saPaidFor, manaCost, chosen);
+                    }
+                    if (!restrictionsMet || chosen.getPayCosts().hasManaCost()) {
+                        // force refresh in case too much mana got spent
+                        invalidateAutoPayManaSources();
                     }
                 }
-
-                if (restrictionsMet && !player.getController().isFullControl(FullControlFlag.NoPaymentFromManaAbility)) {
-                    player.getManaPool().payManaFromAbility(saPaidFor, manaCost, chosen);
-                }
-                if (!restrictionsMet || chosen.getPayCosts().hasManaCost()) {
-                    // force refresh in case too much mana got spent
-                    updateButtons();
-                    invalidateAutoPayManaSources();
-                }
+            } finally {
+                // Need to call this to unlock, and to set the buttons if a render was skipped while busy
+                showMessage();
             }
-            } catch (RuntimeException | Error e) {
-                unlockAfterError();                     // Manticore (change 2)
-                throw e;
-            }
-            // Need to call this to unlock
-            onStateChanged();
         });
 
         return true;
+    }
+
+    @Override
+    protected boolean isBusy() {
+        return locked;
     }
 
     protected boolean isAlreadyPaid() {
@@ -430,29 +452,22 @@ public abstract class InputPayMana extends InputSyncronizedBase {
                 getController().getGui().updateButtons(getOwner(), Localizer.getInstance().getMessage("lblAuto"), Localizer.getInstance().getMessage("lblCancel"), true, !mandatory, true);
             }
         }
-        // Drop just-tapped sources from the highlight set; emphasize the AI's auto-tap plan.
-        getController().pushActionableCards(true, getAutoTapPreviewViews());
+        // Just-tapped sources leave the highlights, and the AI's auto-tap plan is emphasized
+        showSelection();
         showMessage(getMessage(), saPaidFor.getView());
     }
 
     @Override
     public void showMessage() {
         if (isFinished()) { return; }
-        if (locked) {
-            // Manticore (change 1): a mana ability is still being paid on the game thread. Its own onStateChanged() refreshes
-            // the payment when it ends; scanning the board or unlocking here would race it.
-            updateButtons();
-            return;
-        }
-        getController().pushActionableCards(true);
         updateButtons();
         onStateChanged();
     }
 
-    /** Manticore (change 2): the ability threw. Unlock on the GUI thread (where "locked" is read and normally cleared), and
-     *  refresh the payment the usual way if it is still open. Forge's original left it locked: every click was refused. */
+    /** Manticore (change 2): Auto's task threw. Unlock on the GUI thread (where "locked" is read), and refresh the payment the
+     *  usual way if it is still open. Forge's own code leaves it locked: every click would be refused. */
     private void unlockAfterError() {
-        FThreads.invokeInEdtNowOrLater(() -> {
+        getController().getGui().invokeInInputThreadNowOrLater(() -> {   // round FB4: as Forge's own updateMessage (#13496)
             locked = false;
             if (!isFinished()) {
                 onStateChanged();
@@ -465,7 +480,7 @@ public abstract class InputPayMana extends InputSyncronizedBase {
             done();
             stop();
         } else {
-            FThreads.invokeInEdtNowOrLater(this::updateMessage);
+            getController().getGui().invokeInInputThreadNowOrLater(this::updateMessage);
         }
     }
 
@@ -491,6 +506,11 @@ public abstract class InputPayMana extends InputSyncronizedBase {
         runAsAi(proc);
         autoPayManaSources = proc.getResult();
         autoPayManaSourcesKnown = true;
+    }
+
+    @Override
+    protected List<CardView> getActionable() {
+        return getController().getActionableCards(true, getAutoTapPreviewViews());
     }
 
     /** Cards the Auto button would tap, for emphasized highlighting; null when unavailable. */

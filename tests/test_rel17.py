@@ -155,7 +155,8 @@ class ArchidektTests(unittest.TestCase):
 class VersionTests(unittest.TestCase):
     def test_version(self):
         import version
-        self.assertEqual(version.VERSION, "0.28.53.17")
+        # rc18: 0.28.53.18 follows; .17's history line must stay (was assertEqual "0.28.53.17")
+        self.assertGreaterEqual(tuple(int(x) for x in version.VERSION.split(".")), (0, 28, 53, 17))
         src = read("version.py")
         self.assertIn('0.28.53.17 Release candidate (Karl, 8 Nov 2026: "Queue it now")', src)
         self.assertIn("ARCH1 (an Archidekt text export", src)

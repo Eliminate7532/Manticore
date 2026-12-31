@@ -390,7 +390,20 @@ class LiveTests(unittest.TestCase):
                 seat.step()
             time.sleep(0.02)
         self.assertGreaterEqual((h.state or {}).get("turn") or 0, 5, "the game never reached turn 5")
-        self.assertTrue(wait_for(lambda: self.quiet_board(h, g), 60, pump=[h, g]), "no quiet moment to save at")
+        # Round FB3: keep playing until such a moment (on a2643644 the AI game reached turn 5 with a block question open, and
+        # pumping alone never answered it); a priority question is never answered here, so the loop stops at the first one.
+        end = time.time() + 120
+        while time.time() < end and not self.quiet_board(h, g):
+            for s in (h, g):
+                s.poll()
+            if self.quiet_board(h, g):
+                break
+            for seat in seats:
+                st = seat.session.state or {}
+                if not (((st.get("prompt") or {}).get("message", "")).startswith("Priority") and st.get("asking")):
+                    seat.step()
+            time.sleep(0.05)
+        self.assertTrue(self.quiet_board(h, g), "no quiet moment to save at")
         wait_for(lambda: False, 1.5, pump=[h, g])                       # nothing else happening
         before_host, before_guest = replay.summary(h.state, any_waiting=True), replay.summary(g.state, any_waiting=True)
         lines = online_save.count_lines(journal)

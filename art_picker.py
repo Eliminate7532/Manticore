@@ -27,6 +27,7 @@ import art_loader
 import card_data
 import deck_art
 import deck_library as lib
+import spawn_art
 import file_chooser
 import forge_dialogs as dlg
 import gfx
@@ -71,6 +72,8 @@ class ArtPicker(dlg.Dialog):
         self.menu = menu
         self.entry = entry.load()
         self.card = None                     # None: the grid; a name: that card's printings
+        self.token = None                    # round TOKENS-ART1: a token id while that token's printings are shown
+        self._tokens = None                  # round TOKENS-ART1: [(id, name, type_line)] of the deck's tokens, cached
         self.scroll = 0
         self.content_h = 0
         self.tiles = []                      # (rect, value) this frame: a card name (grid) or (set, cn) / None (printings)
@@ -89,6 +92,34 @@ class ArtPicker(dlg.Dialog):
         if self._cards is None:
             self._cards = deck_cards(self.entry, getattr(getattr(gui, "art", None), "store", None))
         return self._cards
+
+    def tokens(self, gui):
+        """Round TOKENS-ART1: the deck's tokens (from its cards' all_parts), [(id, name, type_line)], once card data is cached."""
+        store = getattr(getattr(gui, "art", None), "store", None)
+        peek = getattr(store, "peek_card", None) if store is not None else None
+        if peek is None:
+            return []
+        parts = spawn_art.deck_token_parts(list(self.entry.commanders or []) + list(self.entry.deck or []), peek)
+        if self._tokens is None or len(parts) != len(self._tokens):
+            self._tokens = parts
+        return self._tokens
+
+    def token_desc(self, gui, tid):
+        """The TokenDesc for a token id, from its cached Scryfall object, or None (fetched in the background meanwhile)."""
+        art = getattr(gui, "art", None)
+        obj = art.token_object(tid) if art is not None else None
+        return spawn_art.desc_from_object(obj) if obj else None
+
+    def token_chosen(self, gui, tid):
+        """The (set, cn) this deck chose for a token (by its oracle id), or None."""
+        obj = gui.art.token_object(tid) if getattr(gui, "art", None) is not None else None
+        oracle = (spawn_art.faces(obj) or [{}])[0].get("oracle_id") if obj else None
+        if not oracle:
+            return None
+        for k, v in (self.entry.printings or {}).items():
+            if spawn_art.is_token_printing_key(k) and len(v) >= 3 and v[2] == oracle:
+                return (v[0], v[1])
+        return None
 
     def chosen(self, name):
         return (self.entry.printings or {}).get(name.lower())
@@ -125,9 +156,48 @@ class ArtPicker(dlg.Dialog):
         return max(40, w)
 
     def open_card(self, name):
-        self.card, self.scroll = name, 0
+        self.card, self.token, self.scroll = name, None, 0
         self.tiles = []                      # bug-1567003179428618281: the grid's tiles are stale until the next draw
         self.source = "mpc" if mpc_art.is_mpc_printing(self.chosen(name)) else "scryfall"
+
+    def open_token(self, tid):               # round TOKENS-ART1
+        self.token, self.card, self.scroll = tid, None, 0
+        self.tiles = []
+
+    def token_label(self, gui):
+        for tid, name, _t in (self._tokens or []):
+            if tid == self.token:
+                return name
+        return "Token"
+
+    def pick_token(self, gui, printing):
+        """Write a chosen token printing into the deck file (a sample deck: offer to copy first)."""
+        tid = self.token
+        if self.entry.builtin:
+            self.with_own_copy(gui, lambda: self.pick_token(gui, printing))
+            return
+        obj = gui.art.token_object(tid) if getattr(gui, "art", None) is not None else None
+        face = (spawn_art.faces(obj) or [{}])[0] if obj else {}
+        oracle = face.get("oracle_id")
+        if not oracle:
+            self.message = ("That token's data isn't loaded yet - try again in a moment.", ORANGE)
+            return
+        label = (face.get("name") or self.token_label(gui))
+        try:
+            if printing:
+                lib.set_token_art(self.entry, label, printing[0], printing[1], oracle)
+            else:
+                lib.set_token_art(self.entry, label, None, None, oracle)
+        except (DeckImportError, OSError) as e:
+            self.message = (str(e), RED)
+            return
+        if printing:
+            self.message = (f"{label} token: {printing[0].upper()} {printing[1]} saved in '{self.entry.name}'.", GREEN)
+        else:
+            self.message = (f"{label} token: back to the default face.", GREEN)
+        if gui.art is not None:
+            gui.art.add_names([card_data.art_key(spawn_art.key_name(label), *printing)] if printing else [])
+        self.back_to_grid()
 
     def mpc_info(self, gui, drive_id):
         """The kept details of an MPC Autofill picture ({source, dpi, tags, name}), or None."""
@@ -145,7 +215,7 @@ class ArtPicker(dlg.Dialog):
         return f"{printing[0].upper()} {printing[1]}"
 
     def back_to_grid(self):
-        self.card, self.scroll = None, 0
+        self.card, self.token, self.scroll = None, None, 0
         self.tiles = []                      # bug-1567003179428618281: a second click this frame must not hit a printing tile
 
     def with_own_copy(self, gui, then):
@@ -386,9 +456,14 @@ class ArtPicker(dlg.Dialog):
             return
         for rect, value in self.tiles:
             if rect.collidepoint(pos):
-                if self.card is None:
-                    if isinstance(value, str):               # a grid tile is a card name; anything else is stale
+                if self.card is None and self.token is None:
+                    if isinstance(value, tuple) and value and value[0] == "token":   # round TOKENS-ART1: a token tile
+                        self.open_token(value[1])
+                    elif isinstance(value, str):             # a grid tile is a card name; anything else is stale
                         self.open_card(value)
+                elif self.token is not None:                 # round TOKENS-ART1: a token printing (set, cn) or None = Default
+                    if not (isinstance(value, tuple) and value and value[0] == "token"):
+                        self.pick_token(gui, value)
                 elif not isinstance(value, str):             # a printing (set, cn), an MPC/imported key, or None = Default
                     self.pick(gui, value)
                 return
@@ -404,7 +479,7 @@ class ArtPicker(dlg.Dialog):
             if self.job is not None and not self.job.finished:            # patch 40: Esc stops a running import first
                 self.job.cancel()
                 return
-            if self.card is not None:
+            if self.card is not None or self.token is not None:
                 self.back_to_grid()
             else:
                 self.done = True
@@ -450,7 +525,8 @@ class ArtPicker(dlg.Dialog):
             right -= lw + 16
         else:
             right -= 10
-        if self.card is None:
+        in_grid = self.card is None and self.token is None       # round TOKENS-ART1: the token screen is a detail view too
+        if in_grid:
             if gui.art is not None:
                 rw = max(gui.button_width("Reload my art"), int(160 * fs))
                 self.button(gui, pygame.Rect(right - rw, y, rw, bh), "Reload my art", "reload", True)
@@ -470,7 +546,7 @@ class ArtPicker(dlg.Dialog):
             bw = max(gui.button_width("Back"), int(110 * fs))
             self.button(gui, pygame.Rect(right - bw, y, bw, bh), "Back", "back", True)
             right -= bw + 10
-            head = self.card
+            head = self.card if self.card is not None else (self.token_label(gui) + " token")
         draw_text(scr, clip_text(head, title, right - x - 10), x, y + bh // 2, title, WHITE, "midleft")
         y += bh + 6
         if self.card is not None:                                # round ALT2: Printings | MPC Autofill
@@ -482,9 +558,12 @@ class ArtPicker(dlg.Dialog):
                 tx += tw_ + int(8 * fs)
             pygame.draw.line(scr, GOLD, (x, y + th + 3), (x + tw, y + th + 3), 1)
             y += th + 8
-        if self.card is None:
-            hint = ("Click a card for its printings or MPC Autofill pictures (gold dot: chosen). Import pictures, or drop a .zip or "
-                    "folder here: for THIS deck only, matched by file name. Pictures in my_art are for every deck.")
+        if in_grid:
+            hint = ("Click a card for its printings or MPC Autofill pictures (gold dot: chosen). The deck's tokens are after its "
+                    "cards. Import pictures, or drop a .zip or folder here (this deck only). Pictures in my_art are for every deck.")
+        elif self.token is not None:
+            hint = ("Click a printing to use that face for this token in this deck. Default is Scryfall's usual picture. The deck's "
+                    "card lines don't change. Esc goes back.")
         elif self.source == "mpc":
             hint = ("Community renders from MPC Autofill (mpcfill.com); each belongs to the person who made it. Only the "
                     "picture you click is downloaded. Hover for who made it and its DPI. Esc goes back.")
@@ -501,8 +580,10 @@ class ArtPicker(dlg.Dialog):
         self.area = pygame.Rect(x, y, tw, rect.bottom - pad - foot - y)
         self.tiles = []
         self.hover_info = ""
-        if self.card is None:
+        if in_grid:
             self.draw_grid(gui)
+        elif self.token is not None:
+            self.draw_token_printings(gui)
         elif self.source == "mpc":
             self.draw_mpc(gui)
         else:
@@ -551,31 +632,59 @@ class ArtPicker(dlg.Dialog):
         scr, fs = gui.screen, gui.L.fs
         tiny = gui.font("tiny", True)
         names = self.cards(gui)
+        toks = self.tokens(gui)                                  # round TOKENS-ART1: the deck's tokens, after the cards
+        items = [("card", n) for n in names] + [("token", tid, tname) for tid, tname, _t in toks]
         label_h = tiny.get_height() + 4
         tile_w = self.tile_width(gui, label_h)
-        gap, cols, tile_h = self._layout(len(names), tile_w, label_h)
+        gap, cols, tile_h = self._layout(len(items), tile_w, label_h)
         scr.set_clip(self.area)
-        for i, name in enumerate(names):
+        for i, item in enumerate(items):
             r = pygame.Rect(self.area.x + (i % cols) * (tile_w + gap),
                             self.area.y + (i // cols) * (tile_h + label_h + gap) - self.scroll, tile_w, tile_h)
             if r.bottom < self.area.y or r.y > self.area.bottom:
                 continue
-            pr = self.chosen(name)
-            pic = self._picture(gui, self.key_for(name, pr), tile_w, tile_h)
-            if pic is None:
-                pic = gfx.card_face({"name": name}, tile_w, tile_h, max(3, int(tile_w * 0.05)))
+            if item[0] == "card":
+                name = item[1]
+                pr = self.chosen(name)
+                pic = self._picture(gui, self.key_for(name, pr), tile_w, tile_h)
+                if pic is None:
+                    pic = gfx.card_face({"name": name}, tile_w, tile_h, max(3, int(tile_w * 0.05)))
+                label, chosen, value = name, pr, name
+                hover = name + (f"  -  {self.describe(gui, pr)}" if pr else "  -  default picture")
+            else:
+                _k, tid, tname = item
+                chosen = self.token_chosen(gui, tid)
+                pic = self._token_picture(gui, tid, chosen, tile_w, tile_h)
+                if pic is None:
+                    pic = gfx.card_face({"name": tname + " token"}, tile_w, tile_h, max(3, int(tile_w * 0.05)))
+                label = tname + " token"
+                value = ("token", tid)
+                hover = label + (f"  -  {chosen[0].upper()} {chosen[1]}" if chosen else "  -  default face")
             scr.blit(pic, r)
             hot = r.collidepoint(gui.mouse) and self.area.collidepoint(gui.mouse)
             if hot:
                 pygame.draw.rect(scr, GOLD, r.inflate(4, 4), 2, border_radius=4)
-                self.hover_info = name + (f"  -  {self.describe(gui, pr)}" if pr else "  -  default picture")
-            if pr:
+                self.hover_info = hover
+            if chosen:
                 rad = max(4, int(5 * fs))
                 pygame.draw.circle(scr, gfx.BADGE_DARK, (r.right - rad - 3, r.y + rad + 3), rad + 2)
                 pygame.draw.circle(scr, GOLD, (r.right - rad - 3, r.y + rad + 3), rad)
-            draw_text(scr, clip_text(name, tiny, tile_w), r.centerx, r.bottom + 2, tiny, WHITE if hot else DIM, "midtop")
-            self.tiles.append((r.clip(self.area), name))
+            draw_text(scr, clip_text(label, tiny, tile_w), r.centerx, r.bottom + 2, tiny, WHITE if hot else DIM, "midtop")
+            self.tiles.append((r.clip(self.area), value))
         scr.set_clip(None)
+
+    def _token_picture(self, gui, tid, chosen, w, h):
+        """A token tile's picture: the deck's chosen printing, else the token's default printing (from its Scryfall object)."""
+        art = getattr(gui, "art", None)
+        obj = art.token_object(tid) if art is not None else None
+        if not obj:
+            return None
+        face = (spawn_art.faces(obj) or [{}])[0]
+        set_code, cn = (chosen if chosen else (face.get("set"), face.get("cn")))
+        if not (set_code and cn):
+            return None
+        key = card_data.art_key(spawn_art.key_name(face.get("name") or "Token"), set_code, cn)
+        return self._picture(gui, key, w, h, small=True)
 
     def draw_printings(self, gui):
         scr, fs = gui.screen, gui.L.fs
@@ -626,6 +735,56 @@ class ArtPicker(dlg.Dialog):
             r = pygame.Rect(self.area.x + (i % cols) * (tile_w + gap), self.area.y + (i // cols) * (tile_h + label_h + gap) - self.scroll,
                             self.area.w - (i % cols) * (tile_w + gap), tile_h)
             draw_text(scr, "Loading printings...", r.x + 10, r.centery, small, DIM, "midleft")
+        elif not prints:
+            draw_text(scr, "No other printings found (or Scryfall can't be reached right now).",
+                      self.area.x + tile_w + gap + 10, self.area.y + tile_h // 2, small, ORANGE, "midleft")
+        scr.set_clip(None)
+
+    # ---- round TOKENS-ART1: a token's printings
+    def draw_token_printings(self, gui):
+        scr, fs = gui.screen, gui.L.fs
+        tiny, small = gui.font("tiny", True), gui.font("small")
+        art = getattr(gui, "art", None)
+        desc = self.token_desc(gui, self.token)
+        prints = art.token_printings(desc) if (art is not None and desc is not None) else (None if desc is None else [])
+        options = [None] + [(p["set"], p["cn"]) for p in (prints or []) if p.get("set") and p.get("cn")]
+        info = {(p["set"], p["cn"]): p for p in (prints or []) if p.get("set")}
+        label_h = tiny.get_height() + 4
+        tile_w = self.tile_width(gui, label_h)
+        gap, cols, tile_h = self._layout(len(options) + (1 if (prints is None or desc is None) else 0), tile_w, label_h)
+        current = self.token_chosen(gui, self.token)
+        label_name = spawn_art.key_name(self.token_label(gui))
+        scr.set_clip(self.area)
+        for i, pr in enumerate(options):
+            r = pygame.Rect(self.area.x + (i % cols) * (tile_w + gap),
+                            self.area.y + (i // cols) * (tile_h + label_h + gap) - self.scroll, tile_w, tile_h)
+            if r.bottom < self.area.y or r.y > self.area.bottom:
+                continue
+            key = card_data.art_key(label_name, *pr) if pr else None
+            pic = self._picture(gui, key, tile_w, tile_h, small=True) if pr else self._token_picture(gui, self.token, None, tile_w, tile_h)
+            if pic is None:
+                round_rect(scr, r, gfx.LOG_BG, 6, 1, gfx.LOG_EDGE)
+                draw_text(scr, pr[0].upper() if pr else "Default", r.centerx, r.centery, small, DIM, "center")
+            else:
+                scr.blit(pic, r)
+            hot = r.collidepoint(gui.mouse) and self.area.collidepoint(gui.mouse)
+            sel = (pr is None and not current) or (pr is not None and current and tuple(current) == tuple(pr))
+            if sel or hot:
+                pygame.draw.rect(scr, GOLD, r.inflate(4, 4), 3 if sel else 2, border_radius=4)
+            label = "Default" if pr is None else f"{pr[0].upper()} {pr[1]}"
+            if hot:
+                p = info.get(pr) if pr else None
+                self.hover_info = ("The token's usual picture" if pr is None else
+                                   f"{p.get('set_name') or pr[0].upper()} ({(p.get('released') or '')[:4]})  -  {pr[0].upper()} {pr[1]}"
+                                   if p else label)
+            draw_text(scr, clip_text(label, tiny, tile_w), r.centerx, r.bottom + 2, tiny, GOLD if sel else (WHITE if hot else DIM),
+                      "midtop")
+            self.tiles.append((r.clip(self.area), pr))
+        if desc is None or prints is None:
+            i = len(options)
+            r = pygame.Rect(self.area.x + (i % cols) * (tile_w + gap), self.area.y + (i // cols) * (tile_h + label_h + gap) - self.scroll,
+                            self.area.w - (i % cols) * (tile_w + gap), tile_h)
+            draw_text(scr, "Loading token printings...", r.x + 10, r.centery, small, DIM, "midleft")
         elif not prints:
             draw_text(scr, "No other printings found (or Scryfall can't be reached right now).",
                       self.area.x + tile_w + gap + 10, self.area.y + tile_h // 2, small, ORANGE, "midleft")

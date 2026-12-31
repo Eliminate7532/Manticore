@@ -12,8 +12,8 @@ per (source card, trigger, triggering card) per turn and answers no at the same 
   RuleTests            the bridge's "loop guard" line for a trigger is not an engine error; the guard's message for a
                        trigger is the ai_loop_guard warning
   LiveFelidarTests     (live) the AI, with Restoration Angel on the battlefield, casts Felidar Guardian: without the trigger
-                       count it loops past bridge_rules' AI_LOOP_LIMIT (30) in one turn and the turn never ends (fails on
-                       the 0.28.53.14 jar); with it the guard says no at 10 each and the game goes on to game over
+                       count it loops past bridge_rules' AI_LOOP_LIMIT (30) in one turn, up to Forge's own limit of 40
+                       (since round FB4; before, the turn never ended); with it the guard says no at 10 each and the game goes on to game over
 """
 import collections
 import os
@@ -160,12 +160,13 @@ class LiveFelidarTests(unittest.TestCase):
             time.sleep(0.02)
         return s, per_turn, start_turn
 
-    def test_without_the_trigger_count_the_ai_loops(self):
-        """loop_cap=0 turns the whole guard off: the 0.28.53.14 behaviour for triggers (its guard never counted them)."""
+    def test_without_our_guard_the_ai_still_loops_far_past_our_limit(self):
+        """loop_cap=0 turns our whole guard off. Until round FB4 the turn then never ended; Forge 0d5b72f9 has its own limit
+        (#13413, RunawayLoop: 40 yeses per card name and turn, AI seats only), so the turn ends - after 40 each instead of 10."""
         s, per_turn, start = self.play(0, 45)
         self.assertGreater(max(per_turn.values() or [0]), br.AI_LOOP_LIMIT, per_turn)
-        self.assertEqual((s.state or {}).get("turn"), start, "the turn should never have ended")
-        self.assertFalse(s.game_over)
+        self.assertLessEqual(max(per_turn.values()), 2 * 40 + 2, "Forge's own limit did not hold: %r" % (per_turn,))
+        self.assertEqual(s.loop_guards, [], "our guard was off")
 
     def test_with_the_guard_the_ai_says_no_and_the_game_reaches_game_over(self):
         s, per_turn, start = self.play(None, 240)

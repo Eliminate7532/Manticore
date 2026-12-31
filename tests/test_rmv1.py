@@ -44,13 +44,11 @@ DECK = os.path.join(BASE, "sample_decks", "spellslinger_veyran.txt")
 FIXTURES = os.path.join(BASE, "tests", "fixtures", "rmv1")      # three real payment snapshots, recorded with Forge fb4d809 on 16 Oct
 
 # Every class in Forge fb4d809's forge.jar whose constant pool names manipulateCardList (checked 16 Oct 2026). IGuiGame declares it;
-# PlayerControllerHuman calls it; CMatchUI / GuiChoose(+$1) are Forge's own desktop window and ProtocolGuiGame / ProtocolMethod its own
+# PlayerControllerHuman calls it; CMatchUI is Forge's own desktop window (GuiChoose no longer names it since 0d5b72f9, round FB4) and ProtocolGuiGame / ProtocolMethod its own
 # network client - neither is the bridge's IGuiGame (BridgeGui is).
 KNOWN_MANIPULATE = {
     "forge/gamemodes/net/ProtocolGuiGame.class",
     "forge/gamemodes/net/ProtocolMethod.class",
-    "forge/gui/GuiChoose$1.class",
-    "forge/gui/GuiChoose.class",
     "forge/gui/interfaces/IGuiGame.class",
     "forge/player/PlayerControllerHuman.class",
     "forge/screens/match/CMatchUI.class",
@@ -95,21 +93,29 @@ def method_code(javap_text, method):
     return lines
 
 
+def _guarded(code, condition, needle):
+    """True when `code` tests `condition` once, and the ifeq right after it jumps past its only line with `needle`."""
+    def offset(ln):
+        return int(re.match(r"\s*(\d+):", ln).group(1))
+    tests = [i for i, ln in enumerate(code) if condition in ln]
+    hits = [ln for ln in code if needle in ln]
+    if len(tests) != 1 or len(hits) != 1:
+        return False
+    jump = next((ln for ln in code[tests[0] + 1:tests[0] + 3] if re.search(r"\bifeq\s+(\d+)", ln)), None)
+    if not jump:
+        return False
+    return offset(code[tests[0]]) < offset(hits[0]) < int(re.search(r"\bifeq\s+(\d+)", jump).group(1))
+
+
 def scry_gate_holds(javap_text):
-    """True when arrangeForScry reads UI_SELECT_FROM_CARD_DISPLAYS, and an ifeq right after that read jumps past its only call of
-    arrangeForMove - i.e. with the setting off, arrangeForMove (and manipulateCardList behind it) is never reached."""
-    code = method_code(javap_text, "arrangeForScry")
-    offset = lambda ln: int(re.match(r"\s*(\d+):", ln).group(1))
-    pref = [i for i, ln in enumerate(code) if "UI_SELECT_FROM_CARD_DISPLAYS" in ln]
-    calls = [ln for ln in code if "Method arrangeForMove:" in ln]
-    if len(pref) != 1 or len(calls) != 1:
+    """Round FB4 (Forge 0d5b72f9, #13013: scry AND surveil can use the pile dialog): True when canArrangeForMove says yes (iconst_1)
+    only behind UI_SELECT_FROM_CARD_DISPLAYS, and both arrangeForScry and arrangeForSurveil reach arrangeForMove only behind
+    canArrangeForMove - so with the setting off, manipulateCardList is never reached."""
+    can = method_code(javap_text, "canArrangeForMove")
+    if not _guarded(can, "UI_SELECT_FROM_CARD_DISPLAYS", "iconst_1") or not any("getPrefBoolean" in ln for ln in can):
         return False
-    after = code[pref[0] + 1:pref[0] + 4]
-    jump = next((ln for ln in after if re.search(r"\bifeq\s+(\d+)", ln)), None)
-    if not jump or not any("getPrefBoolean" in ln for ln in after):
-        return False
-    target = int(re.search(r"\bifeq\s+(\d+)", jump).group(1))
-    return offset(code[pref[0]]) < offset(calls[0]) < target
+    return all(_guarded(method_code(javap_text, m), "Method canArrangeForMove:", "Method arrangeForMove:")
+               for m in ("arrangeForScry", "arrangeForSurveil"))
 
 
 def javap_of(jar_path, cls):
@@ -149,25 +155,32 @@ class GuardTests(unittest.TestCase):
             self.skipTest("javap is not on PATH (it comes with a JDK)")
         self.assertEqual(methods_calling(text, "InterfaceMethod forge/gui/interfaces/IGuiGame.manipulateCardList:"), {"manipulateCardList"})
         self.assertEqual(methods_calling(text, "Method manipulateCardList:"), {"arrangeForMove"})
-        self.assertEqual(methods_calling(text, "Method arrangeForMove:"), {"arrangeForScry"})
-        self.assertTrue(scry_gate_holds(text), "arrangeForScry no longer reaches arrangeForMove only when UI_SELECT_FROM_CARD_DISPLAYS is on")
+        self.assertEqual(methods_calling(text, "Method arrangeForMove:"), {"arrangeForScry", "arrangeForSurveil"})   # surveil: round FB4
+        self.assertTrue(scry_gate_holds(text), "scry or surveil no longer reaches arrangeForMove only when UI_SELECT_FROM_CARD_DISPLAYS is on")
 
     def test_the_gate_reader_tells_a_gated_call_from_an_open_one(self):
         """scry_gate_holds on hand-made javap text: the real shape passes; no ifeq, a jump that lands before the call, or a second
         call outside the branch does not."""
+        def arrange(name):
+            return ["  public org.Pair %s(forge.game.card.CardCollection);" % name,
+                    "    Code:",
+                    "      30: invokevirtual #298                // Method canArrangeForMove:(Lforge/X;)Z",
+                    "      36: ifeq          110",
+                    "      83: invokevirtual #1229               // Method arrangeForMove:(Ljava/lang/String;)Lorg/Pair;",
+                    "     110: aload_1"]
         gated = "\n".join([
-            "  public org.Pair arrangeForScry(forge.game.card.CardCollection);",
+            "  private boolean canArrangeForMove(forge.game.card.CardCollection);",
             "    Code:",
-            "      30: getstatic     #612                // Field forge/X$FPref.UI_SELECT_FROM_CARD_DISPLAYS:Lforge/X;",
-            "      33: invokevirtual #298                // Method forge/X.getPrefBoolean:(Lforge/Y;)Z",
-            "      36: ifeq          110",
-            "      83: invokevirtual #1229               // Method arrangeForMove:(Ljava/lang/String;)Lorg/Pair;",
-            "     110: aload_1",
-            "  public void other();",
-        ])
+            "       3: getstatic     #612                // Field forge/X$FPref.UI_SELECT_FROM_CARD_DISPLAYS:Lforge/X;",
+            "       6: invokevirtual #298                // Method forge/X.getPrefBoolean:(Lforge/Y;)Z",
+            "       9: ifeq          50",
+            "      46: iconst_1",
+            "      50: iconst_0"] + arrange("arrangeForScry") + arrange("arrangeForSurveil") + ["  public void other();"])
         self.assertTrue(scry_gate_holds(gated))
-        self.assertFalse(scry_gate_holds(gated.replace("ifeq          110", "nop")))
-        self.assertFalse(scry_gate_holds(gated.replace("ifeq          110", "ifeq          50")))
+        self.assertFalse(scry_gate_holds(gated.replace("ifeq          50", "nop")))                   # the setting not looked at
+        self.assertFalse(scry_gate_holds(gated.replace("ifeq          110", "nop", 1)))               # scry open
+        k = gated.rindex("ifeq          110")
+        self.assertFalse(scry_gate_holds(gated[:k] + "ifeq          40" + gated[k + len("ifeq          110"):]))            # surveil's jump lands before
         self.assertFalse(scry_gate_holds(gated.replace("     110: aload_1", "     110: invokevirtual #1229 // Method arrangeForMove:(X)Y")))
 
 

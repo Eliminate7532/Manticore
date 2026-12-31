@@ -36,36 +36,14 @@ import tests.live as live
 
 SRC = os.path.join(BASE, "java_bridge", "src", "forge", "gamemodes", "match", "input", "InputPayMana.java")
 CLASS = "forge/gamemodes/match/input/InputPayMana.class"
-# sha256 of forge-gui/src/main/java/forge/gamemodes/match/input/InputPayMana.java at Forge 9a6f776 (git show, LF endings;
-# round FB2: the same as at fb4d809, where patch 45 copied it)
-UPSTREAM_SHA256 = "fd11c0ad585c0dd380bc62fc3f3e890fb3ccec90fa030c9e77ad1ad99119e938"
-UPSTREAM_COMMIT = "9a6f776"
+# sha256 of forge-gui/src/main/java/forge/gamemodes/match/input/InputPayMana.java at Forge 0d5b72f9 (git show, LF endings).
+# Round FB3: was fd11c0ad... at 9a6f776 and fb4d809. Forge fixed the race itself in between (#12501), so the copy keeps one change.
+UPSTREAM_SHA256 = "e5aa6c53e4d6beea8f3e82476fe06b532458ea2c494e1496dccd26f6d864e864"
+UPSTREAM_COMMIT = "0d5b72f9"
 
-# The two changes, exactly as they stand in the copy, and what Forge has in their place.
+# The change, exactly as it stands in the copy, and what Forge has in its place (round FB3: patch 45's change 1 and the mana
+# ability's half of change 2 are Forge's own since #12501 - isBusy(), no scan in showMessage(), a finally that shows it again).
 CHANGES = [
-    ("""        if (isFinished()) { return; }
-        if (locked) {
-            // Manticore (change 1): a mana ability is still being paid on the game thread. Its own onStateChanged() refreshes
-            // the payment when it ends; scanning the board or unlocking here would race it.
-            updateButtons();
-            return;
-        }
-        getController().pushActionableCards(true);""",
-     """        if (isFinished()) { return; }
-        getController().pushActionableCards(true);"""),
-    ("""        game.getAction().invoke(() -> {
-            try {
-            if (PlaySpellAbility""",
-     """        game.getAction().invoke(() -> {
-            if (PlaySpellAbility"""),
-    ("""            }
-            } catch (RuntimeException | Error e) {
-                unlockAfterError();                     // Manticore (change 2)
-                throw e;
-            }
-            // Need to call this to unlock""",
-     """            }
-            // Need to call this to unlock"""),
     ("""                try {
                     runAsAi(proc);
                 } catch (RuntimeException | Error e) {
@@ -75,17 +53,17 @@ CHANGES = [
                 onStateChanged();""",
      """                runAsAi(proc);
                 onStateChanged();"""),
-    ("""    /** Manticore (change 2): the ability threw. Unlock on the GUI thread (where "locked" is read and normally cleared), and
-     *  refresh the payment the usual way if it is still open. Forge's original left it locked: every click was refused. */
+    ("""
+    /** Manticore (change 2): Auto's task threw. Unlock on the GUI thread (where "locked" is read), and refresh the payment the
+     *  usual way if it is still open. Forge's own code leaves it locked: every click would be refused. */
     private void unlockAfterError() {
-        FThreads.invokeInEdtNowOrLater(() -> {
+        getController().getGui().invokeInInputThreadNowOrLater(() -> {   // round FB4: as Forge's own updateMessage (#13496)
             locked = false;
             if (!isFinished()) {
                 onStateChanged();
             }
         });
     }
-
 """, ""),
 ]
 
@@ -108,31 +86,31 @@ def upstream_from(text):
 
 
 class SourceTests(unittest.TestCase):
-    def test_the_copy_is_forges_own_file_plus_the_two_marked_changes(self):
+    def test_the_copy_is_forges_own_file_plus_its_marked_change(self):
         rebuilt = upstream_from(read_copy())
         self.assertEqual(hashlib.sha256(rebuilt.encode("utf-8")).hexdigest(), UPSTREAM_SHA256,
-                         "InputPayMana.java differs from Forge fb4d809's by more than its header and two marked changes")
+                         "InputPayMana.java differs from Forge 0d5b72f9's by more than its header and its marked change")
 
     def test_it_names_the_forge_build_it_was_copied_from_and_that_is_the_bundled_one(self):
         self.assertIn(f"at Forge {UPSTREAM_COMMIT}", read_copy()[:400])
         with open(os.path.join(BASE, "forge_bundle", "forge_runtime.manifest.json"), encoding="utf-8") as f:
             commit = json.load(f)["forge_commit"]
         self.assertTrue(commit.startswith(UPSTREAM_COMMIT),
-                        f"Forge is now {commit[:7]}: re-copy InputPayMana.java from it and re-apply the two Manticore changes")
+                        f"Forge is now {commit[:7]}: re-copy InputPayMana.java from it and re-apply the Manticore change")
 
-    def test_show_message_waits_while_a_mana_ability_is_being_paid(self):
-        body = read_copy().split("public void showMessage() {", 1)[1].split("\n    }\n", 1)[0]
-        self.assertLess(body.index("if (locked)"), body.index("pushActionableCards"))
-        guard = body[body.index("if (locked)"):body.index("pushActionableCards")]
-        code = "\n".join(ln for ln in guard.splitlines() if not ln.strip().startswith("//"))
-        self.assertIn("return;", code)
-        self.assertNotIn("onStateChanged", code)             # the unlock waits for the game thread's own refresh
-
-    def test_both_game_thread_tasks_unlock_after_an_error(self):
+    def test_forge_itself_keeps_the_payment_from_redrawing_while_a_mana_ability_runs(self):
+        # Round FB3: Forge's own fix of patch 45's race (#12501), which the copy now relies on.
         text = read_copy()
-        self.assertEqual(text.count("unlockAfterError();"), 2)        # the mana ability and Auto
+        body = text.split("public void showMessage() {", 1)[1].split("\n    }\n", 1)[0]
+        self.assertNotIn("pushActionableCards", body)                 # no board scan on the GUI thread
+        self.assertIn("protected boolean isBusy() {\n        return locked;", text)   # showMessageInitial skips while busy
+        self.assertIn("} finally {\n                // Need to call this to unlock", text)  # an ability that throws unlocks
+
+    def test_auto_unlocks_after_an_error(self):
+        text = read_copy()
+        self.assertEqual(text.count("unlockAfterError();"), 1)        # Auto (the mana ability: Forge's own finally)
         self.assertIn("private void unlockAfterError()", text)
-        self.assertEqual(text.count("throw e;"), 2)                   # the error still goes where it went before
+        self.assertEqual(text.count("throw e;"), 1)                   # the error still goes where it went before
 
     def test_the_readme_names_both_copied_forge_classes(self):
         with open(os.path.join(BASE, "README.txt"), encoding="utf-8") as f:

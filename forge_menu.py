@@ -120,6 +120,11 @@ def _fs(gui):
     return gui.L.fs
 
 
+EDITOR_FORMATS = ("commander", "brawl", "standard")          # round EDIT2: deck_editor.EDITABLE (kept here: no import at start)
+NEW_LABEL = "New deck"
+EDIT_LABEL = "Edit"
+
+
 def legal_tag(entry):
     """Round BAN1: ("NOT LEGAL", colour) / ("UNCHECKED", colour) / None for a deck. Never raises."""
     try:
@@ -147,7 +152,12 @@ class DeckMenu:
     None (= the same deck as mine) or RANDOM (round 27b). A choice saved before round 27b has one "opp" for every AI: still read.
     Round FMT1: the screen shows one format's decks at a time (the buttons beside the title). The choice also has "format" and
     "formats" ({format: {"mine", "opps", "count"}}), so each format remembers its own decks; "mine"/"opps"/"count" are the
-    shown format's, as before."""
+    shown format's, as before.
+    Round RANDOM-MINE: "mine_random" (True) sets YOUR DECK to Random too: picked at Start like a Random AI seat. "mine" still
+    names a real deck (the last one clicked), so a copy of the program from before reads a deck it knows."""
+
+    mine_random = False                                       # round RANDOM-MINE (class defaults: a menu made with __new__ too)
+    picked_mine = None
 
     def __init__(self, entries, choice=None, has_game=False, runtime=None, dirs=None):
         self.library_dir, self.sample_dir, self.base_dir = dirs or (lib.LIBRARY_DIR, lib.SAMPLE_DIR, lib.BASE_DIR)
@@ -164,6 +174,7 @@ class DeckMenu:
         self.search = ""                                     # round 27b: typing filters the deck list
         self.rng = random.Random()                            # tests set a seed
         self.picked = {}                                      # seat index -> the deck a RANDOM seat got at the last Start
+        self.picked_mine = None                               # round RANDOM-MINE: the deck Random gave ME at the last Start
         self.scroll = 0
         self.has_game = has_game
         self.message = None                                   # (text, colour)
@@ -187,6 +198,7 @@ class DeckMenu:
         first = next((e for e in pool if e.ok), None)
         mine = lib.find(pool, choice.get("mine")) or first
         self.mine_id = mine.id if mine else None
+        self.mine_random = choice.get("mine_random") is True        # round RANDOM-MINE (a choice saved before it: False)
         seats = choice.get("opps")
         if not isinstance(seats, list):
             seats = [choice.get("opp")] * MAX_OPPONENTS             # a pre-27b choice: one deck for every AI
@@ -204,11 +216,12 @@ class DeckMenu:
         fmt = formats.normal(fmt)
         if fmt == self.fmt:
             return
-        self.saved[self.fmt] = {"mine": self.mine_id, "opps": list(self.opps), "count": self.count}
+        self.saved[self.fmt] = {"mine": self.mine_id, "mine_random": self.mine_random, "opps": list(self.opps),
+                                "count": self.count}
         self.fmt = fmt
         self._apply(self.saved.get(fmt) or {"count": self.count})
         self.active, self.focus_id, self.scroll = "mine", self.mine_id, 0
-        self.picked = {}
+        self.picked, self.picked_mine = {}, None
         self.say(formats.BLURB[fmt] + ("" if self.in_format() else "  No decks yet: Import one."), DIM)
 
     def entry(self, deck_id):
@@ -244,7 +257,7 @@ class DeckMenu:
 
     def choice(self):
         # "opp" is kept for a copy of the program from before round 27b that reads the same settings.json
-        now = {"mine": self.mine_id, "opps": list(self.opps), "count": self.count}
+        now = {"mine": self.mine_id, "mine_random": self.mine_random, "opps": list(self.opps), "count": self.count}
         return dict(now, opp=self.opps[0] if self.opps[0] != RANDOM else None, format=self.fmt,
                     formats=dict(self.saved, **{self.fmt: now}))
 
@@ -272,6 +285,7 @@ class DeckMenu:
         seat = self.active_seat()
         if seat is None:
             self.mine_id = entry.id
+            self.mine_random = False                           # round RANDOM-MINE: a deck clicked replaces Random
             self.active = "opp"                                # the natural next question
         else:
             self.opps[seat] = None if entry.id == self.mine_id else entry.id
@@ -284,6 +298,16 @@ class DeckMenu:
         self.opps[seat] = value
         self.active = SEAT_KEYS[seat]
         self.message = None
+
+    def set_mine_random(self):
+        """Round RANDOM-MINE: YOUR DECK's Random button. A click on a deck in the list sets a real deck again (assign)."""
+        self.mine_random = True
+        self.active = "mine"
+        self.message = None
+
+    def same_random(self, seat):
+        """Round RANDOM-MINE: True for an AI seat set to Same-as-mine while my deck is Random (it plays my pick)."""
+        return seat is not None and self.opps[seat] is None and self.mine_random
 
     def step_count(self, d):
         self.count = min(MAX_OPPONENTS, max(1, self.count + d))
@@ -298,10 +322,26 @@ class DeckMenu:
     def playable(self, e):
         return e is not None and e.ok and not any(blocking for _t, blocking in e.problems(self.runtime))
 
+    def resolve_mine(self):
+        """Round RANDOM-MINE: the deck I play this game. Random is picked now, by resolve_seats' rules: a playable deck of the
+        screen's format (never one with a blocking problem), preferring one no AI seat has chosen. Returns (entry, None) or
+        (None, the reason it can't start). Call it before resolve_seats (Same-as-mine seats play this pick)."""
+        self.picked_mine = None
+        if not self.mine_random:
+            return self.mine, None
+        pool = [e for e in self.in_format() if self.playable(e)]
+        if not pool:
+            return None, f"Your deck is set to Random, but no {formats.name(self.fmt)} deck in the library can be played."
+        used = {self.opps[i] for i in range(self.count) if self.opps[i] not in (None, RANDOM)}
+        fresh = [e for e in pool if e.id not in used]
+        self.picked_mine = self.rng.choice(fresh or pool)
+        return self.picked_mine, None
+
     def resolve_seats(self):
         """The deck each AI seat plays this game, RANDOM seats picked now: a playable deck from the library, preferring one that
         nobody else at the table plays. Returns (entries, None) or (None, the reason it can't start)."""
-        chosen = [self.seat_entry(i) for i in range(self.count)]
+        mine = self.picked_mine if self.mine_random and self.picked_mine is not None else self.mine      # round RANDOM-MINE
+        chosen = [mine if self.opps[i] is None else self.seat_entry(i) for i in range(self.count)]
         pool = [e for e in self.in_format() if self.playable(e)]          # round FMT1: the same format as mine
         self.picked = {}
         for i in range(self.count):
@@ -309,14 +349,21 @@ class DeckMenu:
                 continue
             if not pool:
                 return None, f"AI {i + 1} is set to Random, but no {formats.name(self.fmt)} deck in the library can be played."
-            used = {self.mine_id} | {e.id for e in chosen if e is not None}
+            used = {mine.id if mine is not None else None} | {e.id for e in chosen if e is not None}
             fresh = [e for e in pool if e.id not in used]
             chosen[i] = self.rng.choice(fresh or pool)
             self.picked[i] = chosen[i]
         return chosen, None
 
     def start(self, gui, confirmed=False, seats=None, hang_ok=False):
-        mine = self.mine
+        if self.mine_random:                                  # round RANDOM-MINE: picked now (kept for the confirm dialogs)
+            mine = self.picked_mine if seats is not None else None
+            if mine is None:
+                mine, problem = self.resolve_mine()
+                if problem:
+                    return self.say(problem, RED)
+        else:
+            mine = self.mine
         if mine is None:
             return self.say("Your deck isn't chosen yet.", RED)
         for text, blocking in mine.problems(self.runtime):
@@ -325,7 +372,7 @@ class DeckMenu:
         if seats is None:
             for i in range(self.count):
                 e = self.seat_entry(i)
-                if self.opps[i] == RANDOM:
+                if self.opps[i] == RANDOM or self.same_random(i):
                     continue
                 if e is None:
                     return self.say(f"AI {i + 1}'s deck isn't chosen yet.", RED)
@@ -354,8 +401,10 @@ class DeckMenu:
             self.say(error, RED)
             return None
         notes = []
-        if self.picked:
-            notes.append("Random: " + ",  ".join(f"AI {i + 1} plays {e.name}" for i, e in sorted(self.picked.items())))
+        if self.picked or (self.mine_random and self.picked_mine is not None):
+            picks = ([f"you play {mine.name}"] if self.mine_random else []) + \
+                    [f"AI {i + 1} plays {e.name}" for i, e in sorted(self.picked.items())]
+            notes.append("Random: " + ",  ".join(picks))
         left_out = []                                   # round 28d (F2): never drop a card silently - say so as the game starts
         for who, e in [("your deck", mine)] + [(f"AI {i + 1}", e) for i, e in enumerate(seats)]:
             missing = lib.unknown_in(e, self.runtime)
@@ -399,6 +448,25 @@ class DeckMenu:
         gui.modal = art_picker.ArtPicker(self, e)
         return None
 
+    def open_editor(self, gui, new=False):
+        """Round EDIT2: the deck editor - an empty deck in the format shown (new), or the deck in focus. A bundled sample asks to be
+        copied to My decks first (the editor does that); a drafted deck is edited from its draft (CD4)."""
+        import deck_edit_screen
+        if new:
+            gui.modal = deck_edit_screen.EditorWindow(gui, self, None, fmt=self.fmt)
+            return None
+        e = self.entry(self.focus_id)
+        if e is None or not e.load().ok:
+            return self.say("Click a deck in the list first, then press Edit.", DIM)
+        if formats.normal(e.format) not in EDITOR_FORMATS:
+            return self.say(f"{formats.name(formats.normal(e.format))} decks are changed after their draft's game (Edit deck).",
+                            ORANGE)
+        win = deck_edit_screen.EditorWindow(gui, self, e)
+        if win.error and win.stage == "edit":
+            return self.say(win.error, RED)
+        gui.modal = win
+        return None
+
     def open_stats(self, gui):
         """Patch 44: the Stats page for the deck in focus (or every deck, when none is chosen)."""
         import stats_view
@@ -424,6 +492,68 @@ class DeckMenu:
             return self.say(str(err), RED)
         self.refresh()
         return self.say(f"Removed '{e.name}'.", DIM)
+
+    # ---- Round RENAME1: rename a deck ------------------------------------------------------------------------------------
+    def rename_focus(self, gui):
+        """The Rename button (and F2): a name box for the deck in focus. A sample deck keeps its name; the screen offers to save
+        a copy to My decks and rename that (as Card art offers a copy before changing a sample's art)."""
+        e = self.entry(self.focus_id)
+        if e is None:
+            return self.say("Click a deck in the list first, then press Rename.", DIM)
+        if e.builtin:
+            gui.modal = dlg.QuestionDialog(
+                f"Rename '{e.name}'?", "The sample decks that come with the program keep their names. Save a copy to My decks "
+                "and rename the copy?", "Save a copy", "Cancel", lambda: self._copy_then_rename(gui, e))
+            return None
+        gui.modal = RenameDialog(self, e)
+        return None
+
+    def _copy_then_rename(self, gui, e):
+        try:
+            copy = lib.copy_to_library(e, self.library_dir, self.base_dir)
+        except (DeckImportError, OSError) as err:
+            return self.say(str(err), RED)
+        self.refresh()
+        self.focus_id = copy.id
+        self.scroll_to(copy.id)
+        gui.modal = RenameDialog(self, copy)
+        return None
+
+    def rename(self, gui, e, new_name):
+        """Rename `e` to `new_name`. Returns None, or the reason it was refused (the dialog shows it and stays open).
+        The file is renamed first (one os.replace): if that fails nothing else changes. Then everything that names the deck's
+        old id follows: this screen's picks (your deck, every AI seat, every format's remembered choice), the table's saved
+        settings and online saves (gui.deck_renamed) and the stats (one "rename" line: stats.note_rename)."""
+        old_path = e.path
+        try:
+            new, old_id = lib.rename(e, new_name, self.library_dir, self.base_dir)
+        except DeckImportError as err:
+            return str(err)
+        if new.id == old_id and new.path == old_path:
+            self.say(f"'{new.name}' keeps its name.", DIM)
+            return None
+        new_id = new.id
+        self.mine_id = lib.replace_id(self.mine_id, old_id, new_id)
+        self.focus_id = new_id
+        self.opps = lib.replace_id(self.opps, old_id, new_id)
+        self.saved = lib.replace_id(self.saved, old_id, new_id)
+        self.picked = {i: (new if p is e else p) for i, p in self.picked.items()}
+        if self.picked_mine is e:                             # RC18 (RENAME1 x RANDOM-MINE): my Random pick follows too
+            self.picked_mine = new
+        import stats as gstats
+        kept = gstats.note_rename(old_id, new_id, new.name)
+        if hasattr(gui, "deck_renamed"):
+            gui.deck_renamed(old_id, new_id, new.name, old_path, new.path)
+        self.refresh()
+        if self.search.strip() and not matches(new, self.search):
+            self.set_search("")                               # the renamed deck must stay in the list that is shown
+        self.focus_id = new_id
+        self.scroll_to(new_id)
+        if kept:
+            self.say(f"Renamed '{e.name}' to '{new.name}'.", GREEN)
+        else:
+            self.say(f"Renamed '{e.name}' to '{new.name}', but its game history couldn't be moved to the new name.", ORANGE)
+        return None
 
     def scroll_to(self, deck_id):
         for i, e in enumerate(self.visible()):
@@ -468,14 +598,22 @@ class DeckMenu:
             self.open_import(gui)
         elif name == "remove":
             self.remove_focus(gui)
+        elif name == "rename":                                        # round RENAME1
+            self.rename_focus(gui)
         elif name == "card_art":                                      # round ALT1
             self.open_art(gui)
         elif name == "stats":                                         # patch 44
             self.open_stats(gui)
+        elif name == "new_deck":                                      # round EDIT2
+            self.open_editor(gui, new=True)
+        elif name == "edit_deck":
+            self.open_editor(gui)
         elif name == "minus":
             self.step_count(-1)
         elif name == "plus":
             self.step_count(1)
+        elif name == "mine_random":                                     # round RANDOM-MINE
+            self.set_mine_random()
         elif name.startswith("same") or name.startswith("random"):      # round 27b: one pair of buttons per AI seat
             base = "same" if name.startswith("same") else "random"
             seat = int(name[len(base):] or 1) - 1
@@ -493,6 +631,9 @@ class DeckMenu:
         elif name in ("host_online", "join_online"):                  # Round MP1: play a friend over the internet
             if not formats.get(self.fmt).online:                       # round FMT1 (round MP3a: every format is online)
                 return self.say(f"{formats.name(self.fmt)} games can't be played online yet.", ORANGE)
+            if self.mine_random:                                       # round RANDOM-MINE: the deck goes in the hello
+                return self.say("Your deck is set to Random, which isn't offered online: click a deck in the list first.",
+                                ORANGE)
             problem = (gui.open_host if name == "host_online" else gui.open_join)(self.mine)
             if problem:
                 self.say(problem, RED)
@@ -518,6 +659,8 @@ class DeckMenu:
             order = ["mine"] + list(SEAT_KEYS[:self.count])
             i = order.index(self.active) if self.active in order else 0
             self.active = order[(i + (-1 if mod & pygame.KMOD_SHIFT else 1)) % len(order)]
+        elif k == pygame.K_F2:                                # round RENAME1: F2 renames, as in a file manager
+            self.rename_focus(gui)
         elif k == pygame.K_v and mod & pygame.KMOD_CTRL:
             self.open_import(gui, gui.read_clipboard())
         elif k in (pygame.K_UP, pygame.K_DOWN):
@@ -672,7 +815,8 @@ class DeckMenu:
             mx = right.x if tall_list else m
             for i, ln in enumerate(wrap_text(text, small, L.W - m - mx)[:2]):
                 draw_text(scr, ln, mx, msg_y + i * small.get_height(), small, colour)
-        ok = self.mine is not None and all(self.seat_entry(i) is not None or self.opps[i] == RANDOM for i in range(self.count))
+        ok = (self.mine is not None or self.mine_random) and all(
+            self.seat_entry(i) is not None or self.opps[i] == RANDOM or self.same_random(i) for i in range(self.count))
         sw = max(gui.button_width("Start game"), int(240 * fs))
         self.button(gui, pygame.Rect(L.W - m - sw, act_y, sw, bh), "Start game", "start", ok, True, ok)
         # Round MP1: play online, on the left of the same row. Your deck plays; the friend brings their own.
@@ -739,7 +883,23 @@ class DeckMenu:
         kind = "" if self.fmt == formats.DEFAULT else formats.name(self.fmt) + " "         # round FMT1: "4 Brawl decks"
         total = len(self.in_format())
         count = f"{len(shown)} of {total} {kind}decks" if self.search.strip() else f"{total} {kind}decks"
-        draw_text(scr, count, rect.right - pad, rect.y + pad + 2, small, DIM, "topright")
+        # round EDIT2: New deck / Edit on the title row (the deck count gives way to them when the row is short)
+        right = rect.right - pad
+        self.edit_rects = {}
+        if self.fmt in EDITOR_FORMATS:
+            fe = self.entry(self.focus_id)
+            ebh = int(min(title.get_height() + 2, max(26, 30 * fs)))
+            items = [(EDIT_LABEL, "edit_deck", bool(fe and fe.ok)), (NEW_LABEL, "new_deck", True)]
+            left_limit = rect.x + pad + title.size("Deck library")[0] + int(10 * fs)
+            widths = [gui.button_width(t, "small") for t, _n, _on in items]
+            if right - sum(widths) - 6 >= left_limit:
+                for (label, name, on), w in zip(items, widths):
+                    r = pygame.Rect(right - w, rect.y + pad - 2 + (title.get_height() - ebh) // 2, w, ebh)
+                    self.button(gui, r, label, name, on, False, False, fkey="small")
+                    self.edit_rects[name] = r
+                    right = r.x - 6
+        if right - small.size(count)[0] >= rect.x + pad + title.size("Deck library")[0] + int(10 * fs):
+            draw_text(scr, count, right, rect.y + pad + 2, small, DIM, "topright")
         foot_h = int(max(40, 44 * fs))
         # round 27b: the search box. Typing anywhere on the screen fills it; Esc or the x clears it.
         sy = rect.y + pad + title.get_height() + 6
@@ -791,31 +951,38 @@ class DeckMenu:
         self.bar.draw(scr, gui.mouse)                                       # round UI8: a groove and a handle you can grab
         by = rect.bottom - foot_h - pad // 2
         e = self.entry(self.focus_id)
-        labels = ["Import a deck", "Remove", "Card art", "Stats"]           # round ALT1: Card art; patch 44: Stats
-        widths = [max(gui.button_width("Import a deck"), int(190 * fs)), max(gui.button_width("Remove"), int(120 * fs)),
-                  max(gui.button_width("Card art"), int(120 * fs)), max(gui.button_width("Stats"), int(100 * fs))]
+        labels = ["Import a deck", "Remove", "Rename", "Card art", "Stats"]     # round ALT1: Card art; patch 44: Stats; RENAME1
+        names = ["import", "remove", "rename", "card_art", "stats"]
+        on = [True, bool(e and not e.builtin), bool(e), bool(e and e.ok), True]
+        mins = [190, 120, 120, 120, 100]
         room = rect.w - 2 * pad - 30
-        if sum(widths) > room:                                              # big text: the buttons only as wide as their words
-            widths = [gui.button_width(t) for t in labels]
-        if sum(widths) > room:
-            labels[2], widths[2] = "Art", gui.button_width("Art")
+
+        def row(lbls, key="btn", floor=True):
+            return lbls, [max(gui.button_width(t, key), int(m * fs)) if floor else gui.button_width(t, key)
+                          for t, m in zip(lbls, mins)], key
+        short = ["Import", "Remove", "Rename", "Art", "Stats"]
+        # Round RENAME1: the first layout in which all five fit in the button font, else the first in which Import, Remove,
+        # Rename and Card art fit (Stats when there is room left): the words' own widths, then "Art", then "Import", then the
+        # smaller button font. Big text in a narrow window
+        # used to drop Card art first; a fifth button must not push it out.
+        tries = [row(labels), row(labels, floor=False), row(labels[:3] + ["Art", "Stats"], floor=False),
+                 row(short, floor=False), row(short, "small", floor=False)]
+        labels, widths, bkey = next((t for t in tries[:-1] if sum(t[1]) + 40 <= room), None) or \
+            next((t for t in tries if sum(t[1][:4]) + 30 <= room), tries[-1])
         bx = rect.x + pad
-        self.button(gui, pygame.Rect(bx, by, widths[0], foot_h), labels[0], "import", True, False, False)
-        bx += widths[0] + 10
-        self.button(gui, pygame.Rect(bx, by, widths[1], foot_h), labels[1], "remove", bool(e and not e.builtin))
-        bx += widths[1] + 10
-        if bx + widths[2] <= rect.right - pad // 2:
-            self.button(gui, pygame.Rect(bx, by, widths[2], foot_h), labels[2], "card_art", bool(e and e.ok))
-            bx += widths[2] + 10
-            if bx + widths[3] <= rect.right - pad // 2:
-                self.button(gui, pygame.Rect(bx, by, widths[3], foot_h), labels[3], "stats", True)
+        for i, (label, name) in enumerate(zip(labels, names)):
+            if i >= 2 and bx + widths[i] > rect.right - pad // 2:        # Import and Remove always; the rest while they fit
+                break
+            self.button(gui, pygame.Rect(bx, by, widths[i], foot_h), label, name, on[i], False, False, fkey=bkey)
+            bx += widths[i] + 10
 
     def row_tags(self, e):
         """The coloured tags on a list row: YOU, and which AI seats play this deck (random seats are not tagged)."""
         tags = []
-        if e.id == self.mine_id:
+        if e.id == self.mine_id and not self.mine_random:     # round RANDOM-MINE: a Random choice is not tagged
             tags.append(("YOU", BLUE_TAG))
-        seats = [str(i + 1) for i in range(self.count) if self.opps[i] != RANDOM and (self.opps[i] or self.mine_id) == e.id]
+        seats = [str(i + 1) for i in range(self.count) if self.opps[i] != RANDOM and not self.same_random(i)
+                 and (self.opps[i] or self.mine_id) == e.id]
         if seats:
             tags.append(("AI" if self.count == 1 else "AI " + ",".join(seats), ORANGE_TAG))
         legal = legal_tag(e)                                  # Round BAN1: NOT LEGAL / UNCHECKED
@@ -834,12 +1001,13 @@ class DeckMenu:
         if lib.find(self.in_format(), mine_id) is None:
             return False
         self.mine_id = self.focus_id = mine_id
+        self.mine_random = False                              # round RANDOM-MINE: the drafted deck, not a random one
         opp_ids = [i for i in opp_ids if lib.find(self.in_format(), i) is not None][:MAX_OPPONENTS]
         if opp_ids:
             self.count = len(opp_ids)
             self.opps = (list(opp_ids) + [None] * MAX_OPPONENTS)[:MAX_OPPONENTS]
         self.active = "mine"
-        self.picked = {}
+        self.picked, self.picked_mine = {}, None
         self.scroll_to(mine_id)
         return True
 
@@ -874,13 +1042,14 @@ class DeckMenu:
         mine_h = room // 2 if self.count == 1 else int(room * (0.40 if self.count == 2 else 0.31))
         seat_h = (room - mine_h) // self.count
         a = pygame.Rect(rect.x, rect.y, rect.w, mine_h)
-        self.draw_slot(gui, a, "YOUR DECK", self.mine, self.active == "mine", "mine")
+        self.draw_slot(gui, a, "YOUR DECK", None if self.mine_random else self.mine, self.active == "mine", "mine")
         self.slots = {"mine": a}
         y = a.bottom + gap
         for i in range(self.count):
             b = pygame.Rect(rect.x, y, rect.w, seat_h)
             label = "THE AI OPPONENT PLAYS" if self.count == 1 else f"AI {i + 1} PLAYS"
-            self.draw_slot(gui, b, label, self.seat_entry(i), self.active == SEAT_KEYS[i], SEAT_KEYS[i], seat=i)
+            self.draw_slot(gui, b, label, None if self.same_random(i) else self.seat_entry(i), self.active == SEAT_KEYS[i],
+                           SEAT_KEYS[i], seat=i)
             self.slots[SEAT_KEYS[i]] = b
             y = b.bottom + gap
         c = pygame.Rect(rect.x, y, rect.w, ctl_h)
@@ -918,8 +1087,19 @@ class DeckMenu:
         head_y = rect.y + int(10 * fs)
         draw_text(scr, label, rect.x + pad, head_y, tiny, GOLD if active else DIM)
         head_h = tiny.get_height()
-        value = self.opps[seat] if seat is not None else None
+        value = self.opps[seat] if seat is not None else (RANDOM if self.mine_random else None)      # round RANDOM-MINE
+        same_rand = self.same_random(seat)                   # round RANDOM-MINE: Same-as-mine while my deck is Random
+        rand = value == RANDOM or same_rand
         right = rect.right - pad
+        if seat is None:
+            # round RANDOM-MINE: YOUR DECK has a Random button too, in the heading row (a deck clicked in the list replaces it)
+            bh = min(int(max(24, 28 * fs)), max(20, rect.bottom - 2 - (head_y - int(4 * fs))))
+            if value != RANDOM:
+                bw = max(gui.button_width("Random", "small"), int(96 * fs))
+                self.button(gui, pygame.Rect(right - bw, head_y - int(4 * fs), bw, bh), "Random", "mine_random", True, False,
+                            False, fkey="small")
+                right -= bw + int(8 * fs)
+                head_h = max(head_h, bh - int(4 * fs))
         if seat is not None:
             # round 27b: each AI seat has its own Random and Same-as-mine buttons, in the heading row
             suffix = "" if seat == 0 else str(seat + 1)
@@ -938,6 +1118,8 @@ class DeckMenu:
             # round 27b: too short for the full card (a four-player pod in a small window, or big text): one line in the heading
             if value == RANDOM:
                 text = "Random deck"
+            elif same_rand:
+                text = "Same as yours (random)"
             elif entry is None:
                 text = "Nothing chosen"
             elif seat is not None and value is None:
@@ -945,18 +1127,20 @@ class DeckMenu:
             else:
                 text = entry.name
             lx = rect.x + pad + tiny.size(label)[0] + int(12 * fs)
-            tag = legal_tag(entry) if value != RANDOM else None          # Round BAN1
+            tag = legal_tag(entry) if not rand else None                 # Round BAN1
             if tag and right - lx > tiny.size(tag[0])[0] + int(60 * fs):
                 right = draw_tag(gui, tag, right - int(4 * fs), head_y + tiny.get_height() // 2, tiny) - int(6 * fs)
             if right - lx > 30:
                 draw_text(scr, clip_text(text, small, right - lx - int(8 * fs)), lx, head_y + tiny.get_height() // 2, small,
-                          RED if entry is None and value != RANDOM else WHITE, "midleft")
+                          RED if entry is None and not rand else WHITE, "midleft")
             return
-        if seat is not None:
-            if active and right - (rect.x + pad + tiny.size(label)[0]) > tiny.size("click a deck in the list")[0] + 2 * pad:
-                draw_text(scr, "click a deck in the list", right - int(4 * fs), head_y, tiny, GOLD, "topright")
-        elif active:
-            draw_text(scr, "click a deck in the list to choose it", rect.right - pad, head_y, tiny, GOLD, "topright")
+        if active:                                           # round RANDOM-MINE: my hint too keeps clear of the Random button
+            room = right - (rect.x + pad + tiny.size(label)[0]) - 2 * pad
+            hints = ["click a deck in the list"] if seat is not None else ["click a deck in the list to choose it",
+                                                                            "click a deck in the list"]
+            hint = next((h for h in hints if tiny.size(h)[0] < room), None)
+            if hint:
+                draw_text(scr, hint, right - int(4 * fs), head_y, tiny, GOLD, "topright")
         th = max(10, rect.bottom - pad - top)
         tw = int(th * CARD_ASPECT)
         x = rect.x + pad
@@ -967,16 +1151,22 @@ class DeckMenu:
         else:
             box = pygame.Rect(x, top, tw, th)
             round_rect(scr, box, gfx.MENU_SEARCH_BG, 6, 1, gfx.MENU_EDGE)
-            if value == RANDOM:
+            if rand:
                 draw_text(scr, "?", box.centerx, box.centery, gui.font("big", True), GOLD, "center")
         tx = x + tw + pad
         tw_text = rect.right - pad - tx
         bottom = rect.bottom - pad // 2
-        if value == RANDOM:
-            draw_text(scr, "Random deck", tx, top, title, WHITE)
+        if rand:
+            draw_text(scr, "Same deck as yours" if same_rand else "Random deck", tx, top, title, WHITE)
             if top + title.get_height() + small.get_height() <= bottom:
-                for ln in wrap_text("A playable deck from your library is picked when you press Start, one nobody else at the table "
-                                    "plays if there is one.", small, tw_text)[:3]:
+                if same_rand:                                # round RANDOM-MINE
+                    about = "Your deck is Random, so this AI plays the deck you are given at Start."
+                elif seat is None:
+                    about = "A playable deck from your library is picked when you press Start, one no AI seat plays if there is one."
+                else:
+                    about = ("A playable deck from your library is picked when you press Start, one nobody else at the table "
+                             "plays if there is one.")
+                for ln in wrap_text(about, small, tw_text)[:3]:
                     if top + title.get_height() + 4 + small.get_height() > bottom:
                         break
                     draw_text(scr, ln, tx, top + title.get_height() + 4, small, DIM)
@@ -1033,6 +1223,89 @@ class DeckMenu:
         surf = gui.card_surface(card, w, h, plate=False)
         gfx.shadowed(gui.screen, pygame.Rect(x, y, w, h), 6, 3, 100)
         gui.screen.blit(surf, (x, y))
+
+
+class RenameDialog(dlg.Dialog):
+    """Round RENAME1: a name box for one of My decks. Enter (or Rename) saves, Esc (or Cancel) leaves it as it was. A name the
+    deck can't have is refused in plain words under the box (lib.rename_problem), and the box stays open."""
+
+    def __init__(self, menu, entry):
+        super().__init__()
+        import online_screens as onl
+        self.menu, self.entry = menu, entry
+        self.field = onl.TextField(entry.name, lib.NAME_MAX + 20, "The deck's name")
+        self.message = None
+
+    def problem(self):
+        return lib.rename_problem(self.field.text, self.entry, self.menu.library_dir)
+
+    def ok(self, gui):
+        if self.field.text.strip() == self.entry.name:
+            self.done = True                                   # nothing to change
+            return
+        problem = self.menu.rename(gui, self.entry, self.field.text)
+        if problem:
+            self.message = problem
+        else:
+            self.done = True
+
+    def draw(self, gui):
+        import online_screens as onl
+        L, scr = gui.L, gui.screen
+        k = max(1.0, L.fs)
+        title, small = gui.font("title", True), gui.font("small")
+        rh = onl._row_h(gui)
+        gap = int(10 * L.fs)
+        bh = int(max(42, 46 * L.fs))
+        pw = min(int(640 * k), L.W - 40)
+        tw = pw - 52
+        head = gfx.wrap_text(f"Rename '{self.entry.name}'", title, tw)[:2]
+        text = gfx.wrap_text("Its games, its picks and its card art stay with it under the new name.", small, tw)
+        msg = gfx.wrap_text(self.message, small, tw)[:3] if self.message else []
+        need = (20 + len(head) * title.get_height() + 8 + len(text) * small.get_height() + gap + rh + gap
+                + max(1, len(msg)) * small.get_height() + gap + bh + 20)
+        rect = self.panel(gui, pw, min(need, L.H - 40), real=True)
+        x, y = rect.x + 26, rect.y + 20
+        for ln in head:
+            draw_text(scr, ln, x, y, title, WHITE)
+            y += title.get_height()
+        y += 8
+        for ln in text:
+            draw_text(scr, ln, x, y, small, gfx.BODY_TEXT)
+            y += small.get_height()
+        y += gap
+        kw = osk.button_width(gui)
+        box = pygame.Rect(x, y, rect.right - 26 - x - kw - 8, rh)
+        self.field.draw(gui, box, True)
+        self.buttons.append((pygame.Rect(box), "field"))
+        osk.toggle_button(self, gui, pygame.Rect(rect.right - 26 - kw, y, kw, rh))
+        y += rh + gap
+        for ln in msg:
+            draw_text(scr, ln, x, y, small, RED)
+            y += small.get_height()
+        by = rect.bottom - 18 - bh
+        cw = max(gui.button_width("Cancel"), int(130 * L.fs))
+        self.button(gui, pygame.Rect(x, by, cw, bh), "Cancel", "cancel")
+        ow = max(gui.button_width("Rename"), int(160 * L.fs))
+        ok = bool(self.field.text.strip())
+        self.button(gui, pygame.Rect(rect.right - 26 - ow, by, ow, bh), "Rename", "ok", ok, True, ok)
+
+    def click(self, gui, pos, button):
+        name = self.button_at(pos)
+        if name == "keyboard":
+            gui.toggle_keyboard(self)
+        elif name == "ok":
+            self.ok(gui)
+        elif name == "cancel":
+            self.done = True
+
+    def key(self, gui, ev):
+        if ev.key == pygame.K_ESCAPE:
+            self.done = True
+        elif ev.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
+            self.ok(gui)
+        elif self.field.key(gui, ev):
+            self.message = None
 
 
 class ImportDialog(dlg.Dialog):

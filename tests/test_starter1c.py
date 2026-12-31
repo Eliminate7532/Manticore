@@ -148,6 +148,18 @@ class ScreenTests(unittest.TestCase):
             with self.subTest(size=size, scale=scale):
                 self.check(size, scale)
 
+    def test_a_line_half_out_of_the_area_does_not_count_as_fitting(self):
+        """30 Dec 2026, Karl's PC (letters one pixel taller): flow_deck put a line at row 14.5 of 15 and said the list fits; the
+        drawing left it out ("Thriving Moor"). Whatever flow_deck places must lie inside its rows."""
+        import rpg_screens
+        flow = rpg_screens.AdventureFlow.flow_deck
+        for a in range(1, 12):
+            for b in range(1, 12):
+                blocks = [("A", [("a%d" % i, 1, None) for i in range(a)]), ("B", [("b%d" % i, 1, None) for i in range(b)])]
+                for rows in range(3, 16):
+                    placed = flow(blocks, rows, 2) or []
+                    self.assertTrue(all(r + 1 <= rows for _c, r, *_rest in placed), (a, b, rows, placed))
+
     def test_the_largest_decks_fit_too(self):
         for size, scale in SIZES:
             for first in OVER:

@@ -498,6 +498,8 @@ def post_to_discord(url, text, zip_path=None, timeout=(6, 40), session=None, use
         import requests
     except ImportError:
         return False, "error", "The 'requests' package is not installed."
+    if offline_blocks(url, session):
+        return False, "offline", "Not sent: offline mode (MANTICORE_OFFLINE) - nothing goes to Discord."
     payload = {"content": text[:DISCORD_CAP], "username": username, "allowed_mentions": {"parse": []}}
     try:
         http = session or requests
@@ -519,6 +521,27 @@ def post_to_discord(url, text, zip_path=None, timeout=(6, 40), session=None, use
         return False, "error", f"Could not read the report file ({e})."
     except Exception as e:
         return False, "error", f"Sending failed ({type(e).__name__})."
+
+
+def offline_blocks(url, session=None):
+    """Round TESTLEAK1: True while MANTICORE_OFFLINE is set (the test suite sets it in tests/__init__.py) and this send would
+    leave the machine. A send to a loopback address (a test's own local server) or through a stand-in session a test passes
+    (anything that isn't a real requests.Session) never leaves it, so those still go. A player never sets the variable."""
+    if not os.environ.get("MANTICORE_OFFLINE"):
+        return False
+    if session is not None:
+        try:
+            import requests
+            if not isinstance(session, requests.Session):
+                return False
+        except ImportError:
+            return False
+    try:
+        from urllib.parse import urlsplit
+        host = (urlsplit(str(url).strip()).hostname or "").lower()
+    except ValueError:
+        host = ""
+    return host not in ("127.0.0.1", "localhost", "::1")
 
 
 class SendJob(threading.Thread):

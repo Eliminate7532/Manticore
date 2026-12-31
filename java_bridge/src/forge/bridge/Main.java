@@ -55,6 +55,13 @@ public class Main {
     // prompt in its default mode "Free". The bridge starts it "Off" unless --forge-undo says otherwise, so a prompt costs what it
     // did at fb4d809. Off means Forge's Undo button does nothing (Forge's old mana-only undo is gone in 9a6f776); the table's own
     // Undo (round UNDO1) still works. Values: off | single | free (Forge's "Single step" and "Free").
+    // Round FB3 (Forge a2643644): Forge's AI now has a flat Monte Carlo picker (FlatMonteCarloPicker, AI profile property
+    // FLAT_MC_ENABLED, true in every profile Forge ships). It plays a decision out as many times as fit in a time budget
+    // (FLAT_MC_DECISION_BUDGET_MS, 450 ms in Default.ai), so what the AI picks depends on how fast the computer is that moment:
+    // the same seed and the same clicks no longer give the same game, and Resume, Undo's rebuild (round UNDO1), a bug report's
+    // replay and a continued online game all play a game back that way. Measured 13 Nov: the live bug-report replay test
+    // differed 4 runs in 4 with it on and matched 3 in 3 with it off. The bridge starts it off unless --flat-mc on.
+    static boolean flatMc = false;
     static String forgeUndo = "off";
     static final java.util.Map<String, String> FORGE_UNDO = java.util.Map.of(
             "off", forge.localinstance.properties.ForgeConstants.UNDO_MODE_OFF,
@@ -108,6 +115,7 @@ public class Main {
                 case "--name": name = args[++i]; break;
                 case "--dev": dev = true; break;
                 case "--ai-timeout": aiTimeout = Integer.parseInt(args[++i]); break;
+                case "--flat-mc": flatMc = "on".equalsIgnoreCase(args[++i]); break;   // round FB3, see flatMc
                 case "--forge-undo": {                                 // round FB2
                     String v = args[++i];
                     if (!FORGE_UNDO.containsKey(v)) throw new IllegalArgumentException("--forge-undo must be off, single or free");
@@ -257,6 +265,7 @@ public class Main {
         ready.addProperty("protocol", 2);                    // 2 = "event" lines, snapshot fields eventSeq / input / inputSeq, "at" on clicks
         ready.addProperty("aiTimeout", aiTimeout);           // round 28d
         ready.addProperty("forgeUndo", forgeUndo);           // round FB2
+        ready.addProperty("flatMc", flatMc);                 // round FB3
         ready.addProperty("loopCap", LoopGuard.cap);         // round 28e
         ready.addProperty("threatAi", Threats.on);           // round AI2
         ready.addProperty("planCache", PlanCache.mode);      // round AIT2
@@ -318,6 +327,25 @@ public class Main {
         return RegisteredPlayer.forCommander(deck);
     }
 
+    /** Round FB3: FLAT_MC_ENABLED in every loaded AI profile, in memory only (Forge's AiProfileUtil keeps the profiles in a
+     *  private map and has no setter, hence reflection). Logged ("flatmc:", not "bridge:", so card_check and the soak rules
+     *  do not read it as a problem), never fatal: without it the AI simply plays as Forge ships. */
+    @SuppressWarnings("unchecked")
+    static void setFlatMc(boolean on) {
+        try {
+            java.lang.reflect.Field f = forge.ai.AiProfileUtil.class.getDeclaredField("loadedProfiles");
+            f.setAccessible(true);
+            java.util.Map<String, java.util.Map<forge.ai.AiProps, String>> profiles =
+                    (java.util.Map<String, java.util.Map<forge.ai.AiProps, String>>) f.get(null);
+            for (java.util.Map<forge.ai.AiProps, String> props : profiles.values()) {
+                props.put(forge.ai.AiProps.FLAT_MC_ENABLED, String.valueOf(on));
+            }
+            System.err.println("flatmc: Forge's flat Monte Carlo AI " + (on ? "on" : "off") + " in " + profiles.size() + " AI profiles");
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            System.err.println("flatmc: could not set Forge's flat Monte Carlo AI " + (on ? "on" : "off") + ": " + e);
+        }
+    }
+
     static void fail(Wire wire, String msg) {
         JsonObject m = new JsonObject();
         m.addProperty("t", "fatal");
@@ -345,6 +373,7 @@ public class Main {
         // FPref.UI_RECORD_REPLAYS), encoding every game event like a network client and writing into Forge's own user folder
         // (replays/, the newest 20 kept). Manticore never reads them, so it is only time and disk. Off, in memory only.
         FModel.getPreferences().setPref(FPref.UI_RECORD_REPLAYS, false);
+        setFlatMc(flatMc);                                     // round FB3, see flatMc
         if (seed != null) {
             MyRandom.setRandom(new java.util.Random(seed));
         }

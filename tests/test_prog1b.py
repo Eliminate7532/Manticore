@@ -158,7 +158,7 @@ class RemovalTests(unittest.TestCase):
             self.assertNotIn(progress.cardpool.normal_name(n), names, n)
         with open(shape.REMOVAL_FILE, encoding="utf-8") as fh:
             d = json.load(fh)
-        self.assertIn("9a6f776", d["forge"])
+        self.assertIn("0d5b72f9", d["forge"])                    # round FB4 (was a2643644)
         self.assertGreater(len(d["cards"]), 1000)
 
     def test_a_script_s_faces(self):

@@ -47,7 +47,8 @@ public class MulliganService {
         // Round CON1 (Manticore, 2026-10-09): only in a game with commander rules (Commander, Brawl) or with more than two players.
         // A two-player Constructed game (Standard) takes every mulligan in full, as the Comprehensive Rules say (103.5c: the
         // first mulligan is free "in a multiplayer game and in any Brawl game").
-        boolean firstMullFree = game.getRules().hasCommander() || game.getPlayers().size() > 2;
+        boolean firstMullFree = game.getRules().hasCommander() || game.getPlayers().size() > 2
+                || game.getRules().getGameType() == GameType.RogueCommander;
 
         for (Player player : whoCanMulligan) {
             MulliganDefs.MulliganRule rule = StaticData.instance().getMulliganRule();
@@ -92,7 +93,7 @@ public class MulliganService {
                 boolean keep = !mulligan.canMulligan() ||
                         p.getController().mulliganKeepHand(
                                 firstPlayer,
-                                mulligan.tuckCardsDuringMulligan()
+                                mulligan.cardsToBottomIfKept()
                         );
 
                 if (game.isGameOver()) {

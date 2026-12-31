@@ -44,7 +44,7 @@ class ConfigTests(unittest.TestCase):
             f.write(text)
 
     def test_the_shipped_file_names_the_oracle_relay(self):
-        self.assertEqual(fn.default_relay(ROOT), "163.192.120.37:36900")
+        self.assertEqual(fn.default_relay(ROOT), "64.181.210.14:36900")
 
     def test_no_file_broken_file_or_bad_address_means_no_default(self):
         self.assertEqual(fn.default_relay(self.tmp), "")
@@ -67,7 +67,7 @@ class ConfigTests(unittest.TestCase):
         with with_relay(""):
             self.assertEqual(fn.default_relay(), "")
         with with_relay("10.1.2.3:37000"):                        # a folder asks for that folder's file, whatever the env
-            self.assertEqual(fn.default_relay(ROOT), "163.192.120.37:36900")
+            self.assertEqual(fn.default_relay(ROOT), "64.181.210.14:36900")
 
     def test_parse_relay(self):
         self.assertEqual(fn.parse_relay("163.192.120.37:36900"), ("163.192.120.37", 36900))
@@ -275,7 +275,7 @@ class PackagingTests(unittest.TestCase):
         sys.path.insert(0, os.path.join(ROOT, "tools"))
         import check_dist
         self.assertIn("relay_config.json", check_dist.REQUIRED_FILES)
-        self.assertIn("163.192.120.37:36900", check_dist.relay_note(ROOT))
+        self.assertIn("64.181.210.14:36900", check_dist.relay_note(ROOT))
 
 
 if __name__ == "__main__":

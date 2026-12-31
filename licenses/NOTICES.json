@@ -11,7 +11,7 @@
   {
    "id": "forge",
    "name": "Forge",
-   "version": "2.0.16-SNAPSHOT (commit 9a6f776b84809522f81287fe962df0aca64a9c73)",
+   "version": "2.0.17-SNAPSHOT (commit 0d5b72f94a024c49ddff360ee3f88ace55a7d5d3)",
    "license": "GPL-3.0-or-later",
    "copyright": "Copyright (C) Forge Team and contributors",
    "url": "https://github.com/Card-Forge/forge",
@@ -431,7 +431,8 @@
    "artifacts": [
     "imageio-core:3.12.0",
     "imageio-jpeg:3.12.0",
-    "imageio-metadata:3.12.0"
+    "imageio-metadata:3.12.0",
+    "imageio-webp:3.12.0"
    ],
    "pom_says": [
     "The BSD License"

@@ -32,6 +32,12 @@ a pick - draft_core.SHAPES). A classic pod's decks are draft_deck.build_classic'
 (the pod keeps the cube's basics board), saved as Draft decks ("# format: draft"); a cube with a house rule (Turbo Cube's emblem)
 writes "# rules: turbo" on each (house_rules.py), so every game with them plays with the rule. A pod saved before CD3 has no style
 and is a Commander Draft, as it was.
+
+Round SEALED1 (Karl, 12 Nov 2026: "Sealed"): a pod may be a sealed pool instead of a draft - Pod.new_sealed opens six packs for each
+of the four seats (sealed.py: a set's packs from the Adventure's pack files, or a stock cube's cards dealt as packs of 15) and its
+`draft` is a sealed.Sealed (the pools, nothing to pick). Its decks are classic 40-card Draft decks ("# format: draft") with a
+"# sealed: <set or cube>" line; its state has "source": {"kind", "key", "name"}. unfinished(kind="sealed") finds an unsaved one
+for the Sealed window; the cube draft's window never offers one (kind="draft").
 """
 import datetime
 import gzip
@@ -97,7 +103,7 @@ class Pod:
     """One draft: its cards, its Draft, and where it is kept. Make one with Pod.new or Pod.load."""
 
     def __init__(self, folder, cube_meta, cards, flagged, missing, draft, created, stage="drafting", deck_ids=None,
-                 style="commander", basics=(), rules=(), online=None):
+                 style="commander", basics=(), rules=(), online=None, source=None):
         self.folder = folder
         self.id = os.path.basename(folder)
         self.cube = dict(cube_meta)                  # {"id", "name", "owner"}
@@ -112,6 +118,7 @@ class Pod:
         self.stage = stage
         self.deck_ids = list(deck_ids or [])
         self.online = dict(online) if online else None    # round CD5: {"friends": [[draft seat, name]], ...} for an online draft
+        self.source = dict(source) if source else None    # round SEALED1: {"kind": "set" | "cube", "key", "name"} of a sealed pool
         self._z = None
         self._chooser = None
 
@@ -146,12 +153,55 @@ class Pod:
         pod.save()
         return pod
 
+    @classmethod
+    def new_sealed(cls, source, seed=None, root=None, now=None, lookup=None, cube=None, check=None):
+        """Round SEALED1: a new sealed pool - six packs for each seat from `source` (sealed.Source). lookup(name) -> a card's Forge
+        script (cube_source.forge_script_lookup); for a cube, its loaded Cube and ForgeCheck (cube_source.load / check_forge).
+        Raises sealed.SealedError (in words) when the packs can't be opened."""
+        import sealed as sl
+        seed = seed if seed is not None else random.SystemRandom().randrange(1, 2 ** 31)
+        seats = [dc.Seat(n, "human" if i == 0 else "ai") for i, n in enumerate(SEAT_NAMES)]
+        if source.kind == "set":
+            cards, packs, flagged, missing = sl.open_set(source.key, seed, lookup or cs.forge_script_lookup())
+            meta, rules = {"id": source.key, "name": source.name, "owner": ""}, ()
+            basics = ("Plains", "Island", "Swamp", "Mountain", "Forest")     # the five, free (no Wastes in these sets)
+        elif source.kind == "cube":
+            if cube is None or check is None:
+                cube, _note = cs.load(source.key)
+                check = cs.check_forge(cube.cards, lookup or cs.forge_script_lookup())
+            cards, flagged, missing = list(check.playable), check.ai_flagged, check.missing
+            packs = sl.open_cube(cards, seed)
+            meta = {"id": cube.id, "name": cube.name or cube.id, "owner": cube.owner or ""}
+            basics, rules = getattr(cube, "basics", ()), getattr(cube, "rules", ())
+        else:
+            raise sl.SealedError(f"There is no kind of pack called {source.kind!r}.")
+        draft = sl.Sealed(seats, seed, packs, len(cards))
+        now = time.time() if now is None else now
+        root = root or pods_dir()
+        base = time.strftime("%Y%m%d_%H%M%S", time.localtime(now)) + "_sealed_" + _safe_id(source.key)
+        folder, n = os.path.join(root, base), 2
+        while os.path.exists(folder):
+            folder, n = os.path.join(root, f"{base}_{n}"), n + 1
+        os.makedirs(folder)
+        pod = cls(folder, meta, cards, flagged, missing, draft, now, style="classic", basics=basics, rules=rules,
+                  source={"kind": source.kind, "key": source.key, "name": source.name})
+        _write_json(os.path.join(folder, CARDS_FILE), {"v": POD_VERSION, "fields": list(cs.CubeCard._fields),
+                                                       "cards": [list(c) for c in cards]}, gz=True)
+        pod.save()
+        return pod
+
+    @property
+    def sealed(self):
+        """Round SEALED1: a sealed pool (opened packs), not a draft."""
+        return getattr(self.draft, "kind", "draft") == "sealed"
+
     def save(self):
         _write_json(os.path.join(self.folder, STATE_FILE),
                     {"v": POD_VERSION, "cube": self.cube, "flagged": sorted(self.flagged), "missing": list(self.missing),
                      "created": self.created, "stage": self.stage, "deck_ids": self.deck_ids,
                      "style": self.style, "basics": list(self.basics), "rules": list(self.rules),      # round CD3
                      **({"online": self.online} if self.online else {}),                          # round CD5
+                     **({"source": self.source} if self.source else {}),                          # round SEALED1
                      "draft": self.draft.to_dict()})
 
     @classmethod
@@ -168,15 +218,19 @@ class Pod:
         try:
             cards = [cs.CubeCard(**{f: (tuple(v) if isinstance(v, list) else v) for f, v in zip(fields, row)})
                      for row in raw.get("cards") or []]
-            draft = dc.Draft.from_dict(state["draft"])
-        except (TypeError, KeyError, dc.DraftError) as e:
+            if (state.get("draft") or {}).get("kind") == "sealed":           # round SEALED1
+                import sealed as sl
+                draft = sl.Sealed.from_dict(state["draft"])
+            else:
+                draft = dc.Draft.from_dict(state["draft"])
+        except (TypeError, KeyError, ValueError, dc.DraftError, _sealed_error()) as e:
             raise PodError(f"The saved draft in {os.path.basename(folder)} doesn't add up ({e}).") from e
         if draft.n_cards != len(cards):
             raise PodError("The saved draft's cards don't match its picks.")
         return cls(folder, state.get("cube") or {}, cards, state.get("flagged"), state.get("missing"), draft,
                    state.get("created") or 0, state.get("stage") or "drafting", state.get("deck_ids"),
                    style=state.get("style") or "commander", basics=state.get("basics") or (), rules=state.get("rules") or (),
-                   online=state.get("online"))
+                   online=state.get("online"), source=state.get("source"))
 
     # ---- the draft --------------------------------------------------------------------------------------------------------
     @property
@@ -208,8 +262,10 @@ class Pod:
         return self._chooser
 
     def run_ai(self, seats=None):
-        """The AI drafters pick while a pack is in front of them (until it is your turn, or the draft is over). Round CD5: `seats`
+        """Round SEALED1: nothing to pick in a sealed pool. The AI drafters pick while a pack is in front of them (until it is your turn, or the draft is over). Round CD5: `seats`
         names the seats the AI picks for (an online draft adds a friend's seat the host gave to the AI)."""
+        if self.sealed:
+            return []
         return dc.run_ai(self.draft, self.chooser, seats=seats)
 
     def seat_name(self, seat):
@@ -254,6 +310,8 @@ class Pod:
     def progress_text(self):
         """"Commander Cube - Pack 2, pick 3 of 10" (or "... - draft complete")."""
         what = self.label() if not self.done else "draft complete, decks not saved yet"
+        if self.sealed:                                       # round SEALED1
+            return f"{self.cube.get('name') or self.cube.get('id')} sealed - packs opened, decks not saved yet"
         return f"{self.cube.get('name') or self.cube.get('id')} - {what}"
 
     # ---- the decks ----------------------------------------------------------------------------------------------------------
@@ -278,6 +336,8 @@ class Pod:
     def deck_name(self, seat, deck):
         """"2026-10-10 draft - You - The Scarab God" / "2026-10-10 draft - AI 1 - Urza"."""
         day = datetime.date.fromtimestamp(self.created or time.time()).isoformat()
+        if self.sealed:                                   # round SEALED1: "2026-11-12 sealed - You - Blue-Red"
+            return f"{day} sealed - {self.seat_name(seat)} - {dd.colour_name(deck.identity)}"
         if self.classic:                                  # round CD3: "2026-10-12 draft - AI 2 - Blue-Red"
             return f"{day} draft - {self.seat_name(seat)} - {dd.colour_name(deck.identity)}"
         names = [self.cards[i].name.split(",")[0].split(" // ")[0] for i in deck.commanders]
@@ -295,9 +355,12 @@ class Pod:
         who = "you" if seat == 0 else self.seat_name(seat)
         if self.classic:                                  # round CD3: a 40-card Draft deck, no Commander section
             lines = [formats.text_line(CLASSIC_FORMAT), f"# draft: {self.id}"]
+            if self.sealed:                               # round SEALED1
+                lines.append(f"# sealed: {(self.source or {}).get('key') or self.cube.get('id')}")
             if self.rules:
                 lines.append(house_rules.text_line(self.rules))
-            lines += [f"# Draft of {cube} ({self.cube.get('id')}), {day}: drafted by {who}, built by " + ("hand" if by_hand else "Manticore's Auto-build") + ".",
+            what, verb = ("Sealed", "opened") if self.sealed else ("Draft", "drafted")
+            lines += [f"# {what} of {cube} ({self.cube.get('id')}), {day}: {verb} by {who}, built by " + ("hand" if by_hand else "Manticore's Auto-build") + ".",
                       "", "Deck"]
             lines += [f"{k} {n}" for n, k in counts.items()]
             return "\n".join(lines) + "\n"
@@ -346,9 +409,20 @@ class Pod:
         self.save()
 
 
-def unfinished(root=None, online=False):
+def _sealed_error():
+    import sealed as sl
+    return sl.SealedError
+
+
+def kind_of_state(state):
+    """Round SEALED1: "sealed" or "draft" for a pod's saved state."""
+    return "sealed" if ((state or {}).get("draft") or {}).get("kind") == "sealed" else "draft"
+
+
+def unfinished(root=None, online=False, kind="draft"):
     """The newest pod whose decks aren't saved yet (and that can be read), or None. Round CD5: an online draft's pod only with
-    online=True (an offline draft never continues an online one, and the other way round)."""
+    online=True (an offline draft never continues an online one, and the other way round). Round SEALED1: kind "draft" or
+    "sealed" - the cube draft's window never continues a sealed pool, nor the Sealed window a draft."""
     root = root or pods_dir()
     try:
         names = sorted((n for n in os.listdir(root) if os.path.isfile(os.path.join(root, n, STATE_FILE))), reverse=True)
@@ -361,7 +435,7 @@ def unfinished(root=None, online=False):
             stage = state.get("stage")
         except (OSError, ValueError, AttributeError):
             continue
-        if stage in ("saved", "discarded") or bool(state.get("online")) != bool(online):
+        if stage in ("saved", "discarded") or bool(state.get("online")) != bool(online) or kind_of_state(state) != kind:
             continue
         try:
             return Pod.load(os.path.join(root, n))

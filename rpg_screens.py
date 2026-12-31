@@ -2437,16 +2437,21 @@ class AdventureFlow(dlg.Dialog):
             h = int(w / CARD_ASPECT)
         return pygame.Rect(area.right - w, area.y, w, h)
 
+    def deck_columns(self, width, min_col):
+        """How many columns a deck list gets: 4 at most, 5 only at ready_list_font's narrowest (43 different cards in a 1360x840
+        window at 200% text don't fit in 4 on Windows; 30 Dec 2026)."""
+        return max(1, min(5 if min_col <= int(100 * self.fs) else 4, width // min_col))
+
     def ready_list_font(self, gui, area, deck, pool):
         """Round STARTER1C: (font key, column width) for the starting-deck list: the first of "small" then "tiny" whose lines fit
-        the area (flow_deck's rules): small with columns of at least 200 x text scale, then tiny at 200, 150, 120 (names cut to
+        the area (flow_deck's rules): small with columns of at least 200 x text scale, then tiny at 200, 150, 120, 100 (names cut to
         the column); the last when none does (draw_deck_text then stops at the area's end, as before)."""
         blocks = self.deck_blocks(deck, pool)
-        tries = [("small", 200), ("tiny", 200), ("tiny", 150), ("tiny", 120)]
+        tries = [("small", 200), ("tiny", 200), ("tiny", 150), ("tiny", 120), ("tiny", 100)]
         for key, base in tries:
             min_col = max(1, int(base * self.fs))
             lh = gui.font(key).get_height()
-            cols = max(1, min(4, area.w // min_col))
+            cols = self.deck_columns(area.w, min_col)
             if self.flow_deck(blocks, max(1, area.h // lh), cols) is not None:
                 return key, min_col
         return tries[-1][0], max(1, int(tries[-1][1] * self.fs))
@@ -2707,7 +2712,7 @@ class AdventureFlow(dlg.Dialog):
                 items = sorted(groups[g], key=lambda e: (e[2].mana_value if e[2] else 99, e[0].lower()))
                 blocks.append((f"{g} ({sum(k for _n, k, _c in items)})", items))
         lh = small.get_height()
-        cols = max(1, min(4, area.w // (min_col or int(260 * self.fs))))
+        cols = self.deck_columns(area.w, min_col or int(260 * self.fs))
         cw = (area.w - self.gap * (cols - 1)) // cols
         x, y, c = area.x, area.y, 0
         self.deck_line_rects = []                            # Round STARTER1C: where each line went (the tests' check)
@@ -2772,7 +2777,7 @@ class AdventureFlow(dlg.Dialog):
             out.append((c, r, head, None, None, True))
             r += 1
             for name, k, card in items:
-                if r >= rows:
+                if r + 1 > rows:                             # r can be a half (the gap below): the whole line must fit
                     c, r = c + 1, 0
                     if c >= cols:
                         return None

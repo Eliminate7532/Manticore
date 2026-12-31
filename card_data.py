@@ -21,6 +21,7 @@ import requests
 import deck_art
 import mpc_art
 import paths
+import spawn_art
 from forge_scripts import ForgeScriptStore
 
 # Round 28: cache_dir() is the program folder's own cache/ in portable mode (exactly as before this round),
@@ -111,6 +112,8 @@ class CardDataStore:
         self._session = requests.Session()
         self._session.headers.update(HEADERS)
         self._printings = {}       # round ALT1: name lower -> [printing dicts] (list_printings, this session only)
+        self._token_matches = {}   # round TOKENS-ART1: (TokenDesc, creator ids) -> a face dict or False (searched, no match)
+        self._token_prints = {}    # round TOKENS-ART1: token oracle id -> [printing dicts] (the picker's token printings)
         for d in (CACHE_DIR, IMAGE_CACHE_DIR, IMAGE_CACHE_DIR_LARGE, IMAGE_CACHE_DIR_ART, IMAGE_CACHE_DIR_SMALL):
             d.mkdir(parents=True, exist_ok=True)
         # Forge card scripts (rules data), cached in cache/forge/. See forge_scripts.py.
@@ -388,6 +391,157 @@ class CardDataStore:
         self._printings[low] = out
         return out
 
+    # ---- round TOKENS-ART1: token faces and token printings --------------------------------------------------------------------
+
+    @_synchronized
+    def get_token(self, scryfall_id):
+        """One Scryfall object by id (a token the creating card's all_parts named), cached under "id:<id>". Same politeness and
+        negative cache as get_card; a 404 is permanent. None when it can't be had."""
+        key = f"id:{scryfall_id}"
+        if key in self.cards:
+            return self.cards[key]
+        if self._is_blocked(key):
+            return None
+        try:
+            resp = self._session.get(f"{SCRYFALL_API}/cards/{requests.utils.quote(str(scryfall_id), safe='')}", timeout=10)
+        except requests.RequestException as e:
+            self._fail(key, f"Scryfall unreachable for token {scryfall_id}: {type(e).__name__}: {e}")
+            return None
+        time.sleep(0.1)
+        if resp.status_code != 200:
+            self._fail(key, f"Scryfall returned HTTP {resp.status_code} for token {scryfall_id}",
+                       permanent=(resp.status_code == 404),
+                       cooldown=(RATE_LIMIT_COOLDOWN_SECONDS if resp.status_code == 429 else None))
+            return None
+        try:
+            data = resp.json()
+        except ValueError as e:
+            self._fail(key, f"Scryfall sent invalid JSON for token {scryfall_id}: {e}")
+            return None
+        self.cards[key] = data
+        self._save()
+        return data
+
+    def _search_tokens(self, desc):
+        """Scryfall token objects for a description (search, unique=prints). None when Scryfall can't be reached, [] when it
+        knows none."""
+        key = "tsearch:" + "|".join((desc.name, "/".join(desc.types), str(desc.power), str(desc.toughness), desc.colors))
+        if self._is_blocked(key):
+            return None
+        out = []
+        try:
+            resp = self._session.get(f"{SCRYFALL_API}/cards/search",
+                                     params={"q": spawn_art.search_query(desc), "unique": "prints", "order": "released"},
+                                     timeout=15)
+        except requests.RequestException as e:
+            self._fail(key, f"Scryfall unreachable searching for the {desc.label} token: {type(e).__name__}: {e}")
+            return None
+        time.sleep(0.1)
+        if resp.status_code == 404:
+            return []
+        if resp.status_code != 200:
+            self._fail(key, f"Scryfall returned HTTP {resp.status_code} searching for the {desc.label} token",
+                       cooldown=(RATE_LIMIT_COOLDOWN_SECONDS if resp.status_code == 429 else None))
+            return None
+        try:
+            body = resp.json()
+        except ValueError as e:
+            self._fail(key, f"Scryfall sent invalid JSON searching for the {desc.label} token: {e}")
+            return None
+        for obj in body.get("data") or []:
+            out.append(obj)
+        return out
+
+    @_synchronized
+    def match_token(self, desc, creator_ids=()):
+        """Round TOKENS-ART1: the Scryfall token face that is the token `desc` (spawn_art.TokenDesc), or None when none matches,
+        or spawn_art.RETRY when Scryfall couldn't be reached (ask again later). Tries the tokens the creating cards named
+        (all_parts ids) first, then a search. The result (a face dict, or False for "no match") is cached by (desc, ids)."""
+        creator_ids = tuple(creator_ids)
+        ck = (desc, creator_ids)
+        if ck in self._token_matches:
+            got = self._token_matches[ck]
+            return got if got else None
+        down = False                                           # Scryfall couldn't be reached somewhere (a 404 is not "down")
+        cand = []
+        for sid in creator_ids:
+            obj = self.get_token(sid)
+            if obj is None:
+                down = down or not self._is_blocked(f"id:{sid}")
+            else:
+                cand += spawn_art.faces(obj)
+        face = spawn_art.best_match(desc, cand)
+        if face is None:                                        # nobody's all_parts matched - search by shape
+            found = self._search_tokens(desc)
+            if found is None:
+                down = True
+            else:
+                faces = []
+                for obj in found:
+                    faces += spawn_art.faces(obj)
+                face = spawn_art.best_match(desc, faces)
+        if face is None and down:
+            return spawn_art.RETRY                              # don't cache: Scryfall was down somewhere
+        self._token_matches[ck] = face or False
+        return face
+
+    def peek_token_match(self, desc, creator_ids=()):
+        """The cached match for (desc, ids) - a face dict, or False (searched, no match) - or None when it hasn't been looked up.
+        Never touches the network."""
+        return self._token_matches.get((desc, tuple(creator_ids)))
+
+    @_synchronized
+    def token_printings(self, desc, max_pages=2):
+        """Round TOKENS-ART1: every printing of a token (for the Card art window): [{set, cn, set_name, released, image_small,
+        oracle_id, name}], newest first. None when Scryfall can't be reached; [] when it knows none."""
+        ck = (desc.name, "/".join(desc.types), str(desc.power), str(desc.toughness), desc.colors)
+        if ck in self._token_prints:
+            return self._token_prints[ck]
+        key = "tprints:" + "|".join(ck)
+        if self._is_blocked(key):
+            return None
+        url, params, out = f"{SCRYFALL_API}/cards/search", {"q": spawn_art.search_query(desc), "unique": "prints",
+                                                            "order": "released"}, []
+        for _page in range(max_pages):
+            try:
+                resp = self._session.get(url, params=params, timeout=15)
+            except requests.RequestException as e:
+                self._fail(key, f"Scryfall unreachable for the {desc.label} token's printings: {type(e).__name__}: {e}")
+                return None
+            time.sleep(0.1)
+            if resp.status_code == 404:
+                break
+            if resp.status_code != 200:
+                self._fail(key, f"Scryfall returned HTTP {resp.status_code} for the {desc.label} token's printings",
+                           cooldown=(RATE_LIMIT_COOLDOWN_SECONDS if resp.status_code == 429 else None))
+                return None
+            try:
+                body = resp.json()
+            except ValueError as e:
+                self._fail(key, f"Scryfall sent invalid JSON for the {desc.label} token's printings: {e}")
+                return None
+            for obj in body.get("data") or []:
+                for f in spawn_art.faces(obj):
+                    if not spawn_art.same_token(desc, f, check_pt=(desc.power is not None)):
+                        continue
+                    uris = f.get("image_uris") or obj.get("image_uris") or {}
+                    out.append({"set": f.get("set") or (obj.get("set") or "").lower(), "cn": f.get("cn") or str(obj.get("collector_number") or ""),
+                                "set_name": obj.get("set_name") or "", "released": f.get("released") or obj.get("released_at") or "",
+                                "image_small": uris.get("small"), "oracle_id": f.get("oracle_id") or "", "name": f.get("name") or ""})
+            if not body.get("has_more") or not body.get("next_page"):
+                break
+            url, params = body["next_page"], None
+        self._token_prints[ck] = out
+        return out
+
+    def peek_token_printings(self, desc):
+        ck = (desc.name, "/".join(desc.types), str(desc.power), str(desc.toughness), desc.colors)
+        return self._token_prints.get(ck)
+
+    def peek_token_object(self, scryfall_id):
+        """The cached Scryfall object for a token id (get_token), or None. Never touches the network."""
+        return self.cards.get(f"id:{scryfall_id}")
+
     def _printing_image_url(self, key, size):
         """The image URL for a chosen printing, or None (the caller then uses the default printing)."""
         card = self.get_printing(key.set_code, key.collector_no)
@@ -397,7 +551,7 @@ class CardDataStore:
             return card["image_uris"].get(size)
         faces = card.get("card_faces") or []
         if faces:
-            wanted = key.name.strip().lower()
+            wanted = spawn_art.face_name_of(key.name).strip().lower()     # round TOKENS-ART1: "(token)" suffix off for matching
             face = next((f for f in faces if f.get("name", "").lower() == wanted), faces[0])
             return (face.get("image_uris") or {}).get(size)
         return None
@@ -420,6 +574,19 @@ class CardDataStore:
                 if size != "art_crop" and local_path.exists():               # falls back to the default printing
                     return str(local_path)
                 return None if size == "art_crop" else self.get_image_path(key.name, size)
+            if spawn_art.is_token_key_name(key.name):           # round TOKENS-ART1: a token's printing. Never fall back to a
+                if size == "art_crop":                          # real card of the same name (no art crop for a token)
+                    return None
+                local_path = self._image_file(key, size)
+                if local_path.exists():
+                    return str(local_path)
+                img_key = f"img:{size}:{key.set_code}/{key.collector_no}"
+                url = None if self._is_blocked(img_key) else self._printing_image_url(key, size)
+                if url and self._download(url, local_path, img_key, f"{key.name} ({key.set_code.upper()} {key.collector_no})"):
+                    return str(local_path)
+                if not self._is_blocked(img_key):
+                    self._fail(img_key, f"No picture for the token printing {key.set_code.upper()} {key.collector_no}")
+                return None                                     # a drawn stand-in, never a real card
             local_path = self._image_file(key, size)
             if local_path.exists():
                 return str(local_path)

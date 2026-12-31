@@ -24,6 +24,7 @@ class Bot:
         self.last_pay = None
         self.last_sig = None
         self.same = 0
+        self.mulligans = 0          # round FB3: keep after two (a seed deals other hands on each Forge build)
         self.actions = []            # human-readable list of what it did
 
     def note(self, text):
@@ -36,7 +37,7 @@ class Bot:
             if req["kind"] == "confirm":
                 self.s.answer(req, True)
             else:
-                n = max(req.get("min", 1), 1 if req["kind"] == "choose" else 0)
+                n = max(req.get("min", 1), 1 if req["kind"] in ("choose", "choose_optional") else 0)   # FB3: take the first offered
                 self.s.answer(req, list(range(n)))
             self.note(f"answered {req['kind']}: {req.get('title', '')[:50]}")
             did = True
@@ -78,10 +79,11 @@ class Bot:
         self.last_sig = sig
         if s.is_mulligan_prompt():
             lands = sum(1 for c in hand if c.get("isLand"))
-            if 2 <= lands <= 5:
+            if 2 <= lands <= 5 or (self.mulligans >= 1 and lands >= 1) or self.mulligans >= 2:
                 self.note(f"keep {lands} lands")
                 s.ok()
             else:
+                self.mulligans += 1
                 self.note(f"mulligan {lands} lands")
                 s.cancel()
             return True
@@ -101,8 +103,11 @@ class Bot:
         mine = st.get("activePlayer") == st["me"]
         main_open = "Main phase" in msg and "Stack: Empty" in msg
         if mine and main_open:
-            lands = [c for c in hand if c.get("isLand")]
+            # round FB3: each land once a turn - a land with another ability (Otawara's channel) asks which, and on
+            # a2643644 the first answer can be the ability the bot can't pay for
+            lands = [c for c in hand if c.get("isLand") and ("land", st["turn"], c["id"]) not in self.tried]
             if lands and me["landsPlayed"] < me["maxLandPlay"]:
+                self.tried.add(("land", st["turn"], lands[0]["id"]))
                 self.note(f"T{st['turn']} land {lands[0]['name']}")
                 s.click_card(lands[0]["id"])
                 return True

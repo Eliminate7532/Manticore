@@ -9,28 +9,26 @@ WHERE THINGS STAND (4 Nov 2026; Round RM3, the top updated by RC16) - one page. 
 How to keep it current: a round or release that lands adds its [x] line below AND moves its line here (NOW -> done, NEXT -> NOW).
 Sources: the task list (claude/tasks, `ledger.py list`), claude/BIG_PICTURE_2026-11-03.md, claude/DECISIONS_2026-11-03.md.
 --------------------------------------------------------------------------------------------------------------------------------
-LATEST RELEASE: 0.28.53.15 (4 Nov; the engine bugs, Adventure progression 1-3 + PROG1b, GOLD1, PACK1/2, SND1, PERF1, BUG1) -
-  CLAUDE.md "Release candidate 0.28.53.15" and its second merge; Project claude/RELEASE_0.28.53.15_2026-11-03.md, RC15B_2026-11-03.md.
-NOW (being built, 4 Nov - release 0.28.53.16, Karl 4 Nov 03:0x CST "After the 8 h soak (with the gold and XP picks)"):
-  - RC16B (task rc16b, 8 Nov; waits for Karl's Windows run and tools/release.py): one branch claude/rc-0.28.53.16b - rc16 (PROG4,
-    PROG5, PROG-TUNE, SPAR1, REL1/REL1B, ENG-SCUTE, PERF2, ARM1's switch, Karl's picks) + STARTER1/1B/1C + five bug fixes; one
-    bridge jar. Project claude/RELEASE_0.28.53.16B_2026-11-07.md (supersedes RELEASE_0.28.53.16_2026-11-04.md's commands).
-  - RC17 (task rc17, 8 Nov, Karl "Queue it now"; released after .16): claude/rc-0.28.53.17 from rc16b - the Singles gallery and
-    SHOPMSG1/2, the right panels, the multiplayer spell stop, the optional-cost prompt, RESUME1/2, RELAYPW1; one bridge jar;
-    ARCH1 added 12 Nov (Archidekt exports with labels import). Project claude/RELEASE_0.28.53.17_2026-11-08.md.
+LATEST RELEASE: 0.28.53.17 (12 Nov; v0.28.53.17 = main b2268032: the Singles gallery, the right panels, the multiplayer spell stop,
+  RESUME1/2, ARCH1; .16's Adventure work with it) - Project claude/RELEASE_0.28.53.17_2026-11-08.md, RELEASE_0.28.53.16B_2026-11-07.md.
+NOW (13 Nov - release 0.28.53.18, Karl 12 Nov 21:51 CST "build all, send to workers", 22:21 "Go with option 2"):
+  - RC18 (task rc18; waits for Karl's Windows run and tools/release.py): claude/rc-0.28.53.18 from main - TESTLEAK1, CHIPS-PT1 +
+    FOCUS-PT1, RANDOM-MINE, RENAME1, HOST-DECK1, TOKENS-ART1, the Commander deck editor (EDIT1+2), SEALED1, INTAKE2, FB3 (Forge
+    a2643644, Star Trek 457/457); 30 Dec: FB4 (Forge 0d5b72f9), the long commander name fix, the free relay; one bridge jar. Project claude/RELEASE_0.28.53.18_2026-11-12.md.
 NEXT (queued on the task list):
-  - fb3 (Forge on its release day, 13 Nov, its own task); ors1 (online soak tooling). RLY3 waits for the relay's rebuild (LATER, A).
+  - Two-Headed Giant (team0, team1, twohg1) and Google sync (sync1-3): Karl, 12 Nov 22:21, a later release. ors1 (online soak
+    tooling). RLY3 waits for the relay's rebuild (LATER, A).
 LATER (claude/BIG_PICTURE_2026-11-03.md section 6):
-  - A: the relay on Oracle's Always Free tier, then RLY3 (no invite codes or passwords; protocol 4; branch claude/rly3) -
+  - A: the relay on Oracle's Always Free tier (DONE 30 Dec 2026: manticore-relay-free, 64.181.210.14:36900), then RLY3 (no invite codes or passwords; protocol 4; branch claude/rly3) -
     Karl, 3 Nov 10:25: "A will be done later"; reminder 23 Nov 10:00 CST (claude/RLY1_2026-11-02.md, RLY2_RLY3_2026-11-02.md).
   - D before C: more testers (15 of 17 reports since 27 Oct may be Karl's), then the AI pillar (combo, interaction).
   - Google sign-in and sync, SYNC0-SYNC3, not queued (claude/GOOGLE_SYNC_OUTLINE_2026-11-03.md).
-  - Gaps named in BIG_PICTURE section 3: Windows only (no Mac build); no solo goldfish mode; no Commander deck editor.
+  - Gaps named in BIG_PICTURE section 3: Windows only (no Mac build); no solo goldfish mode (the Commander deck editor: EDIT1/EDIT2, in 0.28.53.18).
 WAITING ON KARL (each with where it is written):
   - AI2's four judgement calls and RM2's dropped combo lines (PHASE AD tail below; docs/rounds/AI2.md, RM2.md).
   - LAST1 after a knock-out: offer the last save from before it? (below, "LAST1, still Karl's call").
   - The soak: DROP1's 3 s wait, AWAY1's turn cap; round-soak-cap not merged (below, "The soak, Karl's calls").
-  - Formats D2-D10: Two-Headed Giant, Sealed (below; claude/FORMATS_SKETCH_2026-10-02.md).
+  - Formats D2-D10: Two-Headed Giant (team0/team1 built, held for a later release); Sealed is in 0.28.53.18.
   - AD2 art: the wordmark, larger splash/title art, a card back (PHASE AD); AU1 follow-ups (PHASE AD).
   - RPG9's foes, his hand check (below, "The RPG plan"); the CD5 AI drafters' bar (below, "Cube draft, next").
   - SND1's howl A/B/C (claude/DECISIONS_2026-11-03.md); Google steps A1-A8 (claude/GOOGLE_SYNC_OUTLINE_2026-11-03.md).
@@ -703,6 +701,9 @@ PHASE AD - Look and feel, Diablo 1 (Vermis) (decided 2026-09-27; spec docs/SONNE
     list, colourless commanders' basics) and in the engine (Forge's Brawl variant: 25 life, 30 in a pod, no commander damage);
     four Brawl sample decks; tools\soak.py --format brawl. Online stays Commander only.
 [ ] Formats still waiting for Karl's answers (claude/FORMATS_SKETCH_2026-10-02.md, D2-D10): Two-Headed Giant, Sealed.
+[x] Sealed (SEALED1, 12-13 Nov; in release candidate 0.28.53.18): six packs of a set or a stock cube, build 40, a gauntlet of AI sealed decks.
+[x] Release candidate 0.28.53.18 (RC18, 13 Nov): TESTLEAK1, CHIPS-PT1, FOCUS-PT1, RANDOM-MINE, RENAME1, HOST-DECK1, TOKENS-ART1, EDIT1/EDIT2 (the
+    Commander deck editor), SEALED1, INTAKE2 (the copy job reads threads), FB3 (Forge a2643644: Star Trek); claude/rc-0.28.53.18, not merged.
     -> RM1: built since - Standard (Round CON1, best-of-one; CON2's third sample deck) and drafting (Rounds CD1-CD4: Commander and
     classic cubes, not set boosters). No answer on Two-Headed Giant or Sealed was found. Online stays Commander only: NetHost
     (MP2) would build its seats with Main.register() and start Main.variant() as Main does, and the host dialog would carry the format.

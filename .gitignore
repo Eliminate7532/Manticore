@@ -106,3 +106,5 @@ quick.txt
 test_results.txt
 r28d_test.txt
 card_check_report.txt
+# The desktop app puts files Claude sends here (round FB4: untracked, it stopped tools/release.py at "working tree isn't clean").
+Claude outputs/

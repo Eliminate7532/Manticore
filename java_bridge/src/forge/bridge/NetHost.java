@@ -177,6 +177,7 @@ public class NetHost {
                 case "--upnp": upnp = true; break;
                 case "--dev": Main.dev = true; break;
                 case "--ai-timeout": Main.aiTimeout = Integer.parseInt(args[++i]); break;
+                case "--flat-mc": Main.flatMc = "on".equalsIgnoreCase(args[++i]); break;   // round FB3, as in Main
                 case "--forge-undo": {                                 // round FB2, as in Main
                     String v = args[++i];
                     if (!Main.FORGE_UNDO.containsKey(v)) throw new IllegalArgumentException("--forge-undo must be off, single or free");
@@ -954,6 +955,7 @@ public class NetHost {
         ready.addProperty("seats", totalPlayers());
         ready.addProperty("online", true);
         ready.addProperty("aiTimeout", Main.aiTimeout);
+        ready.addProperty("flatMc", Main.flatMc);              // round FB3
         ready.addProperty("loopCap", LoopGuard.cap);
         ready.addProperty("threatAi", Threats.on);           // round AI2
         ready.addProperty("grace", graceSeconds);

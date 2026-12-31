@@ -60,6 +60,24 @@ public final class Duels {
     private Duels() {
     }
 
+    /** Round FB3 (Forge a2643644): Forge's flat Monte Carlo AI (AI profile property FLAT_MC_ENABLED, on in every shipped
+     *  profile) plays each decision out as many times as fit in a time budget, so a seeded duel is no longer the same duel
+     *  twice. The game's bridge turns it off (forge.bridge.Main.flatMc); the duels that measure the Adventure's balance do the
+     *  same, so they measure the AI the player meets. In memory only; reflection, as AiProfileUtil has no setter. */
+    @SuppressWarnings("unchecked")
+    static void flatMcOff() {
+        try {
+            java.lang.reflect.Field f = forge.ai.AiProfileUtil.class.getDeclaredField("loadedProfiles");
+            f.setAccessible(true);
+            for (java.util.Map<forge.ai.AiProps, String> props
+                    : ((java.util.Map<String, java.util.Map<forge.ai.AiProps, String>>) f.get(null)).values()) {
+                props.put(forge.ai.AiProps.FLAT_MC_ENABLED, "false");
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            System.err.println("flatmc: could not turn Forge's flat Monte Carlo AI off: " + e);
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         if (args.length < 2) {
             System.err.println("usage: Duels PAIRS.tsv OUT.jsonl [TIMEOUT_SECONDS]");
@@ -71,6 +89,7 @@ public final class Duels {
         FModel.initialize(null, null);
         FModel.getPreferences().setPref(FPref.UI_ENABLE_SOUNDS, false);
         FModel.getPreferences().setPref(FPref.UI_ENABLE_MUSIC, false);
+        flatMcOff();                         // Round FB3: as the game's bridge (forge.bridge.Main.flatMc)
         if ("-".equals(args[0])) {           // Round RPG-SOAK1: pairings from standard input, as they come
             try (Writer w = new OutputStreamWriter(new FileOutputStream(args[1], true), StandardCharsets.UTF_8);
                  BufferedReader in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8))) {

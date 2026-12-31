@@ -235,7 +235,9 @@ class ClassPathTests(unittest.TestCase):
         src = os.path.join(os.path.dirname(fc.BRIDGE_SOURCE), "src", "forge", "game", "mulligan", "MulliganService.java")
         with open(src, encoding="utf-8") as f:
             text = f.read()
-        self.assertIn("boolean firstMullFree = game.getRules().hasCommander() || game.getPlayers().size() > 2;", text)
+        # round FB4: Forge added its Rogue Commander mode to the line (#13102; Manticore has no such mode)
+        self.assertIn("boolean firstMullFree = game.getRules().hasCommander() || game.getPlayers().size() > 2\n"
+                      "                || game.getRules().getGameType() == GameType.RogueCommander;", text)
 
 
 if __name__ == "__main__":

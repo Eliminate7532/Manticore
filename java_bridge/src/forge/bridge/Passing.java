@@ -17,6 +17,9 @@ import forge.ai.PlayerControllerAi;
 import forge.game.Game;
 import forge.game.GameView;
 import forge.game.card.Card;
+import forge.game.cost.CostPart;
+import forge.game.cost.CostPayLife;
+import forge.game.cost.CostSacrifice;
 import forge.game.player.Player;
 import forge.game.player.PlayerController;
 import forge.game.spellability.AbilitySub;
@@ -499,6 +502,26 @@ final class Passing {
     static final class Controller extends PlayerControllerHuman {
         Controller(Game game, Player p, LobbyPlayer lp) {
             super(game, p, lp);
+        }
+
+        /** Round FB4: the ability whose life payment the player just agreed to (see confirmPayment). */
+        private SpellAbility lifeAgreed;
+
+        /** Round FB4: one question per fetch land, as before. Up to Forge a2643644 agreeing to "Pay 1 life?" also agreed to
+         *  "Sacrifice Arid Mesa?" (HumanCostDecision made the rest of the cost mandatory); 0d5b72f9 (#13498) asks both. Only for
+         *  sacrificing the card itself: every other question is still asked, and a fresh activation asks for the life again. */
+        @Override
+        public boolean confirmPayment(CostPart part, String question, SpellAbility sa) {
+            if (part instanceof CostSacrifice && part.payCostFromSource() && sa != null && sa == lifeAgreed) {
+                lifeAgreed = null;
+                return true;
+            }
+            lifeAgreed = null;
+            boolean yes = super.confirmPayment(part, question, sa);
+            if (yes && part instanceof CostPayLife) {
+                lifeAgreed = sa;
+            }
+            return yes;
         }
 
         @Override

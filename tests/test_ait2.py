@@ -35,13 +35,13 @@ import forge_client as fc
 import tests.live as live
 
 SRC = os.path.join(BASE, "java_bridge", "src")
-UPSTREAM_COMMIT = "9a6f776"                  # was fb4d809; the copies were made again from 9a6f776 when FB2 merged (23 Oct)
+UPSTREAM_COMMIT = "0d5b72f9"                 # was fb4d809, then 9a6f776 (FB2, 23 Oct); round FB3 from a2643644, round FB4 from 0d5b72f9
 
-# file in java_bridge/src -> (its class in the jars, sha256 of Forge 9a6f776's file (git show, LF endings), the change: ours, Forge's)
+# file in java_bridge/src -> (its class in the jars, sha256 of Forge 0d5b72f9's file (git show, LF endings), the change: ours, Forge's)
 COPIES = {
     "forge/ai/ability/PumpAllAi.java": (
         "forge.ai.ability.PumpAllAi",
-        "69ad014843002ca2bf704f5d3158726917d414b5560a7a28a44bb07ac8ca3d06",
+        "9251b8852a898336af125a7d764011ab7d82cce06d8c5b6b7ca8ba70becb83cc",
         [("""        boolean result;
         forge.bridge.PlanCache.begin(true);             // Manticore (round AIT2): identical creatures share one attack plan
         try {
@@ -56,7 +56,7 @@ COPIES = {
 """)]),
     "forge/ai/ComputerUtilCard.java": (
         "forge.ai.ComputerUtilCard",
-        "f881eddaf11a1fe6e7efc252cfefdf3aa6ef1837ebb3fdc8392de338c98da78d",
+        "693eabff7e21ac0a09698db317e780a55803e709f3d72441088e263c64922ddf",
         [("""        final Boolean known = forge.bridge.PlanCache.known(ai, card);       // Manticore (round AIT2)
         if (known != null) {
             return known;
@@ -73,7 +73,7 @@ COPIES = {
 """)]),
     "forge/ai/ComputerUtil.java": (
         "forge.ai.ComputerUtil",
-        "0689a4aec686b1141c38fe7e25b7827ef5cf30e64ac0935a9645ecae5d2fff73",
+        "c4a11c550a0fe02d44325fc3222d754de0f3c4d161addbd49780b5c663a66fea",
         [("""    public static boolean canRegenerate(Player ai, final Card card) {
         final Boolean known = forge.bridge.PlanCache.regenerationKnown(ai, card);    // Manticore (round AIT2)
         if (known != null) {
@@ -314,8 +314,11 @@ class LiveTests(unittest.TestCase):
         m = [x for x in m if x and x.group(1) == self.LORD]
         self.assertTrue(m, f"no shared plans logged: {lines}")
         asked, planned, reused = (int(m[0].group(i)) for i in (2, 3, 4))
-        self.assertGreaterEqual(reused, 5)                # sandbox, seed 7: 26 questions, 2 planned, 24 answered
-        self.assertLessEqual(planned * 3, asked)
+        # Round FB3: how many creatures are asked depends on shouldPumpCard's random draws (anyMatch stops at the first yes):
+        # 9a6f776, seed 7: 26 questions, 2 planned, 24 answered; a2643644: 5, 2, 3 (the same in 3 runs). Two kinds of creature
+        # (the lord and the Llanowar Elves), so at most two plans are made, however many are asked.
+        self.assertGreaterEqual(reused, 3)
+        self.assertLessEqual(planned, 2)
         self.assertEqual(asked, planned + reused)
 
     def test_off_keeps_nothing_and_decides_the_same(self):
@@ -342,7 +345,7 @@ class LiveTests(unittest.TestCase):
         s, top, lines = self.play("compare", elves=12, lord="Ezuri, Renegade Leader")
         mine = [ln for ln in lines if ln.startswith("plancache: compare Ezuri, Renegade Leader:")]
         self.assertTrue(mine, f"no compare line: {lines}")
-        self.assertGreaterEqual(sum(int(re.search(r"regeneration asked=\d+ repeats=(\d+)", ln).group(1)) for ln in mine), 1000)
+        self.assertGreaterEqual(sum(int(re.search(r"regeneration asked=\d+ repeats=(\d+)", ln).group(1)) for ln in mine), 300)   # 488 since FB4: Forge asks this last (#13402)
         for ln in lines:
             for d in re.findall(r"differ=(\d+)", ln):
                 self.assertEqual(int(d), 0, ln)
