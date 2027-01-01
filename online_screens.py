@@ -2,11 +2,13 @@
 """
 online_screens.py - Round MP1: the screens for playing a friend online (1v1, the host's PC runs the game).
 
-    the deck screen's "Host online" -> HostDialog (your name, the game password, the port, open the router port by UPnP)
+    the deck screen's "Host online" -> HostDialog (your name, the port, the relay or the router port by UPnP)
         -> ForgeTable.host_game -> HostWait, drawn by the table instead of the loading screen until the friend arrives:
-           the router's answer, your internet address, the invite code with Copy, Cancel
-    the deck screen's "Join online" -> JoinDialog (paste the invite code, or type the address / port / password by hand)
-        -> a JoinJob connects on a worker thread (up to ~25 s) -> ForgeTable.begin_online(session)
+           the relay's answer (the game is on its list) or the router's and your internet address, Cancel
+    the deck screen's "Join online" -> JoinDialog (round RLY3: the relay's list of games - pick one; or type an address and
+        port) -> a JoinJob connects on a worker thread -> the host lets me in (or not) -> ForgeTable.begin_online(session)
+    the host's table, whenever someone asks: a Let in / No card (ForgeTable.draw_join_cards)
+Round RLY3 (Karl, 2 Nov 2026): no invite codes and no passwords.
     either side, when the other table goes: ForgeTable shows "Your friend left" / "The host left" (connection_lost_dialog)
 
 The network parts are in forge_net.py and forge_client.NetSession / HostSession; nothing here sends anything to Forge.
@@ -111,9 +113,9 @@ RELAY_TICK = "Connect through the relay (recommended: works on any internet conn
 
 # ---- Host a game --------------------------------------------------------------------------------------------------
 class HostDialog(dlg.Dialog):
-    """Before hosting: your name, the password, the port, and whether to ask the router to open the port (UPnP)."""
+    """Before hosting: your name, the port, and the relay (or whether to ask the router to open the port, UPnP)."""
 
-    FIELDS = ("name", "password", "port")
+    FIELDS = ("name", "port")
 
     def __init__(self, gui, deck_entry, prefs=None, deck_problem=None):
         super().__init__()
@@ -122,11 +124,10 @@ class HostDialog(dlg.Dialog):
         self.deck_problem = deck_problem            # Round MP2b: only a saved game can be continued with this deck
         self.fields = {
             "name": TextField(prefs.get("name") or "", forge_net.NAME_MAX, "How your friend sees you"),
-            "password": TextField(forge_net.make_password(), 40),
             "port": TextField(str(prefs.get("port") or forge_net.DEFAULT_PORT), 5, allowed="0123456789"),
         }
         self.upnp = bool(prefs.get("upnp", True))
-        self.focus = "name" if not self.fields["name"].text else "password"
+        self.focus = "name"
         self.message = None                         # (text, colour)
         # Round MP2c: up to three friends, and AI players for the empty seats (four at most in all)
         self.guests = min(3, max(1, int(prefs.get("guests") or 1)))
@@ -143,9 +144,9 @@ class HostDialog(dlg.Dialog):
         self.fields["relay"] = TextField(relay_text, 120, "relay address:port")
         self._restore_draft(getattr(gui, "host_dialog_kept", None))           # round HOST-DECK1: back from Change deck
 
-    # round HOST-DECK1: what the dialog holds is kept (in memory only - never in settings.json, the password least of all) while
+    # round HOST-DECK1: what the dialog holds is kept (in memory only - never in settings.json) while
     # the player goes to the deck screen with Change deck, and comes back when Host online opens the dialog again
-    DRAFT_FIELDS = ("name", "password", "port", "relay")
+    DRAFT_FIELDS = ("name", "port", "relay")
 
     def draft(self):
         return {"fields": {n: self.fields[n].text for n in self.DRAFT_FIELDS}, "upnp": self.upnp, "guests": self.guests,
@@ -190,8 +191,6 @@ class HostDialog(dlg.Dialog):
             target = self.relay_target()
             if isinstance(target, str):
                 return target
-        if len(self.fields["password"].text.strip()) < 4:
-            return "The password needs at least 4 characters."
         _port, why = forge_net.validate_port(self.fields["port"].text)
         return why
 
@@ -206,8 +205,7 @@ class HostDialog(dlg.Dialog):
             extra["resume"] = (self.saved[0], self.saved[1])
         if self.use_relay:
             extra["relay"] = self.relay_target()
-        error = gui.host_game(self.entry, forge_net.clean_name(self.fields["name"].text), port,
-                              self.fields["password"].text.strip(), self.upnp, **extra)
+        error = gui.host_game(self.entry, forge_net.clean_name(self.fields["name"].text), port, self.upnp, **extra)
         if error:
             self.message = (error, RED)
         else:
@@ -223,8 +221,8 @@ class HostDialog(dlg.Dialog):
         pw = min(int(760 * k), L.W - 40)
         tw = pw - 52
         if self.resume:
-            intro = wrap_text("You continue the saved game. Your friends join with the new invite code; each gets their own "
-                              "seat back by typing the same name as before.", small, tw)
+            intro = wrap_text("You continue the saved game. Your friends find it in Join online; each gets their own seat back "
+                              "with the same name as before, once you let them in.", small, tw)
         else:
             fmt = formats.normal(getattr(self.entry, "format", None))          # round MP3a: the game plays my deck's format
             intro = wrap_text("Your friends join your game over the internet, each with their own deck. "    # HOST-DECK1: the deck
@@ -238,13 +236,13 @@ class HostDialog(dlg.Dialog):
                                                                                      gui.button_width("Discard", "small")) - 30)
         ai_note = wrap_text("The AI players use the decks chosen for AI 1%s on the deck screen." % (
             "" if self.ai == 1 else " and AI 2"), small, tw) if self.ai and not self.resume else []
-        note = wrap_text("You'll get an invite code to send your friends. Through the relay, your friends can join whatever "
-                         "your internet connection is." if self.use_relay else
-                         "You'll get an invite code to send your friend. The first time, Windows may ask whether Java may "
-                         "use the network: allow it, or your friend can't connect.", small, tw)
+        note = wrap_text("Your game goes on the relay's list: your friends pick it in Join online, whatever your internet "
+                         "connection is, and you let each of them in." if self.use_relay else
+                         "Your friend types your address and port in Join online, and you let them in. The first time, "
+                         "Windows may ask whether Java may use the network: allow it, or your friend can't connect.", small, tw)
         msg = wrap_text(self.message[0], small, tw)[:3] if self.message else []
         bh = int(max(42, 46 * L.fs))
-        need = (20 + title.get_height() + 8 + len(intro) * small.get_height() + gap + 5 * (rh + gap) + 2 * (rh + gap)
+        need = (20 + title.get_height() + 8 + len(intro) * small.get_height() + gap + 4 * (rh + gap) + 2 * (rh + gap)
                 + ((max(rh, len(saved_line) * small.get_height()) + gap) if saved_line else 0)
                 + len(ai_note) * small.get_height() + len(note) * small.get_height() + gap + len(msg) * small.get_height()
                 + gap + bh + 20)
@@ -283,7 +281,7 @@ class HostDialog(dlg.Dialog):
                 self.button(gui, pygame.Rect(bx - 8 - cw_, y, cw_, rh), "New game" if self.resume else "Continue it",
                             "toggle_resume", fkey="small")
             y += row_h + gap
-        labels = {"name": "Your name", "password": "Password", "port": "Port"}
+        labels = {"name": "Your name", "port": "Port"}
         lw = _label_w(gui, list(labels.values()) + ["Friends", "Relay", "Your deck"], body)
         # round HOST-DECK1 (rage_237's report): which deck I'll play, with a way back to change it - as the Join dialog has
         draw_text(scr, "Your deck", x, y + rh // 2, body, WHITE, "midleft")
@@ -300,11 +298,7 @@ class HostDialog(dlg.Dialog):
             draw_text(scr, labels[name], x, y + rh // 2, body, WHITE, "midleft")
             fx = x + lw
             fw = rect.right - 26 - fx
-            if name == "password":
-                nw = max(gui.button_width("New"), int(90 * L.fs))
-                self.button(gui, pygame.Rect(rect.right - 26 - nw, y, nw, rh), "New", "new_password", fkey="small")
-                fw -= nw + 8
-            elif name == "port":
+            if name == "port":
                 fw = min(fw, int(140 * L.fs))
             self.fields[name].draw(gui, pygame.Rect(fx, y, fw, rh), self.focus == name)
             self.buttons.append((pygame.Rect(fx, y, fw, rh), "field_" + name))
@@ -371,8 +365,6 @@ class HostDialog(dlg.Dialog):
             return
         if name.startswith("field_"):
             self.focus = name[len("field_"):]
-        elif name == "new_password":
-            self.fields["password"].set(forge_net.make_password())
         elif name == "upnp":
             self.upnp = not self.upnp
         elif name == "toggle_resume" and self.saved and self.saved[2]:     # Round MP2b
@@ -422,17 +414,19 @@ class HostDialog(dlg.Dialog):
 
 # ---- the host's waiting screen ------------------------------------------------------------------------------------
 class HostWait:
-    """Drawn by the table while it hosts and no friend has joined yet (ForgeTable.hosting_wait). The invite code needs this
-    PC's internet address: the router's (UPnP), the PC's Tailscale address when the router can't help (CGNAT), or typed."""
+    """Drawn by the table while it hosts and not every friend has joined yet (ForgeTable.hosting_wait).
+    Round RLY3 (no invite codes): through the relay, the game is on the relay's list and the friend picks it there; directly,
+    the friend types this PC's internet address and port - the router's (UPnP), the PC's Tailscale address when the router
+    can't help (CGNAT), or typed - so the screen shows it with a Copy button. Either way the host lets each person in (the
+    table's Let in / No cards, ForgeTable.draw_join_cards)."""
 
-    def __init__(self, session, password, port, upnp_wanted):
+    def __init__(self, session, port, upnp_wanted):
         self.session = session
-        self.password = password
         self.port = port
         self.upnp_wanted = upnp_wanted
         self.address = TextField("", 120, "Your internet address (see the line above)")
         self.address_from = None                  # "router" / "tailscale" / None (typed)
-        self.copied = None                        # (what, time)
+        self.copied = None                        # time the address was copied
         self.buttons = []
         self.t0 = time.monotonic()
         self.tailscale_checked = False
@@ -464,24 +458,12 @@ class HostWait:
         rs = getattr(self.session, "relay_status", None)
         return rs() if callable(rs) else None
 
-    def invite(self):
-        """The invite code, or None while there's no usable address yet (through a relay: until the room is open)."""
-        rel = self.relay()
-        if rel is not None:
-            status, room, _err = rel
-            if status != "ready" or not room:
-                return None
-            address, port = self.session.relay
-            return forge_net.make_invite(address, port, self.session.cert.fingerprint, self.password, room=room,
-                                         **self._format_kw())
+    def address_text(self):
+        """Round RLY3: "address:port" for the friend to type (a direct game), or None while there's no usable address."""
         addr = self.address.text.strip()
         if not addr or forge_net.validate_address(addr):
             return None
-        return forge_net.make_invite(addr, self.port, self.session.cert.fingerprint, self.password, **self._format_kw())
-
-    def _format_kw(self):
-        """Round MP3a: the game's format and house rules go into the invite, so a guest's table checks its deck first."""
-        return {"fmt": getattr(self.session, "fmt", None), "rules": tuple(getattr(self.session, "rules", ()) or ())}
+        return ("[%s]:%d" if ":" in addr else "%s:%d") % (addr, self.port)
 
     def failed(self):
         s = self.session
@@ -494,15 +476,10 @@ class HostWait:
     # input
     def click(self, gui, pos, button):
         name = next((n for r, n in reversed(self.buttons) if r.collidepoint(pos)), None)
-        if name == "copy_invite" and self.invite():
-            gui.write_clipboard(self.invite())
-            self.copied = ("invite", time.monotonic())
-        elif name == "copy_password":
-            gui.write_clipboard(self.password)
-            self.copied = ("password", time.monotonic())
-        elif name == "cancel":
-            gui.cancel_hosting()
-        elif name == "back":
+        if name == "copy_address" and self.address_text():
+            gui.write_clipboard(self.address_text())
+            self.copied = time.monotonic()
+        elif name in ("cancel", "back"):
             gui.cancel_hosting()
 
     def key(self, gui, ev):
@@ -575,18 +552,24 @@ class HostWait:
                                                             "Tailscale too (README part C).", small, tw)]
         refusals = len(s.join_refusals)
         if refusals:
-            why = {"password": "a wrong password", "full": "the game already full", "deck": "a deck that couldn't be used",
-                   "version": "a different version"}.get(s.join_refusals[-1].get("reason"), "a problem")
+            why = {"full": "the game already full", "deck": "a deck that couldn't be used", "version": "a different version",
+                   "not_started": "asked to watch before the start"}.get(s.join_refusals[-1].get("reason"), "a problem")
             status.append(("Someone tried to join and was turned away (%s)%s." % (why, " - %d tries" % refusals if refusals > 1
                                                                                    else ""), small, ORANGE))
-        code = self.invite()
-        code_lines = wrap_text_hard(code, small, tw - 20) if code else []
+        # Round RLY3: how friends find this game, instead of an invite code
+        if rel is not None:
+            how = ("Your friends open Join online and pick your game from the list. You'll be asked to let each of them in."
+                   if rel[0] == "ready" else "Your game goes on the relay's list as soon as the relay answers.")
+        else:
+            how = ("Tell your friend the address and port below: they type it in Join online > Connect to an address. "
+                   "You'll be asked to let them in.")
+        how_lines = [(ln, small, WHITE if rel is None or rel[0] == "ready" else DIM) for ln in wrap_text(how, small, tw)[:3]]
         hint = ("Type your internet address above. Without automatic port opening, find it by searching \"what is my IP\" "
                 "in a web browser, and open the port by hand (README part B).")
-        hint_lines = wrap_text(hint, small, tw)[:3] if not code and not failed and rel is None else []
+        hint_lines = wrap_text(hint, small, tw)[:3] if not self.address_text() and not failed and rel is None else []
         h = (24 + big.get_height() + 6 + len(lines) * (body.get_height() + 2) + gap + len(status) * small.get_height() + gap
-             + rh + gap + max(1, len(code_lines)) * small.get_height() + 16 + gap + len(hint_lines) * small.get_height()
-             + small.get_height() * 2 + gap + bh + 24)
+             + rh + gap + len(how_lines) * small.get_height() + gap + len(hint_lines) * small.get_height()
+             + small.get_height() + gap + bh + 24)
         rect = pygame.Rect(0, 0, pw, min(h, L.H - 40))
         rect.center = (L.W // 2, L.H // 2)
         gfx.shadowed(scr, rect, 16, 6, 120)
@@ -603,9 +586,12 @@ class HostWait:
             y += f.get_height()
         y += gap
         if not failed:
-            if rel is not None:                    # Round MP2d: no address to type - the relay's is in the code
-                draw_text(scr, clip_text("Through the relay at %s:%d" % self.session.relay, bodyb, tw), x, y + rh // 2, bodyb,
-                          WHITE, "midleft")
+            if rel is not None:                    # Round MP2d: no address to give - the relay lists the game
+                listing = getattr(s, "listing", None)
+                shown = listing() if callable(listing) else None
+                what = ("Listed on the relay as: %s  -  %s" % (shown["name"], shown["game"]) if shown and rel[0] == "ready"
+                        else "Through the relay at %s:%d" % self.session.relay)
+                draw_text(scr, clip_text(what, bodyb, tw), x, y + rh // 2, bodyb, WHITE, "midleft")
             else:
                 lab = "Your internet address"
                 lw = bodyb.size(lab)[0] + int(14 * L.fs)
@@ -613,26 +599,20 @@ class HostWait:
                 fr = pygame.Rect(x + lw, y, rect.right - 30 - x - lw, rh)
                 self.address.draw(gui, fr, True)
             y += rh + gap
-            box = pygame.Rect(x, y, tw, max(1, len(code_lines)) * small.get_height() + 16)
-            round_rect(scr, box, gfx.FIELD_BG, 6, 1, gfx.FIELD_EDGE)
-            if code_lines:
-                yy = box.y + 8
-                for ln in code_lines:
-                    draw_text(scr, ln, box.x + 10, yy, small, WHITE)
-                    yy += small.get_height()
-            else:
-                draw_text(scr, "The invite code appears here once the relay has opened your room." if rel is not None else
-                          "The invite code appears here once your address is filled in.", box.x + 10, box.centery, small,
-                          DIM, "midleft")
-            y = box.bottom + gap
+            for ln, f, c in how_lines:
+                draw_text(scr, ln, x, y, f, c)
+                y += f.get_height()
+            y += gap
             for ln in hint_lines:
                 draw_text(scr, ln, x, y, small, DIM)
                 y += small.get_height()
-            draw_text(scr, clip_text("Send the invite code only to your friend: it contains the password.  Port %d  -  password %s"
-                                     % (self.port, self.password), small, tw), x, y, small, ORANGE if code else DIM)
+            if rel is None:
+                addr = self.address_text()
+                draw_text(scr, clip_text("Port %d%s" % (self.port, ("  -  your friend types " + addr) if addr else ""),
+                                         small, tw), x, y, small, WHITE if addr else DIM)
             y += small.get_height()
-            if self.copied and time.monotonic() - self.copied[1] < 3:
-                draw_text(scr, "Copied the %s." % ("invite code" if self.copied[0] == "invite" else "password"), x, y, small, GREEN)
+            if self.copied and time.monotonic() - self.copied < 3:
+                draw_text(scr, "Copied the address.", x, y, small, GREEN)
         by = rect.bottom - 20 - bh
         if failed:
             bw = max(gui.button_width("Back to the deck screen", "small"), int(240 * L.fs))
@@ -640,29 +620,16 @@ class HostWait:
             return
         cw = max(gui.button_width("Cancel", "small"), int(120 * L.fs))
         self.button(gui, pygame.Rect(x, by, cw, bh), "Cancel", "cancel")
-        iw = max(gui.button_width("Copy invite code", "small"), int(200 * L.fs))
-        self.button(gui, pygame.Rect(rect.right - 30 - iw, by, iw, bh), "Copy invite code", "copy_invite", bool(code), True)
-        pw2 = max(gui.button_width("Copy password", "small"), int(160 * L.fs))
-        self.button(gui, pygame.Rect(rect.right - 30 - iw - 10 - pw2, by, pw2, bh), "Copy password", "copy_password")
-
-
-def wrap_text_hard(text, font, width):
-    """Wraps a string with no spaces (an invite code) at any character."""
-    out, line = [], ""
-    for ch in text or "":
-        if font.size(line + ch)[0] > width and line:
-            out.append(line)
-            line = ""
-        line += ch
-    if line:
-        out.append(line)
-    return out
+        if rel is None:
+            iw = max(gui.button_width("Copy address", "small"), int(200 * L.fs))
+            self.button(gui, pygame.Rect(rect.right - 30 - iw, by, iw, bh), "Copy address", "copy_address",
+                        bool(self.address_text()), True)
 
 
 # ---- Join a game --------------------------------------------------------------------------------------------------
 class JoinJob:
-    """Connects to the host on a worker thread: NetSession.start() can take up to ~25 s (the connection, then the host's
-    answer), and the window must keep drawing meanwhile."""
+    """Connects to the host on a worker thread: NetSession.start() can take a while (the connection, then the host's answer -
+    round RLY3: up to about a minute while the host decides whether to let me in), and the window must keep drawing meanwhile."""
 
     def __init__(self, session):
         self.session = session
@@ -688,56 +655,95 @@ class JoinJob:
             self.finished = True
 
 
+class GameList:
+    """Round RLY3: the relay's list of games, fetched on a worker thread every REFRESH_SECONDS while the Join window shows it."""
+
+    REFRESH_SECONDS = 4.0
+
+    def __init__(self, relay):
+        self.relay = relay                        # (address, port), or None: no relay set up in this copy
+        self.games = None                         # None until the first answer; then a list (newest first)
+        self.error = None                         # the last failure, in plain words (the old list stays)
+        self.fetched_at = None
+        self.busy = False
+
+    def tick(self):
+        if self.relay is None or self.busy:
+            return
+        if self.fetched_at is not None and time.monotonic() - self.fetched_at < self.REFRESH_SECONDS:
+            return
+        self.busy = True
+        threading.Thread(target=self._run, daemon=True, name="game-list").start()
+
+    def refresh_now(self):
+        self.fetched_at = None
+        self.tick()
+
+    def _run(self):
+        try:
+            games = forge_net.list_games(self.relay[0], self.relay[1], timeout=5)
+            self.games, self.error = games, None
+        except forge_net.ListError as e:
+            self.error = str(e)
+        except Exception as e:                    # the window must survive whatever happens here
+            self.error = "Couldn't get the list of games (%s)." % type(e).__name__
+        finally:
+            self.fetched_at = time.monotonic()
+            self.busy = False
+
+
 class JoinDialog(dlg.Dialog):
-    """Join a friend's game: paste their invite code (or type the address, port and password), and your name.
-    Round MP2: or Watch it - the same code, no deck, every hidden card face down."""
+    """Join a friend's game. Round RLY3 (no invite codes, no passwords): the games waiting on the relay are listed - pick one and
+    press Join (or Watch, once it is under way); the host is asked to let you in. A friend hosting without the relay is joined by
+    typing their address and port ("Connect to an address")."""
+
+    ROWS_SHOWN = 5                                         # games shown at once; fewer (2 at least) in a small window with big text
+    MIN_ROWS = 2
+    rows_shown = ROWS_SHOWN
 
     def __init__(self, gui, deck_entry, prefs=None, deck_problem=None):
         super().__init__()
         prefs = prefs or {}
         self.entry = deck_entry
         self.deck_problem = deck_problem          # Round MP2: Join can't be used with this deck, but Watch can
-        self.game_format = None                   # Round MP3a: the format the pasted invite names
-        self.by_hand = False
+        self.game_format = None                   # Round MP3a: the format of the game being joined
+        relay = forge_net.parse_relay(prefs.get("relay") or prefs.get("relay_default") or "")
+        self.games = GameList(None if isinstance(relay, str) else relay)
+        self.by_hand = self.games.relay is None
         self.fields = {
-            "code": TextField("", 2000, "Paste the invite code here (Ctrl+V)"),
             "address": TextField(prefs.get("address") or "", 120, "e.g. 203.0.113.7 or a Tailscale address"),
             "port": TextField(str(prefs.get("port") or forge_net.DEFAULT_PORT), 5, allowed="0123456789"),
-            "password": TextField("", 40, "The game password"),
             "name": TextField(prefs.get("name") or "", forge_net.NAME_MAX, "How your friend sees you"),
         }
-        self.focus = "code"
+        self.focus = "name"
         self.known = dict(prefs.get("known_hosts") or {})          # "address:port" -> fingerprint, from earlier games
         self.message = None
         self.job = None
+        self.joining = None                       # the listed game being joined (its "name"), while a JoinJob runs
+        self.scroll = 0
+        self.room = None
+        self.maybe_draft = False                  # round RLY3: joined by address without a deck
+        self.games.tick()
 
     def order(self):
-        return ("address", "port", "password", "name") if self.by_hand else ("code", "name")
+        return ("name", "address", "port") if self.by_hand else ("name",)
 
     def target(self):
-        """(address, port, password, fingerprint or None) from what's typed, or raises InviteError / returns a str problem."""
-        if self.by_hand:
-            addr = self.fields["address"].text.strip()
-            why = forge_net.validate_address(addr)
-            if why:
-                return why
-            port, why = forge_net.validate_port(self.fields["port"].text)
-            if why:
-                return why
-            if not self.fields["password"].text.strip():
-                return "Type the game password."
-            return addr, port, self.fields["password"].text.strip(), self.known.get("%s:%d" % (addr, port))
-        inv = forge_net.read_invite(self.fields["code"].text)
-        self.room = inv.get("room")                # Round MP2d: through a relay
-        self.game_format = inv.get("format")       # Round MP3a: the host's game's format (None when typed by hand)
-        self.draft_invite = bool(inv.get("draft"))  # Round CD5: the host is drafting - no deck to bring
-        return inv["address"], inv["port"], inv["password"], inv["fingerprint"]
+        """(address, port, fingerprint or None) typed by hand, or a str problem."""
+        addr = self.fields["address"].text.strip()
+        why = forge_net.validate_address(addr)
+        if why:
+            return why
+        port, why = forge_net.validate_port(self.fields["port"].text)
+        if why:
+            return why
+        return addr, port, self.known.get("%s:%d" % (addr, port))
 
     def format_problem(self, gui):
-        """Round MP3a: the invite names a format my chosen deck isn't - say so before connecting, and switch the deck screen
-        to that format (its decks then become my choice). None when my deck fits (or the format isn't known: typed by hand)."""
+        """Round MP3a: the game is of a format my chosen deck isn't - say so before connecting, and switch the deck screen to that
+        format (its decks then become my choice). None when my deck fits (or the format isn't known: typed by hand)."""
         game = getattr(self, "game_format", None)
-        if self.by_hand or not game or self.entry is None:
+        if not game or self.entry is None:
             return None
         mine = formats.normal(getattr(self.entry, "format", None))
         if formats.online_match(game, mine):
@@ -755,85 +761,138 @@ class JoinDialog(dlg.Dialog):
             return why + " You have no %s decks yet: import one first." % formats.name(formats.screen(game))
         return why
 
-    def problem(self):
-        try:
-            t = self.target()
-        except forge_net.InviteError as e:
-            return str(e)
-        if isinstance(t, str):
-            return t
+    def problem(self, listed=False):
         if not forge_net.clean_name(self.fields["name"].text):
             return "Type your name."
+        if self.by_hand and not listed:
+            t = self.target()
+            if isinstance(t, str):
+                return t
         return None
 
-    def join(self, gui, watch=False):
+    def join_listed(self, gui, game, watch=False):
+        """Join (or watch) a game from the relay's list."""
         if self.job is not None:
             return
-        self.draft_invite = False
-        why = self.problem()
-        drafting = self.draft_invite and not self.by_hand and not watch    # Round CD5: a draft needs no deck
+        why = self.problem(listed=True)
+        drafting = bool(game.get("draft")) and not watch      # Round CD5: a draft needs no deck
         why = why or (None if (watch or drafting) else self.deck_problem)
         if why:
             self.message = (why, RED)
             return
-        self.room = None
-        address, port, password, fp = self.target()
-        if not watch and not drafting:
-            mismatch = self.format_problem(gui)               # round MP3a: before connecting
-            if mismatch:
-                self.message = (mismatch, ORANGE if self.entry is not None and not self.deck_problem
-                                and formats.online_match(self.game_format, getattr(self.entry, "format", None)) else RED)
-                return
+        self.game_format = None if (watch or drafting) else game.get("fmt")
+        mismatch = self.format_problem(gui)                   # round MP3a: before connecting
+        if mismatch:
+            self.message = (mismatch, ORANGE if self.entry is not None and not self.deck_problem
+                            and formats.online_match(self.game_format, getattr(self.entry, "format", None)) else RED)
+            return
         extra = {"watch": True} if watch else ({"draft": True} if drafting else {})
-        if self.room and not self.by_hand:
-            extra["room"] = self.room
+        extra["room"] = game["room"]
+        address, port = self.games.relay
+        self._start(gui, address, port, game["fp"], False, extra, game.get("name") or "the host", watch)
+
+    def join(self, gui, watch=False):
+        """Join (or watch) a game by its typed address and port."""
+        if self.job is not None or not self.by_hand:
+            return
+        why = self.problem()
+        if why:
+            self.message = (why, RED)
+            return
+        address, port, fp = self.target()
+        self.game_format = None
+        extra = {"watch": True} if watch else {}
+        if not watch and self.deck_problem:
+            # Round RLY3: by address there's no list to say whether the game is a draft, and a friend joining a draft needs no
+            # deck (CD5). So go without one: a host that isn't drafting turns this away at once ("needs_deck", before its table is
+            # asked), and then the deck's own problem is what this window says.
+            extra = {"draft": True, "maybe": True}
+        self._start(gui, address, port, fp, True, extra, "%s:%d" % (address, port), watch)
+
+    def _start(self, gui, address, port, fp, by_hand, extra, who, watch):
+        maybe = extra.pop("maybe", False)                # round RLY3: a deck-less join by address - a draft, if the host is drafting
+        self.maybe_draft = maybe
         session, error = gui.make_guest_session(self.entry, forge_net.clean_name(self.fields["name"].text), address, port,
-                                                password, fp, by_hand=self.by_hand, **extra)
+                                                fp, by_hand=by_hand, **extra)
         if error:
             self.message = (error, RED)
             return
-        self.connecting_to = "%s:%d" % (address, port)
+        self.connecting_to = who
         self.watching = watch
-        bring = "" if (watch or drafting) else " with %s" % (getattr(self.entry, "name", "") or "your chosen deck")
-        self.message = ("Connecting to %s%s%s..." % (self.connecting_to, " (a draft)" if drafting else "", bring), DIM)
+        self.joining = who
+        drafting = bool(extra.get("draft") and not maybe)
+        bring = "" if (watch or extra.get("draft")) else " with %s" % (getattr(self.entry, "name", "") or "your chosen deck")
+        self.message = ("Connecting to %s%s%s..." % (who, " (a draft)" if drafting else "", bring), DIM)
         self.job = JoinJob(session).start()
 
     def poll(self, gui):
         """Called every frame by the table while this dialog is open."""
+        if not self.by_hand and self.job is None:
+            self.games.tick()
         job = self.job
-        if job is None or not job.finished:
+        if job is None:
+            return
+        wh = getattr(job.session, "waiting_host", None)
+        if wh and not job.finished:                           # round RLY3: the host's table is deciding
+            left = max(0, int(wh["seconds"] - (time.monotonic() - wh["since"])))
+            self.message = ("Waiting for %s to let you in (%d s)..." % (wh["host"], left), GOLD)
+        if not job.finished:
             return
         self.job = None
+        self.joining = None
         if job.cancelled:
             return
         if job.error is not None:
-            self.message = (str(job.error), RED)
+            if getattr(job.error, "reason", None) == "needs_deck" and self.deck_problem:
+                self.message = (self.deck_problem, RED)  # round RLY3: not a draft after all - the deck is what's missing
+            else:
+                self.message = (str(job.error), RED)
+            self.games.refresh_now()
             return
         gui.begin_online(job.session)
         self.done = True
+
+    # ---- drawing ----
+    def _row_label(self, game):
+        can_join, can_watch, why = forge_net.joinable(game)
+        if can_join:
+            return "Join", "join", True
+        if can_watch:
+            return "Watch", "watch", True
+        return {"full": "Full", "playing": "Playing", }.get(why, "Other version"), None, False
 
     def draw(self, gui):
         self.poll(gui)
         L, scr = gui.L, gui.screen
         k = max(1.0, L.fs)
-        title, body, small = gui.font("title", True), gui.font("body"), gui.font("small")
+        title, body, bodyb, small = gui.font("title", True), gui.font("body"), gui.font("body", True), gui.font("small")
         rh = _row_h(gui)
         gap = int(10 * L.fs)
         pw = min(int(780 * k), L.W - 40)
         tw = pw - 52
+        busy = self.job is not None
         if self.deck_problem:
-            intro = wrap_text("Join a friend who is hosting a game. %s - you can still watch." % self.deck_problem.rstrip("."),
-                              small, tw)
+            intro = wrap_text("%s - you can still watch a game, or join a draft." % self.deck_problem.rstrip("."), small, tw)
+        elif self.by_hand:
+            intro = wrap_text("Type the address and port your friend's Host screen shows. They'll be asked to "
+                              "let you in.", small, tw)
         else:
-            intro = wrap_text("Join a friend who is hosting a game, or watch one.", small, tw)
-        note = wrap_text("Without an invite code, this program can't check that the address is really your friend's PC "
-                         "the first time." if self.by_hand else "The invite code holds your friend's address, the port, the "
-                         "password and their PC's fingerprint.", small, tw)
+            intro = wrap_text("Pick your friend's game and press Join. They'll be asked to let you in.", small, tw)
+        if self.by_hand:
+            note = wrap_text("The first time you connect to an address, this program can't check that it's really your "
+                             "friend's PC; after that it remembers it." if self.games.relay is not None else
+                             "No relay is set up in this copy, so friends are joined by their address.", small, tw)
+        else:
+            note = []
         msg = wrap_text(self.message[0], small, tw)[:3] if self.message else []
         bh = int(max(42, 46 * L.fs))
+        list_h = 0 if self.by_hand else 12 + small.get_height() + gap + 4                # + the games themselves, below
         rows = len(self.order()) + 1                     # bug-1567732410072956951: + the "Your deck" row
-        need = (20 + title.get_height() + 8 + len(intro) * small.get_height() + gap + rows * (rh + gap) + rh + gap
+        need = (20 + title.get_height() + 8 + len(intro) * small.get_height() + gap + rows * (rh + gap) + list_h + rh + gap
                 + len(note) * small.get_height() + gap + 3 * small.get_height() + gap + bh + 20)
+        if not self.by_hand:                             # round RLY3b: with the "Your deck" row, 5 games don't fit at 1360x840 @200%
+            self.rows_shown = max(self.MIN_ROWS, min(self.ROWS_SHOWN, (L.H - 40 - need) // (rh + 6)))
+            need += self.rows_shown * (rh + 6)
         rect = self.panel(gui, pw, min(need, L.H - 40), real=True)
         x, y = rect.x + 26, rect.y + 20
         draw_text(scr, "Join a friend's game", x, y, title, WHITE)
@@ -842,9 +901,8 @@ class JoinDialog(dlg.Dialog):
             draw_text(scr, ln, x, y, small, gfx.BODY_TEXT)
             y += small.get_height()
         y += gap
-        labels = {"code": "Invite code", "address": "Address", "port": "Port", "password": "Password", "name": "Your name"}
+        labels = {"address": "Address", "port": "Port", "name": "Your name"}
         lw = _label_w(gui, [labels[n] for n in self.order()] + ["Your deck"], body)
-        busy = self.job is not None
         # bug-1567732410072956951: say plainly which deck Join brings (the deck screen's YOUR DECK), with a way back to change it
         draw_text(scr, "Your deck", x, y + rh // 2, body, WHITE, "midleft")
         cw_ = max(gui.button_width("Change deck", "small"), int(130 * L.fs))
@@ -858,18 +916,20 @@ class JoinDialog(dlg.Dialog):
             draw_text(scr, labels[name], x, y + rh // 2, body, WHITE, "midleft")
             fx = x + lw
             fw = rect.right - 26 - fx
-            if name == "code":
-                pw_ = max(gui.button_width("Paste"), int(90 * L.fs))
-                self.button(gui, pygame.Rect(rect.right - 26 - pw_, y, pw_, rh), "Paste", "paste", not busy, fkey="small")
-                fw -= pw_ + 8
-            elif name == "port":
+            if name == "port":
                 fw = min(fw, int(140 * L.fs))
             self.fields[name].draw(gui, pygame.Rect(fx, y, fw, rh), self.focus == name and not busy)
             self.buttons.append((pygame.Rect(fx, y, fw, rh), "field_" + name))
             y += rh + gap
-        toggle = "Use an invite code instead" if self.by_hand else "Enter the address by hand"
-        tw_ = max(gui.button_width(toggle, "small"), int(220 * L.fs))
-        self.button(gui, pygame.Rect(x, y, tw_, rh), toggle, "toggle", not busy, fkey="small")
+        if not self.by_hand:
+            y = self._draw_list(gui, pygame.Rect(x, y, tw, self.rows_shown * (rh + 6) + 12), rh, busy)
+            status = self._list_status()
+            draw_text(scr, clip_text(status[0], small, tw), x, y + 4, small, status[1])
+            y += small.get_height() + gap + 4
+        toggle = "Back to the list of games" if self.by_hand else "Connect to an address"
+        if self.games.relay is not None or not self.by_hand:
+            tw_ = max(gui.button_width(toggle, "small"), int(220 * L.fs))
+            self.button(gui, pygame.Rect(x, y, tw_, rh), toggle, "toggle", not busy, fkey="small")
         y += rh + gap
         for ln in note:
             draw_text(scr, ln, x, y, small, DIM)
@@ -881,15 +941,64 @@ class JoinDialog(dlg.Dialog):
         by = rect.bottom - 18 - bh
         cw = max(gui.button_width("Cancel"), int(130 * L.fs))
         self.button(gui, pygame.Rect(x, by, cw, bh), "Cancel", "cancel")
-        jw = max(gui.button_width("Join"), gui.button_width("Connecting..."), int(200 * L.fs))
-        can = not busy and self.problem() is None
-        ok = can and not self.deck_problem
-        watching = busy and getattr(self, "watching", False)
-        self.button(gui, pygame.Rect(rect.right - 26 - jw, by, jw, bh), "Connecting..." if busy and not watching else "Join",
-                    "join", ok, True, ok)
-        ww = max(gui.button_width("Watch"), gui.button_width("Connecting..."), int(150 * L.fs))
-        self.button(gui, pygame.Rect(rect.right - 26 - jw - 12 - ww, by, ww, bh), "Connecting..." if watching else "Watch",
-                    "watch", can)
+        if self.by_hand:
+            jw = max(gui.button_width("Join"), gui.button_width("Connecting..."), int(200 * L.fs))
+            can = not busy and self.problem() is None
+            ok = can                    # round RLY3: with a deck problem too - the game may be a draft (no deck needed);
+                                        # a host that isn't drafting says so at once, and the deck's problem is shown
+            watching = busy and getattr(self, "watching", False)
+            self.button(gui, pygame.Rect(rect.right - 26 - jw, by, jw, bh), "Connecting..." if busy and not watching else "Join",
+                        "join", ok, True, ok)
+            ww = max(gui.button_width("Watch"), gui.button_width("Connecting..."), int(150 * L.fs))
+            self.button(gui, pygame.Rect(rect.right - 26 - jw - 12 - ww, by, ww, bh), "Connecting..." if watching else "Watch",
+                        "watch", can)
+
+    def _list_status(self):
+        gl = self.games
+        if gl.error:
+            return gl.error, ORANGE
+        if gl.games is None:
+            return "Looking for games on the relay...", DIM
+        if not gl.games:
+            return "No games are waiting right now. Ask your friend to press Host online; the list updates by itself.", DIM
+        if len(gl.games) > self.rows_shown:              # round RLY3b: here, not over the last Join button
+            return "Games %d-%d of %d: scroll for more. The list updates by itself." % (
+                self.scroll + 1, min(len(gl.games), self.scroll + self.rows_shown), len(gl.games)), GOLD
+        return "%d game%s on the relay. The list updates by itself." % (len(gl.games), "" if len(gl.games) == 1 else "s"), DIM
+
+    def _draw_list(self, gui, box, rh, busy):
+        L, scr = gui.L, gui.screen
+        bodyb, small = gui.font("body", True), gui.font("small")
+        round_rect(scr, box, gfx.FIELD_BG, 6, 1, gfx.FIELD_EDGE)
+        games = list(self.games.games or [])
+        self.scroll = max(0, min(self.scroll, max(0, len(games) - self.rows_shown)))
+        y = box.y + 6
+        bw = max(gui.button_width("Watch", "small"), gui.button_width("Join", "small"), int(110 * L.fs))
+        for game in games[self.scroll:self.scroll + self.rows_shown]:
+            row = pygame.Rect(box.x + 6, y, box.w - 12, rh)
+            label, action, enabled = self._row_label(game)
+            text_w = row.w - bw - 24
+            name = game.get("name") or "?"
+            draw_text(scr, clip_text(name, bodyb, text_w), row.x + 6, row.y + rh // 2, bodyb,
+                      GOLD if self.joining == name else WHITE, "midleft")
+            nw = min(bodyb.size(name)[0], text_w) + int(12 * L.fs)
+            what = game.get("game") or ""
+            if game.get("state") == "open" and game.get("free", 0) > 1:
+                what += "  -  %d seats free" % game["free"]
+            draw_text(scr, clip_text(what, small, max(10, text_w - nw)), row.x + 6 + nw, row.y + rh // 2, small, DIM,
+                      "midleft")
+            br = pygame.Rect(row.right - bw, row.y + 2, bw, rh - 4)
+            if action:
+                self.button(gui, br, label, "%s:%s" % (action, game.get("room")), enabled and not busy, action == "join",
+                            fkey="small")
+            else:
+                draw_text(scr, label, br.centerx, br.centery, small, DIM, "center")
+            y += rh + 6
+        return box.bottom
+
+    # ---- input ----
+    def _game(self, room):
+        return next((g for g in (self.games.games or []) if g.get("room") == room), None)
 
     def click(self, gui, pos, button):
         name = self.button_at(pos)
@@ -901,25 +1010,38 @@ class JoinDialog(dlg.Dialog):
             return
         elif name.startswith("field_"):
             self.focus = name[len("field_"):]
-        elif name == "paste":
-            self.fields["code"].set(gui.read_clipboard() or "")
-            self.focus = "code"
-            self.message = None
         elif name == "toggle":
             self.by_hand = not self.by_hand
-            self.focus = self.order()[0]
+            self.focus = "address" if self.by_hand and forge_net.clean_name(self.fields["name"].text) else "name"
             self.message = None
+            if not self.by_hand:
+                self.games.refresh_now()
         elif name == "change_deck":                # back to the deck screen, where YOUR DECK is chosen
             self.done = True
         elif name == "join":
             self.join(gui)
         elif name == "watch":
             self.join(gui, watch=True)
+        elif ":" in name:
+            action, room = name.split(":", 1)
+            game = self._game(room)
+            if game is not None:
+                self.join_listed(gui, game, watch=(action == "watch"))
+
+    def wheel(self, gui, dy):
+        if not self.by_hand:
+            self.scroll = max(0, self.scroll - (1 if dy > 0 else -1))
 
     def cancel(self):
         if self.job is not None:
             self.job.cancelled = True              # the worker closes the session if it connects after all
+            abort = getattr(self.job.session, "abort", None)
+            if callable(abort):
+                abort()                            # round RLY3: the host's Let in / No card goes away at once
             self.job = None
+            self.joining = None
+            self.message = None
+            return                                 # the first Esc / Cancel stops joining; the next closes the window
         self.done = True
 
     def key(self, gui, ev):
@@ -929,7 +1051,8 @@ class JoinDialog(dlg.Dialog):
         elif self.job is not None:
             return
         elif k in (pygame.K_RETURN, pygame.K_KP_ENTER):
-            self.join(gui)
+            if self.by_hand:
+                self.join(gui)
         elif k == pygame.K_TAB:
             order = self.order()
             i = order.index(self.focus) if self.focus in order else 0
@@ -994,7 +1117,7 @@ def relay_line(rel, relay):
     status, room, err = rel
     where = "%s:%d" % relay
     if status == "ready":
-        return "Connected to the relay at %s - your friends join through it (room %s)." % (where, room), "green"
+        return "Connected to the relay at %s - your game is on its list of games." % where, "green"
     if status == "failed":
         return "The relay at %s refused this game: %s." % (where, err or "no reason given"), "red"
     if status == "lost":

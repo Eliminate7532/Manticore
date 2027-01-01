@@ -139,15 +139,15 @@ class LiveGameOverTests(unittest.TestCase):
 
     def test_a_guest_cut_off_as_the_game_ends_gets_game_over_when_it_comes_back(self):
         port = free_port()
-        h = fc.HostSession(self.decks["Lathril"], "Karl", port, "pw-live-r2", self.cert,
-                           os.path.join(self.tmp, "guest_%d.dck" % port), upnp=False, bind="127.0.0.1", code="hostcode",
+        h = fc.HostSession(self.decks["Lathril"], "Karl", port, self.cert,
+                           os.path.join(self.tmp, "guest_%d.dck" % port), upnp=False, auto_admit=True, bind="127.0.0.1", code="hostcode",
                            seed=62)
         h.stderr_path = os.path.join(self.tmp, "host_%d.log" % port)
         h.start()
         self.addCleanup(h.close)
         self.assertTrue(wait_for(lambda: h.hosting is not None or h.exited, 120, pump=[h]), "NetHost never got ready")
         with open(self.decks["Veyran"], encoding="utf-8") as f:
-            g = fc.NetSession("127.0.0.1", port, "Sam", "pw-live-r2", "Veyran", f.read(), fingerprint=self.cert.fingerprint,
+            g = fc.NetSession("127.0.0.1", port, "Sam", "Veyran", f.read(), fingerprint=self.cert.fingerprint,
                               code="guestcode")
         overs = []
         handle = g.handle

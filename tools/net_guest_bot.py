@@ -1,21 +1,25 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """
-tools/net_guest_bot.py - Round RLY1: join a real host from an invite code, as a friend's table would, and play a whole game with the
+tools/net_guest_bot.py - Round RLY1: join a real host from a join ticket, as a friend's table would, and play a whole game with the
 soak bot. For tests between two real machines: Karl's PC hosts (Host online), this runs somewhere else (the Oracle server, a
-second PC) and joins it - directly, or through the relay when the invite code says so.
+second PC) and joins it - directly, or through the relay when the ticket says so.
+
+Round RLY3b: a ticket is one line of JSON (invite codes are gone): {"address", "port"} and, when known, "fingerprint" (the host's
+certificate), "format", "draft". Through a relay, "address" and "port" are the relay's, plus "room", or "host": the host's name
+as Join online's list shows it. The host's table still has to press Let in.
 
     python tools/net_guest_bot.py --invite-file FILE [--deck sample_decks/x.txt] [--name CloudBot] [--minutes 30]
                                   [--concede-turn N] [--out DIR] [--address HOST] [--port N]
-    (or the invite code in the environment variable MANTICORE_INVITE instead of --invite-file)
+    (or the ticket in the environment variable MANTICORE_INVITE instead of --invite-file)
 
---address / --port: join another address than the invite's, with the invite's password and certificate check - for a test from
-the same house (the host's LAN address, 192.168.x.y) when the invite names the router's public address. The certificate check
+--address / --port: join another address than the ticket's, with the ticket's certificate check - for a test from
+the same house (the host's LAN address, 192.168.x.y) when the ticket names the router's public address. The certificate check
 still runs, so a wrong address fails as "not that PC", never as a game with someone else.
 
-On a GitHub Actions runner (GITHUB_ACTIONS=true) the address and the password are masked in the run's log before anything is
+On a GitHub Actions runner (GITHUB_ACTIONS=true) the address and the room are masked in the run's log before anything is
 printed (::add-mask::), so a public repository's log shows *** where they would be.
 
-The invite code holds the game's password, so it is read from a file or the environment, never from the command line (where
+The ticket holds the host's address, so it is read from a file or the environment, never from the command line (where
 process lists and shell histories show it), and it is never printed or written anywhere by this tool.
 
 Output in --out: net_guest_result.json and net_guest_result.txt (the verdict, how far the connection got, the game's end, any
@@ -41,7 +45,7 @@ POLL_SLEEP = 0.02
 
 
 def read_invite_text(path=None, env=os.environ):
-    """The invite code from a file (its first non-empty line) or MANTICORE_INVITE; ValueError when there is none."""
+    """The join ticket's text from a file (its first non-empty line) or MANTICORE_INVITE; ValueError when there is none."""
     if path:
         with open(path, encoding="utf-8") as f:
             for line in f:
@@ -50,8 +54,51 @@ def read_invite_text(path=None, env=os.environ):
         raise ValueError("the invite file %s is empty" % path)
     text = (env.get("MANTICORE_INVITE") or "").strip()
     if not text:
-        raise ValueError("no invite code: give --invite-file FILE or set MANTICORE_INVITE")
+        raise ValueError("no join ticket: give --invite-file FILE or set MANTICORE_INVITE")
     return text
+
+
+def read_ticket(text):
+    """The ticket as a dict with address, port, fingerprint, room, host, format, draft; ValueError in plain words."""
+    try:
+        d = json.loads(text)
+    except ValueError:
+        raise ValueError("it isn't one line of JSON") from None
+    if not isinstance(d, dict):
+        raise ValueError("it isn't a JSON object")
+    import re
+    import forge_net as fn
+    address = str(d.get("address") or "").strip()
+    port, why = fn.validate_port(d.get("port"))
+    why = fn.validate_address(address) or why
+    if why:
+        raise ValueError(why)
+    out = {"address": address, "port": port}
+    fp = d.get("fingerprint")
+    if fp is not None and not (isinstance(fp, str) and re.fullmatch(r"[0-9a-f]{64}", fp)):
+        raise ValueError("the fingerprint isn't 64 hexadecimal digits")
+    out["fingerprint"] = fp
+    for k in ("room", "host", "format"):
+        v = d.get(k)
+        if v is not None and not isinstance(v, str):
+            raise ValueError("%s isn't text" % k)
+        out[k] = v or None
+    if out["room"] and not fp:
+        raise ValueError("a room without the host's fingerprint can't be checked")
+    out["draft"] = bool(d.get("draft"))
+    return out
+
+
+def find_on_list(ticket, games):
+    """Fill the ticket's room, fingerprint, format and draft from the relay's list: the one game open under the host's name."""
+    mine = [g for g in games if g.get("name") == ticket["host"] and g.get("state") == "open"]
+    if len(mine) != 1:
+        raise ValueError("the relay lists %d open games by that host" % len(mine))
+    g = mine[0]
+    if ticket["fingerprint"] and ticket["fingerprint"] != g["fp"]:
+        raise ValueError("the listed game isn't from that host's PC (another certificate)")
+    ticket.update(room=g["room"], fingerprint=g["fp"], format=g.get("fmt"), draft=bool(g.get("draft")))
+    return ticket
 
 
 def ci_mask(values, env=None, out=None):
@@ -110,12 +157,15 @@ def run(args, invite_text):
     result = {"verdict": "FAIL", "when": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "joined": False,
               "version": online_soak._version_line()}
     try:
-        inv = fn.read_invite(invite_text)
-    except fn.InviteError as e:
-        result["join_error"] = "the invite code: %s" % e
+        inv = read_ticket(invite_text)
+        ci_mask([inv["address"], inv["room"], args.address])
+        if inv["host"] and not inv["room"]:
+            find_on_list(inv, fn.list_games(inv["address"], inv["port"]))
+    except (ValueError, fn.ListError) as e:
+        result["join_error"] = "the join ticket: %s" % e
         print(write_result(out, result))
         return 1, result
-    ci_mask([inv.get("address"), inv.get("password"), args.address])
+    ci_mask([inv.get("room")])
     if args.address:
         inv["address"] = args.address.strip()
         result["address_override"] = True
@@ -133,7 +183,7 @@ def run(args, invite_text):
         with open(dck_path, encoding="utf-8") as f:
             dck_text = f.read()
         result["deck"] = os.path.basename(deck)
-    s = fc.NetSession(inv["address"], inv["port"], args.name, inv["password"], "guest", dck_text, fingerprint=inv["fingerprint"],
+    s = fc.NetSession(inv["address"], inv["port"], args.name, "guest", dck_text, fingerprint=inv["fingerprint"],
                       code="netguestbot", record_path=record, room=inv.get("room"), draft=bool(inv.get("draft")))
     t0 = time.time()
     try:
@@ -202,14 +252,14 @@ def run(args, invite_text):
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Join a real host from an invite code and play one game (round RLY1).")
     ap.add_argument("--invite-file", default=None, help="a file holding the invite code (else MANTICORE_INVITE)")
-    ap.add_argument("--deck", default=None, help="a deck file (default: a random sample deck of the invite's format)")
+    ap.add_argument("--deck", default=None, help="a deck file (default: a random sample deck of the ticket's format)")
     ap.add_argument("--name", default="CloudBot")
     ap.add_argument("--minutes", type=float, default=30.0)
     ap.add_argument("--concede-turn", type=int, default=None, help="concede once the game reaches this turn")
     ap.add_argument("--seed", type=int, default=None)
     ap.add_argument("--out", default=None)
-    ap.add_argument("--address", default=None, help="join this address instead of the invite's (same password and certificate)")
-    ap.add_argument("--port", type=int, default=None, help="join this port instead of the invite's")
+    ap.add_argument("--address", default=None, help="join this address instead of the ticket's (same certificate)")
+    ap.add_argument("--port", type=int, default=None, help="join this port instead of the ticket's")
     args = ap.parse_args(argv)
     try:
         invite = read_invite_text(args.invite_file)

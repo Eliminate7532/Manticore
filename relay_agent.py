@@ -9,11 +9,16 @@ unread: the game's TLS 1.3 runs inside, from the guest's table to NetHost, so th
 
     agent = RelayAgent("relay.example.com", 36900, local_port=36800).start()
     agent.status      # "connecting" / "ready" / "lost" (trying again) / "failed" (gave up; agent.error says why) / "closed"
-    agent.room        # goes into the invite code with the relay's address and port
+    agent.room        # the room guests ask the relay for (round RLY3: given in the relay's list of games)
     agent.close()
 
 The room's key proves to the relay that a reconnecting control connection is the same host; it never leaves this process and
 the relay. Nothing is logged except counts and the relay's address.
+
+Round RLY3 (no invite codes): `listing` is what the relay's list of games shows about this game (relay clean_listing: the host's
+name, the game, its state, seats free, the certificate fingerprint, the version code...). It is sent with every "host" line, so a
+relay that restarted lists the game again, and set_listing() sends a change at once. list_games() is the joining side: the games
+a relay lists.
 """
 import json
 import secrets
@@ -29,6 +34,7 @@ PING_SECONDS = 20
 RETRY_WAITS = (1, 2, 5, 10, 20)        # seconds between attempts to reach the relay again (the last one repeats)
 FINAL = ("taken", "version", "bad", "full")
 LINE_MAX = 4096
+LIST_LINE_MAX = 256 * 1024             # round RLY3: the relay's list answer (at most 100 games)
 BUF = 64 * 1024
 ROOM_ALPHABET = string.ascii_lowercase + string.digits
 
@@ -91,8 +97,43 @@ def splice(a, b, on_end=None):
         threading.Thread(target=pipe, args=(src, dst), daemon=True, name="relay-pipe").start()
 
 
+class ListError(Exception):
+    """Round RLY3: the relay's list couldn't be had. `reason`: "unreachable", "old_relay" (a relay from before RLY3) or "bad"."""
+
+    def __init__(self, reason, text=""):
+        super().__init__(text or reason)
+        self.reason, self.text = reason, text
+
+
+def list_games(relay_address, relay_port, timeout=CONNECT_SECONDS):
+    """Round RLY3: the games a relay lists, newest first: [{"room","name","game","state","free","fp","code","proto",...}]."""
+    try:
+        sock = socket.create_connection((relay_address, int(relay_port)), timeout=timeout)
+    except OSError as e:
+        raise ListError("unreachable", str(e)) from None
+    try:
+        sock.settimeout(timeout)
+        send_line(sock, {"c": "list", "v": RELAY_V})
+        reply = read_line(sock, LIST_LINE_MAX)
+    except OSError as e:
+        raise ListError("unreachable", str(e)) from None
+    finally:
+        try:
+            sock.close()
+        except OSError:
+            pass
+    if reply is None:
+        raise ListError("bad", "the relay closed the connection without an answer")
+    if reply.get("t") == "refused":
+        raise ListError("old_relay" if reply.get("reason") == "bad" else "bad", str(reply.get("reason") or ""))
+    games = reply.get("games")
+    if reply.get("t") != "games" or not isinstance(games, list):
+        raise ListError("bad", "an answer this game doesn't understand")
+    return [g for g in games if isinstance(g, dict) and isinstance(g.get("room"), str)]
+
+
 class RelayAgent:
-    def __init__(self, relay_address, relay_port, local_port, room=None, key=None):
+    def __init__(self, relay_address, relay_port, local_port, room=None, key=None, listing=None):
         self.relay = (relay_address, int(relay_port))
         self.local_port = int(local_port)
         self.room = room or make_room()
@@ -104,6 +145,8 @@ class RelayAgent:
         self._closing = False
         self._control = None
         self._lock = threading.Lock()
+        self._send_lock = threading.Lock()              # round RLY3: pings (the agent's thread) and listing changes (the table's)
+        self.listing = listing                          # round RLY3: what the relay's list shows (None: not listed)
 
     def __repr__(self):
         return "RelayAgent(%s:%d, room %s, %s)" % (self.relay[0], self.relay[1], self.room, self.status)
@@ -144,7 +187,12 @@ class RelayAgent:
                 return
             self._control = sock
         try:
-            send_line(sock, {"c": "host", "v": RELAY_V, "room": self.room, "key": self._key})
+            hello = {"c": "host", "v": RELAY_V, "room": self.room, "key": self._key}
+            sent = self.listing
+            if sent is not None:
+                hello["listing"] = sent
+            with self._send_lock:
+                send_line(sock, hello)
             reply = read_line(sock)
             if reply is None:
                 raise OSError("the relay closed the connection")
@@ -153,6 +201,9 @@ class RelayAgent:
             if reply.get("t") != "hosting":
                 raise ValueError("unexpected reply")
             self.status, self.error = "ready", None
+            if self.listing != sent:                    # round RLY3: changed while the host line was on its way
+                with self._send_lock:
+                    send_line(sock, {"c": "listing", "listing": self.listing})
             sock.settimeout(1.0)                        # wake up to ping; a socket file can't be read again after a timeout
             buf = bytearray()
             last_ping = time.monotonic()
@@ -178,7 +229,8 @@ class RelayAgent:
                             threading.Thread(target=self._forward, args=(str(m.get("id")),), daemon=True,
                                              name="relay-forward").start()
                 if time.monotonic() - last_ping >= PING_SECONDS:
-                    send_line(sock, {"c": "ping"})
+                    with self._send_lock:
+                        send_line(sock, {"c": "ping"})
                     last_ping = time.monotonic()
         finally:
             with self._lock:
@@ -187,6 +239,22 @@ class RelayAgent:
                 sock.close()
             except OSError:
                 pass
+
+    def set_listing(self, listing):
+        """Round RLY3: change what the relay's list shows (None: take the game off the list). Sent at once when the control
+        connection is up, and with every later "host" line."""
+        if listing == self.listing:
+            return
+        self.listing = listing
+        with self._lock:
+            sock = self._control
+        if sock is None or self.status != "ready":
+            return
+        try:
+            with self._send_lock:
+                send_line(sock, {"c": "listing", "listing": listing})
+        except OSError:
+            pass                                        # the control thread notices the broken connection and comes back
 
     # ---- one guest ----
     def _forward(self, gid):

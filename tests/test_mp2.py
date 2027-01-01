@@ -42,11 +42,12 @@ TOKEN = "f00dfeed" * 4                     # a rejoin token that must never be w
 # ---------------------------------------------------------------------------------------------------------------------
 class ProtocolTests(unittest.TestCase):
     def test_protocol_two_and_its_lines(self):
-        self.assertEqual(fn.PROTOCOL_V, 3)                                # round MP3a: 3 (the format in the welcome)
-        self.assertEqual(json.loads(fn.hello_line("Sam", "pw", "c", "d", "x"))["v"], 3)
-        self.assertEqual(json.loads(fn.rejoin_line(TOKEN)), {"c": "rejoin", "v": 3, "token": TOKEN})
-        w = json.loads(fn.watch_line("Ann", "pw", "code"))
-        self.assertEqual((w["c"], w["v"], w["name"], w["password"]), ("watch", 3, "Ann", "pw"))
+        self.assertEqual(fn.PROTOCOL_V, 4)                                # round MP3a: 3; round RLY3: 4 (no password)
+        self.assertEqual(json.loads(fn.hello_line("Sam", "c", "d", "x"))["v"], 4)
+        self.assertEqual(json.loads(fn.rejoin_line(TOKEN)), {"c": "rejoin", "v": 4, "token": TOKEN})
+        w = json.loads(fn.watch_line("Ann", "code"))
+        self.assertEqual((w["c"], w["v"], w["name"]), ("watch", 4, "Ann"))
+        self.assertNotIn("password", w)
         self.assertNotIn("deck", w)
         self.assertEqual([fn.reconnect_wait(n) for n in (1, 2, 3, 4, 5, 9)], [1, 2, 3, 5, 5, 5])
 
@@ -80,7 +81,7 @@ class SessionTests(unittest.TestCase):
         return h
 
     def session(self, h, watch=False, **kw):
-        s = fc.NetSession("127.0.0.1", h.port, "Sam", "pw-12", "Veyran", "[metadata]\nName=Veyran\n", code="guestcode",
+        s = fc.NetSession("127.0.0.1", h.port, "Sam", "Veyran", "[metadata]\nName=Veyran\n", code="guestcode",
                           record_path=os.path.join(self.tmp, "rec.jsonl"), watch=watch, **kw)
         s.start()
         self.addCleanup(s.close)
@@ -138,6 +139,27 @@ class SessionTests(unittest.TestCase):
         s = self.session(h)
         s.close()
         self.assertTrue(wait_for(lambda: any(m.get("c") == "leave" for m in h.lines), 3))
+        self.assertFalse(s.alive())
+
+    def test_leaving_keeps_the_line_open_until_the_host_hangs_up(self):
+        # 31 Dec 2026: closed at once, a host writing at that moment lost the "leave" and held the seat for the grace period
+        h = self.host()
+        h.leave_answer = 0.4
+        s = self.session(h)
+        t0 = time.monotonic()
+        s.close()
+        took = time.monotonic() - t0
+        self.assertGreaterEqual(took, 0.35, "closed before the host had hung up")
+        self.assertLess(took, 0.9, "went on waiting after the host had hung up")
+        self.assertFalse(s.alive())
+
+    def test_a_host_that_never_hangs_up_holds_nobody_for_long(self):
+        h = self.host()
+        h.leave_answer = None
+        s = self.session(h)
+        t0 = time.monotonic()
+        s.close()
+        self.assertLess(time.monotonic() - t0, 2.0)
         self.assertFalse(s.alive())
 
     def test_a_rejoin_refused_gives_up_at_once(self):
@@ -325,49 +347,47 @@ class TableTests(TempDecks):
 
     def test_join_dialog_watch_needs_no_deck(self):
         gui = self.idle_gui()
-        made = {}
+        made = []
 
-        def fake_make(entry, name, address, port, password, fp, by_hand=False, watch=False):
-            made.update(watch=watch, name=name)
+        def fake_make(entry, name, address, port, fp, by_hand=False, watch=False, draft=False):
+            made.append(dict(watch=watch, draft=draft, name=name))
             return None, "stop here"
         with mock.patch.object(gui, "_online_deck_problem", return_value="Your deck (X): 3 cards are banned"):
             gui.menu.press(gui, "join_online")
         d = gui.modal
         self.assertIsInstance(d, onl.JoinDialog)                # a deck problem no longer keeps the dialog shut
-        d.fields["code"].set(fn.make_invite("127.0.0.1", 36800, "ab" * 32, "pw-12"))
+        d.fields["address"].set("127.0.0.1")
         d.fields["name"].set("Ann")
         with mock.patch.object(gui, "make_guest_session", side_effect=fake_make):
             frame(gui, 1)
-            self.assertNotIn("join", [n for _r, n in d.buttons])   # greyed out
+            # Round RLY3: by address Join stays on - the game may be a draft (no deck needed); one that isn't turns the
+            # deck-less join away at once (needs_deck) and the window then shows the deck's problem (test_rly3)
+            self.assertIn("join", [n for _r, n in d.buttons])
             self.assertIn("watch", [n for _r, n in d.buttons])
-            d.join(gui)
-            self.assertIn("banned", d.message[0])
+            press_button(gui, d, "join")
             press_button(gui, d, "watch")
-        self.assertEqual(made, {"watch": True, "name": "Ann"})
+        self.assertEqual(made, [{"watch": False, "draft": True, "name": "Ann"}, {"watch": True, "draft": False, "name": "Ann"}])
 
-    def test_the_host_can_copy_the_invite_again_for_someone_to_watch(self):
+    def test_ctrl_i_no_longer_copies_anything(self):
+        """Round RLY3: there is no invite code to copy again for someone who wants to watch - they find the game in the relay's
+        list (state "playing") and the host lets them in."""
         import pygame
         from tests.test_forge_table import key
         from tests.test_mp1 import TableTests as MP1Tables
         gui = MP1Tables.hosting_gui(self)
         s = gui.session
         s.handle({"t": "hosting", "port": 36800, "bind": "0.0.0.0"})
-        s.handle({"t": "upnp", "ok": True, "external_ip": "203.0.113.7"})
-        frame(gui, 1)
-        code = gui.hosting_wait.invite()
         s.handle({"t": "guest_joined", "name": "Sam", "code": "x"})
         s.handle({"t": "ready", "protocol": 2, "seats": 2, "online": True})
         frame(gui, 2)
-        self.assertEqual(gui.invite_code, code)
+        self.assertFalse(hasattr(gui, "invite_code"))
         with mock.patch.object(gui, "write_clipboard") as wc:
             key(gui, pygame.K_i, pygame.KMOD_CTRL)
-        wc.assert_called_once_with(code)
-        gui.leave_online_game()
-        self.assertIsNone(gui.invite_code)
+        wc.assert_not_called()
 
     def test_a_watch_session_has_no_deck(self):
         gui = self.idle_gui()
-        s, err = gui.make_guest_session(None, "Ann", "127.0.0.1", 36800, "pw", "ab" * 32, watch=True)
+        s, err = gui.make_guest_session(None, "Ann", "127.0.0.1", 36800, "ab" * 32, watch=True)
         self.assertIsNone(err)
         self.assertTrue(s.spectator)
         self.assertEqual(s.dck_text, "")
@@ -416,8 +436,8 @@ class LiveTests(unittest.TestCase):
 
     def start_host(self, dev=False, seed=5, **kw):
         port = free_port()
-        h = fc.HostSession(self.host_deck, "Karl", port, "pw-live-2", self.cert, os.path.join(self.tmp, "guest_%d.dck" % port),
-                           upnp=False, bind="127.0.0.1", code="hostcode", dev=dev, seed=seed, **kw)
+        h = fc.HostSession(self.host_deck, "Karl", port, self.cert, os.path.join(self.tmp, "guest_%d.dck" % port),
+                           upnp=False, bind="127.0.0.1", code="hostcode", dev=dev, seed=seed, **kw, auto_admit=True)
         h.stderr_path = os.path.join(self.tmp, "host_%d.log" % port)
         h.record_path = os.path.join(self.tmp, "host_%d.jsonl" % port)
         h.start()
@@ -425,10 +445,10 @@ class LiveTests(unittest.TestCase):
         self.assertTrue(wait_for(lambda: h.hosting is not None or h.exited, 120, pump=[h]), "NetHost never got ready")
         return h, port
 
-    def guest(self, port, watch=False, name="Sam", password="pw-live-2", **kw):
+    def guest(self, port, watch=False, name="Sam", **kw):
         with open(self.guest_deck, encoding="utf-8") as f:
             dck = f.read()
-        g = fc.NetSession("127.0.0.1", port, name, password, "Veyran", "" if watch else dck, fingerprint=self.cert.fingerprint,
+        g = fc.NetSession("127.0.0.1", port, name, "Veyran", "" if watch else dck, fingerprint=self.cert.fingerprint,
                           code="guestcode", watch=watch, record_path=os.path.join(self.tmp, "%s_%d.jsonl" % (name, port)), **kw)
         g.start()
         self.addCleanup(g.close)
@@ -565,9 +585,11 @@ class LiveTests(unittest.TestCase):
         self.assertEqual(cm.exception.reason, "not_started")
         g = self.guest(port)
         self.started(h, g)
-        with self.assertRaises(fn.NetRefused) as cm:
-            self.guest(port, watch=True, name="Eve", password="nope")
-        self.assertEqual(cm.exception.reason, "password")
+        h._on_reader_thread = lambda m: (h.admit(m["id"], False, m) if m.get("t") == "join_request" else None)
+        with self.assertRaises(fn.NetRefused) as cm:                  # round RLY3: the host says no to Eve
+            self.guest(port, watch=True, name="Eve")
+        self.assertEqual(cm.exception.reason, "declined")
+        h._on_reader_thread = lambda m: (h.admit(m["id"], True, m) if m.get("t") == "join_request" else None)
         w = self.guest(port, watch=True, name="Ann")
         self.assertTrue(wait_for(lambda: w.state is not None and w.ready, 30, pump=[h, g, w]), "the spectator got no snapshot")
         self.assertTrue(wait_for(lambda: "Ann" in h.spectators and "Ann" in g.spectators, 10, pump=[h, g, w]))

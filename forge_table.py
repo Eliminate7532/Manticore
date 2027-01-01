@@ -1075,7 +1075,7 @@ class ForgeTable:
         self.hosting_wait = None            # Round MP1: online_screens.HostWait while hosting and no friend has joined yet
         self.online_draft = None            # Round CD5: the online draft's window (online_draft_screens.OnlineDraftFlow)
         self.online_draft_pod = None        # ... and, on the host, its pod (draft_pod.Pod)
-        self.invite_code = None             # Round MP2: the hosted game's invite code, kept for Ctrl+I (someone to watch)
+        self.join_cards = []                # Round RLY3: where each join request's Let in / No card was drawn (id, rects)
         self.online_save_folder = None      # Round MP2b: saves/online/<id>/ of the game being hosted (online_save.py)
         self.online_save_resumed = False    # ... and whether it is a saved game being continued
         self.online_save_turn = None
@@ -5454,6 +5454,7 @@ class ForgeTable:
             self.tour.draw(self)                # Round UX1: over the table, under the cog pop-up / bug report form
         if self.overlay:
             self.overlay.draw(self)
+        self.draw_join_cards()                  # Round RLY3: someone asks to come in - over every screen, so it is never missed
         if self.keyboard.open:
             if self.keyboard.owner is not self.text_owner():
                 self.keyboard.hide()            # round PEN1: the window that opened it went away
@@ -5487,7 +5488,7 @@ class ForgeTable:
         elif self.resuming is not None:
             self.draw_resume()
         elif self.hosting_wait is not None:
-            self.hosting_wait.draw(self)                # Round MP1: the invite code, until the friend joins
+            self.hosting_wait.draw(self)                # Round MP1: who is here, until every friend has joined
         elif not s or (self.vs is not None and self.vs.holding(self)):
             self.draw_splash()
         else:
@@ -6283,7 +6284,7 @@ class ForgeTable:
 
     # ---- Round MP1: playing a friend online -------------------------------------------------------------------------------
     def open_host(self, entry):
-        """The deck screen's Host online: the dialog that asks for the name, password and port."""
+        """The deck screen's Host online: the dialog that asks for the name and port (round RLY3: no password)."""
         problem = self._online_deck_problem(entry)
         if problem and not self.online_saved():          # Round MP2b: a saved game can be continued whatever deck is chosen
             return problem
@@ -6327,6 +6328,79 @@ class ForgeTable:
             self.online_prefs["name"] = name
         self.save_settings()
 
+    # ---- Round RLY3: letting people in (no invite codes, no passwords) ------------------------------------------------------
+    JOIN_WORDS = {"play": "wants to join your game", "watch": "wants to watch your game", "draft": "wants to join your draft",
+                  "draft_back": "wants to come back to your draft", "resume": "wants to rejoin your saved game"}
+    JOIN_CARDS_SHOWN = 3
+
+    def join_requests_now(self):
+        """The join requests waiting for my answer, oldest first (only while I host)."""
+        s = self.session
+        if getattr(s, "online", None) != "host":
+            return []
+        reqs = getattr(s, "join_requests", None) or {}
+        return sorted(reqs.values(), key=lambda m: m.get("at", 0))
+
+    def draw_join_cards(self):
+        """A card for each person asking to come in: who, what for, how long is left, and Let in / No. Drawn over every screen
+        (the table, Hosting a game, the draft window, a dialog) so the host never misses one."""
+        self.join_cards = []
+        reqs = self.join_requests_now()
+        if not reqs or self.L is None:
+            return
+        seen = getattr(self, "_join_seen", set())
+        if any(r.get("id") not in seen for r in reqs):
+            self.play_cue("ui.dialog_open")
+            self._join_seen = seen | {r.get("id") for r in reqs}
+        L, scr = self.L, self.screen
+        fs = max(1.0, L.fs)
+        bodyb, small = self.font("body", True), self.font("small")
+        pad, gap = int(14 * fs), int(8 * fs)
+        bh = int(max(34, 38 * L.fs))
+        w = min(int(640 * fs), L.W - 40)
+        h = pad * 2 + bodyb.get_height() + small.get_height() + gap + bh
+        top = int(getattr(L, "top_h", 0) or 0) + gap if self.state and not self.menu and self.hosting_wait is None else 20
+        now = time.monotonic()
+        for i, req in enumerate(reqs[:self.JOIN_CARDS_SHOWN]):
+            rect = pygame.Rect((L.W - w) // 2, top + i * (h + gap), w, h)
+            gfx.shadowed(scr, rect, 12, 5, 140)
+            round_rect(scr, rect, gfx.DIALOG_BG, 12, 2, GOLD)
+            name = req.get("name") or "Someone"
+            words = self.JOIN_WORDS.get(req.get("kind"), "wants to join")
+            draw_text(scr, clip_text("%s %s" % (name, words), bodyb, rect.w - 2 * pad), rect.x + pad, rect.y + pad, bodyb, WHITE)
+            left = max(0, int((req.get("seconds") or 60) - (now - req.get("at", now))))
+            sub = ("Deck: %s  -  " % req["deck"] if req.get("deck") else "") + "%d s to answer" % left
+            draw_text(scr, clip_text(sub, small, rect.w - 2 * pad), rect.x + pad, rect.y + pad + bodyb.get_height(), small, DIM)
+            by = rect.bottom - pad - bh
+            lw = max(self.button_width("Let in", "small"), int(130 * L.fs))
+            nw = max(self.button_width("No", "small"), int(90 * L.fs))
+            let = pygame.Rect(rect.right - pad - lw, by, lw, bh)
+            no = pygame.Rect(let.x - gap - nw, by, nw, bh)
+            self.draw_button(no, "No", "join_no", True, False, False, hit=False, fkey="small")
+            self.draw_button(let, "Let in", "join_let", True, True, True, hit=False, fkey="small")
+            self.join_cards.append((req.get("id"), let, no, rect))
+        more = len(reqs) - self.JOIN_CARDS_SHOWN
+        if more > 0:
+            y = top + self.JOIN_CARDS_SHOWN * (h + gap)
+            draw_text(scr, "%d more waiting" % more, L.W // 2, y, small, GOLD, "midtop")
+
+    def click_join_card(self, pos, button=1):
+        """A click on a join card: Let in / No answer it; anywhere else on the card does nothing (it is never passed on)."""
+        for rid, let, no, rect in getattr(self, "join_cards", []):
+            if let.collidepoint(pos) and button == 1:
+                req = (getattr(self.session, "join_requests", {}) or {}).get(rid) or {}
+                self.session.admit(rid, True)
+                self.play_cue("ui.menu_select")
+                self.say("%s is coming in." % (req.get("name") or "They"), GREEN, 4.0)
+                return True
+            if no.collidepoint(pos) and button == 1:
+                self.session.admit(rid, False)
+                self.play_cue("ui.click")
+                return True
+            if rect.collidepoint(pos):
+                return True
+        return False
+
     def _remember_relay(self, relay):
         """Round RLY2: what to keep of a host's relay choice. Hosting without the relay is remembered ("direct"); a relay the
         player typed is kept only when it isn't the default one, so a moved default (a new relay_config.json) reaches them."""
@@ -6357,13 +6431,13 @@ class ForgeTable:
             self.set_player_name(prefs["name"])
         self.save_settings()
 
-    def host_game(self, entry, name, port, password, upnp, guests=1, ai=0, relay=None, resume=None):
+    def host_game(self, entry, name, port, upnp, guests=1, ai=0, relay=None, resume=None):
         """HostDialog's Host: start NetHost with my deck and wait for the friend (HostWait). None when it started, else a message.
         Round MP2c: `guests` friends (1-3) and `ai` AI players, whose decks are the deck screen's AI 1, AI 2 choices.
         Round MP2b: resume = (folder, meta) of a saved online game (online_save.latest) continues it instead."""
         self.end_adventure_duel()                                   # Round RPG8
         if resume:
-            return self._host_saved_game(resume, port, password, upnp, relay)
+            return self._host_saved_game(resume, port, upnp, relay)
         problem = self._online_deck_problem(entry)
         if problem:
             return problem
@@ -6399,7 +6473,7 @@ class ForgeTable:
             folder = online_save.new_folder(SAVES_DIR)               # Round MP2b: NetHost's journal of this game goes here
         except OSError:
             folder = None
-        session = fc.HostSession(my_path, name, port, password, cert, os.path.join(DECK_DIR, "guest.dck"), upnp=upnp,
+        session = fc.HostSession(my_path, name, port, cert, os.path.join(DECK_DIR, "guest.dck"), upnp=upnp,
                                  code=version.code_fingerprint(), runtime=runtime,
                                  **({"guests": guests, "ai_paths": ai_paths} if (guests, ai) != (1, 0) else {}),
                                  **({"relay": relay} if relay else {}),
@@ -6424,7 +6498,7 @@ class ForgeTable:
         self.set_online_printings(entry)              # bug-1567727149127831654
         session.stats_info = {"id": online_stats_id(folder), "format": fmt, "online": "host",      # patch 44 (MP3a: the format)
                               "deck": deck_meta(entry)}
-        self.hosting_wait = onl.HostWait(session, password, port, upnp)
+        self.hosting_wait = onl.HostWait(session, port, upnp)
         self.online_save_folder, self.online_save_resumed, self.online_save_turn = folder, False, None
         self._remember_online(name=name, port=port, upnp=bool(upnp), guests=guests, ai=ai, **self._remember_relay(relay))
         self.set_title()
@@ -6440,7 +6514,7 @@ class ForgeTable:
         self.modal = self.online_draft = odscr.OnlineDraftFlow(self, "host", job=job, from_title=from_title,
                                                                prefs=self.online_defaults())
 
-    def host_draft(self, name, port, password, upnp, relay=None):
+    def host_draft(self, name, port, upnp, relay=None):
         """The online draft window's "Open the draft": NetHost --draft on this PC, friends join without decks. (session, None)
         or (None, a message). The window stays open (it is the lobby now). Round RLY2: relay = (address, port) hosts through
         that relay, as Host online does."""
@@ -6455,7 +6529,7 @@ class ForgeTable:
             folder = online_save.new_folder(SAVES_DIR)               # Round MP2b: the game after the draft can be continued
         except OSError:
             folder = None
-        session = fc.HostSession(os.path.join(DECK_DIR, "draft_host.dck"), name, port, password, cert,
+        session = fc.HostSession(os.path.join(DECK_DIR, "draft_host.dck"), name, port, cert,
                                  os.path.join(DECK_DIR, "guest.dck"), upnp=upnp, code=version.code_fingerprint(), runtime=runtime,
                                  draft=True, guests=3, **({"journal_path": online_save.journal_path(folder)} if folder else {}),
                                  **({"relay": relay} if relay else {}))
@@ -6555,10 +6629,6 @@ class ForgeTable:
             mine = getattr(s, "draft_entry", None)
             self.reset_game()
             self.start_background()
-            try:
-                self.invite_code = flow.invite()
-            except Exception:
-                self.invite_code = None
             self.begin_online_save()
             cmds = list(getattr(mine, "commanders", []) or [])
             self.vs = flow_vs(self, cmds)
@@ -6616,7 +6686,7 @@ class ForgeTable:
         if found:
             online_save.finish(found[0], "discarded")
 
-    def _host_saved_game(self, resume, port, password, upnp, relay):
+    def _host_saved_game(self, resume, port, upnp, relay):
         folder, meta = resume
         if not gjournal.replay_matches(meta, self.replay_key()):
             return "This saved game was played with a different version of Forge or the bridge, so it can't be continued."
@@ -6629,8 +6699,7 @@ class ForgeTable:
         replay = online_save.prepare_resume(folder)
         guests = [(int(g["seat"]), g["name"], os.path.join(folder, g["deck"])) for g in meta.get("guests") or []]
         ai_paths = [os.path.join(folder, a) for a in meta.get("ai") or []]
-        session = fc.HostSession(os.path.join(folder, meta.get("mine") or "host.dck"), meta.get("host") or "Host", port, password,
-                                 cert, os.path.join(DECK_DIR, "guest.dck"), upnp=upnp, code=version.code_fingerprint(),
+        session = fc.HostSession(os.path.join(folder, meta.get("mine") or "host.dck"), meta.get("host") or "Host", port, cert, os.path.join(DECK_DIR, "guest.dck"), upnp=upnp, code=version.code_fingerprint(),
                                  runtime=runtime, seed=meta.get("seed"), ai_paths=ai_paths,
                                  journal_path=online_save.journal_path(folder), resume={"replay": replay, "guests": guests},
                                  **({"relay": relay} if relay else {}))
@@ -6652,7 +6721,7 @@ class ForgeTable:
         self.set_online_printings(None)               # bug-1567727149127831654: no deck entry for a saved game
         session.stats_info = {"id": online_stats_id(folder), "format": session.fmt, "online": "host", "resumed": True,
                               "deck": dict(meta.get("stats_deck") or {"id": None, "name": self.current_deck_labels[0]})}
-        self.hosting_wait = onl.HostWait(session, password, port, upnp)
+        self.hosting_wait = onl.HostWait(session, port, upnp)
         self.online_save_folder, self.online_save_resumed, self.online_save_turn = folder, True, meta.get("turn")
         self.set_title()
         return None
@@ -6712,21 +6781,21 @@ class ForgeTable:
         self.set_title()
         self.open_menu()
 
-    def make_guest_session(self, entry, name, address, port, password, fingerprint, by_hand=False, watch=False, room=None,
+    def make_guest_session(self, entry, name, address, port, fingerprint, by_hand=False, watch=False, room=None,
                            draft=False):
         """JoinDialog's Join: a NetSession with my deck, not started yet (a JoinJob starts it). (session, None) or (None, why).
         Round MP2: watch=True (JoinDialog's Watch) needs no deck."""
         if draft:                                  # Round CD5: joining a friend's draft - the deck is drafted there
-            session = fc.NetSession(address, port, name, password, "", "", fingerprint=fingerprint,
+            session = fc.NetSession(address, port, name, "", "", fingerprint=fingerprint,
                                     code=version.code_fingerprint(), room=room, draft=True,
-                                    fingerprint_from="remembered" if by_hand else "invite")
+                                    fingerprint_from="remembered" if by_hand else "list")
             session.deck_entry = None
             self._remember_online(name=name, **({"address": address, "port": port} if by_hand else {}))
             return session, None
         if watch:
-            session = fc.NetSession(address, port, name, password, "", "", fingerprint=fingerprint,
+            session = fc.NetSession(address, port, name, "", "", fingerprint=fingerprint,
                                     code=version.code_fingerprint(), watch=True, room=room,
-                                    fingerprint_from="remembered" if by_hand else "invite")    # round NETLOG1b (review G2)
+                                    fingerprint_from="remembered" if by_hand else "list")    # round NETLOG1b (review G2)
             session.deck_entry = None
             prefs = {"name": name}
             if by_hand:
@@ -6746,12 +6815,12 @@ class ForgeTable:
             return None, f"Could not prepare your deck: {e}"
         if len(dck.encode("utf-8")) > forge_net.DECK_MAX_BYTES:
             return None, "Your deck is too large to send."
-        session = fc.NetSession(address, port, name, password, entry.name or "Deck", dck, fingerprint=fingerprint,
+        session = fc.NetSession(address, port, name, entry.name or "Deck", dck, fingerprint=fingerprint,
                                 code=version.code_fingerprint(), room=room,
-                                fingerprint_from="remembered" if by_hand else "invite")        # round NETLOG1b (review G2)
+                                fingerprint_from="remembered" if by_hand else "list")          # round NETLOG1b (review G2)
         session.deck_entry = entry
         prefs = {"name": name}
-        if by_hand:                                    # an invite code's address and port are the host's, not something to keep
+        if by_hand:                                    # a typed address and port are kept for next time (not a listed game's)
             prefs.update(address=address, port=port)
         self._remember_online(**prefs)
         return session, None
@@ -6881,10 +6950,6 @@ class ForgeTable:
                         r.get("applied") or 0, r.get("total") or 0), ORANGE, 12.0)
             ready = (s.ready and not s.resuming and s.everyone_back()) if resume else (s.peer_name and s.ready)
             if ready:                                         # the friend arrived: on to the game
-                try:
-                    self.invite_code = self.hosting_wait.invite()    # Round MP2: the same code lets someone watch (Ctrl+I)
-                except Exception:
-                    self.invite_code = None
                 self.hosting_wait = None
                 self.begin_online_save()                          # Round MP2b
                 cmds = []
@@ -6896,8 +6961,8 @@ class ForgeTable:
                 self.vs = flow.VsShow(self.online_vs_seats(cmds))
                 who = [w for w in (list(getattr(s, "guests_joined", []) or []) or [s.peer_name]) if w]   # Round MP2c: one or several
                 who = (who[0] if len(who) == 1 else ", ".join(who[:-1]) + " and " + who[-1]) if who else None
-                self.say((f"{who} joined your game." if who else "The saved game goes on.") + ("  Someone else can watch with the same invite code "
-                                                               "(Ctrl+I copies it)." if self.invite_code else ""), GREEN, 7.0)
+                self.say((f"{who} joined your game." if who else "The saved game goes on.")
+                         + ("  Someone can still ask to watch from the relay's list." if getattr(s, "relay", None) else ""), GREEN, 7.0)
                 self.check_peer_version()
                 self.set_title()
             return False
@@ -6976,7 +7041,6 @@ class ForgeTable:
             pass
         self.session = fc.ForgeSession("", [])
         self.hosting_wait = None
-        self.invite_code = None
         self.set_title()
         self.open_menu()
 
@@ -7110,7 +7174,6 @@ class ForgeTable:
         self.session = fc.ForgeSession("", [])
         self.modal = self.overlay = self.end_screen = None
         self.hosting_wait = None
-        self.invite_code = None
         self.set_title()
         self.title_ok = True
         self.open_title()
@@ -7135,7 +7198,6 @@ class ForgeTable:
         self.session = fc.ForgeSession("", [])
         self.modal = self.overlay = self.end_screen = None
         self.hosting_wait = None
-        self.invite_code = None
         self.set_title()
         self.title_ok = True                                 # the deck screen's Esc comes back here, as when the program starts here
         self.open_title()
@@ -7336,6 +7398,8 @@ class ForgeTable:
             if button == 1:
                 self.keyboard.press(self, name)
             return
+        if self.click_join_card(pos, button):                # Round RLY3: Let in / No, drawn over everything but the keyboard
+            return
         if self.overlay:
             self.overlay.click(self, pos, button)
             return
@@ -7443,11 +7507,6 @@ class ForgeTable:
         if key == pygame.K_F1 and (mod & pygame.KMOD_SHIFT) and not isinstance(self.modal, licenses_view.LicensesDialog) \
                 and getattr(self.modal, "walk_tick", None) is None:          # Round RPG8: not over the Adventure (it would replace it)
             self.open_licenses()
-            return
-        if key == pygame.K_i and (mod & pygame.KMOD_CTRL) and getattr(self.session, "online", None) == "host" \
-                and getattr(self, "invite_code", None) and not self.overlay:
-            self.write_clipboard(self.invite_code)       # Round MP2: give it to someone who wants to watch
-            self.say("Invite code copied: someone who pastes it into Join online and presses Watch can watch this game.", DIM, 6.0)
             return
         if self.overlay:
             self.overlay.key(self, ev)

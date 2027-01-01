@@ -57,25 +57,33 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *
  *   java -cp bridge.jar:forge.jar forge.bridge.NetHost --deck my.dck --name Karl --port 36800 --keystore host.p12
  *        --guest-deck guest.dck [--bind 0.0.0.0] [--upnp] [--seed N] [--code abcd1234] [--parent-pid N] [--dev]
- *   environment: MANTICORE_NET_PASSWORD (the game password), MANTICORE_KEYSTORE_PASS (the keystore's own password).
- *   Both go in the environment, not on the command line, where any program on the PC could read them.
+ *   environment: MANTICORE_KEYSTORE_PASS (the keystore's own password) - in the environment, not on the command line, where
+ *   any program on the PC could read it.
  *
  * The handshake (one JSON line each way, inside TLS):
- *   guest: {"c":"hello","v":2,"name":"Sam","password":"...","code":"<version code>","deck":{"name":"...","dck":"<.dck text>"}}
- *   host:  {"t":"welcome","v":2,"host":"Karl","seat":2,"code":"<version code>","token":"<rejoin secret>","grace":60}
- *       or {"t":"refused","reason":"password"|"full"|"deck"|"version","text":"..."} and the connection closes.
- *   Five wrong passwords from one address and that address is ignored for a minute (--block-seconds for tests).
+ *   guest: {"c":"hello","v":4,"name":"Sam","code":"<version code>","deck":{"name":"...","dck":"<.dck text>"}}
+ *   host:  {"t":"waiting_for_host","host":"Karl","seconds":60}   (round RLY3: the host's table is asked - see askHost)
+ *   host:  {"t":"welcome","v":4,"host":"Karl","seat":2,"code":"<version code>","token":"<rejoin secret>","grace":60}
+ *       or {"t":"refused","reason":"declined"|"host_no_answer"|"busy"|"full"|"deck"|"version","text":"..."} and it closes.
+ *
+ * Round RLY3 (Karl, 2 Nov 2026: "remove invite codes and passwords entirely"; "I approve each person"): there is no game
+ * password. Anyone who reaches this port (directly, or through the relay's list of games) may say hello, and the host's table
+ * decides: it gets {"t":"join_request","id","name","kind":"play"|"watch"|"draft"|"draft_back"|"resume","deck"?,"seconds"} and
+ * answers {"c":"admit","id","ok":true|false}. A request is withdrawn with {"t":"join_request_gone","id","why":"admitted"|
+ * "declined"|"no_answer"|"gone"} (the person closed their window, or nobody answered within --approve-seconds, 60). At most
+ * MAX_WAITING requests wait at once; the rest are refused "busy". A rejoin token (a dropped guest coming back) needs no
+ * approval: only the table that was let in has it.
  *
  * Round MP2 (protocol v2):
  *   - Reconnecting. A guest whose connection drops keeps its seat for --grace-seconds (60): Forge's questions to it wait, the
  *     host's table gets {"t":"peer_dropped","who":"guest","grace"}, and the guest's table connects again with
- *     {"c":"rejoin","v":2,"token":"..."} (the token from its welcome; wrong tokens count as wrong passwords). It is welcomed
+ *     {"c":"rejoin","v":2,"token":"..."} (the token from its welcome). It is welcomed
  *     with "rejoined":true, gets a fresh snapshot and every question still waiting (SeatWire, Wire.resendPending), and the
  *     host's table gets {"t":"peer_back"}. After the grace period the seat is given up and the game ends as in MP1.
  *     A guest that means to go sends {"c":"leave"} first, so the game ends at once instead of after the grace period.
  *   - Staying in touch. Every --heartbeat-seconds (5) each remote table gets {"t":"hb"} and answers {"c":"hb"}; a connection
  *     that has said nothing for --silence-seconds (20) is dropped, so a dead link (Wi-Fi gone, no FIN) is noticed quickly.
- *   - Spectators. {"c":"watch","v":2,"name","password"} once the game is running: up to 4 people get a snapshot in which every
+ *   - Spectators. {"c":"watch","v":2,"name"} once the game is running (and the host lets them in): up to 4 people get a snapshot in which every
  *     hand and library card is face down ("spectator":true; BridgeGui.spectator, Snapshot.spectatorView) and may send nothing
  *     but flush, hb and leave. Both players' tables get {"t":"spectator_joined"/"spectator_left","name"}.
  *
@@ -89,14 +97,15 @@ public class NetHost {
     // Round MP3a: 3 - the welcome and the invite carry the game's format and house rules, and the guest's deck must be of that
     // format. A copy speaking 2 is refused with "version" both ways (a v2 guest would otherwise join a Brawl game with a
     // Commander deck unchecked, and a v2 host can only play Commander).
-    static final int PROTOCOL_V = 3;                        // round MP2: rejoin, watch, hb, leave
+    // Round RLY3: 4 - no password; the host's table lets each person in (waiting_for_host, join_request, admit).
+    static final int PROTOCOL_V = 4;                        // round MP2: rejoin, watch, hb, leave
     static final int MAX_SPECTATORS = 4;
     static final int HELLO_MAX = 256 * 1024;                // the hello carries the guest's whole deck
     static final int DECK_MAX = 200 * 1024;
     static final int REMOTE_LINE_MAX = 64 * 1024;           // no real command comes near it
     static final int REMOTE_RATE = 200;                     // lines a second from the guest
     static final int HELLO_SECONDS = 15;
-    static final int WRONG_TRIES = 5;
+    static final int MAX_WAITING = 3;                       // round RLY3: join requests waiting for the host's answer at once
     static final int NAME_MAX = 24;
     /** Commands a guest may send; everything else (quit, setup, anything unknown) is refused and answered with refused_cmd. */
     static final Set<String> REMOTE_ALLOWED = Set.of("ok", "cancel", "card", "player", "mana", "undo", "alpha", "concede", "flush",
@@ -105,7 +114,7 @@ public class NetHost {
             "speed",                                                                           // round PRI1
             "pauses");                                                                         // round PERF2
 
-    static int blockSeconds = 60;
+    static int approveSeconds = 60;                         // round RLY3: how long a join request waits for the host's answer
     static int graceSeconds = 60;                           // round MP2: how long a dropped guest's seat is held
     static int heartbeatSeconds = 5;
     static int silenceSeconds = 20;
@@ -117,7 +126,6 @@ public class NetHost {
      *  holds how Forge plays it (commander, brawl, constructed). Set by --game-format and --format. */
     static String gameFormat = "commander";
     static Deck hostDeck;
-    static String password;
     static Wire hostWire;
     static volatile BridgeGui hostGui;
     static int guestsWanted = 1;                            // round MP2c: --guests N (1-3), the people who join over the network
@@ -125,8 +133,8 @@ public class NetHost {
     // table runs the draft (Python's draft_pod) and NetHost only carries its messages: {"c":"draft_send","seat","msg"} goes to that
     // guest as {"t":"draft","msg"}, and a guest's {"c":"draft","msg"} reaches the host's table as {"t":"draft_from","seat","name",
     // "msg"}. {"c":"draft_lock"} closes the lobby (the host pressed Start): from then on a dropped friend keeps the seat for as
-    // long as the draft lasts (everyone waits - Karl, 27 Oct), and can come back with the rejoin token or, with the password,
-    // by name. {"c":"draft_game"} gives every seat its deck and starts the game in this process, as MP2c's lobby does.
+    // long as the draft lasts (everyone waits - Karl, 27 Oct), and can come back with the rejoin token or, once the host lets
+    // them in again, by name. {"c":"draft_game"} gives every seat its deck and starts the game in this process, as MP2c's lobby does.
     static boolean draftMode = false;
     static volatile boolean draftLocked = false;
     static int draftReconnectSeconds = 900;                 // the welcome's "grace" in a draft: how long a guest's table retries
@@ -147,8 +155,9 @@ public class NetHost {
     static final AtomicBoolean heartbeatOn = new AtomicBoolean(false);
     static volatile boolean gameOver = false;
     static final AtomicBoolean leaving = new AtomicBoolean(false);
-    static final Map<String, int[]> wrong = new ConcurrentHashMap<>();         // address -> {wrong tries}
-    static final Map<String, Long> blockedUntil = new ConcurrentHashMap<>();
+    // Round RLY3: join requests waiting for the host's table (id -> its answer: true = let in)
+    static final Map<Integer, java.util.concurrent.CompletableFuture<Boolean>> pendingAdmits = new ConcurrentHashMap<>();
+    static final java.util.concurrent.atomic.AtomicInteger nextRequest = new java.util.concurrent.atomic.AtomicInteger(1);
     static final ScheduledExecutorService timers = Executors.newSingleThreadScheduledExecutor(r -> {
         Thread t = new Thread(r, "nethost-timer");
         t.setDaemon(true);
@@ -197,7 +206,7 @@ public class NetHost {
                     break;
                 }
                 case "--parent-pid": parentPid = Long.parseLong(args[++i]); break;
-                case "--block-seconds": blockSeconds = Integer.parseInt(args[++i]); break;           // tests
+                case "--approve-seconds": approveSeconds = Integer.parseInt(args[++i]); break;       // round RLY3 (tests)
                 case "--stall-seconds": RemoteWire.stallSeconds = Integer.parseInt(args[++i]); break; // tests
                 case "--grace-seconds": graceSeconds = Integer.parseInt(args[++i]); break;           // round MP2
                 case "--heartbeat-seconds": heartbeatSeconds = Integer.parseInt(args[++i]); break;   // tests
@@ -237,11 +246,9 @@ public class NetHost {
         Main.online = true;
         hostWire = new Wire(proto);
         Checks.wire = hostWire;
-        password = System.getenv("MANTICORE_NET_PASSWORD");
         String storePass = System.getenv("MANTICORE_KEYSTORE_PASS");
-        if (deckPath == null || keystore == null || guestDeckPath == null || password == null || password.isEmpty()
-                || storePass == null) {
-            hostFailed("args", "NetHost needs --deck, --keystore, --guest-deck, MANTICORE_NET_PASSWORD and MANTICORE_KEYSTORE_PASS");
+        if (deckPath == null || keystore == null || guestDeckPath == null || storePass == null) {
+            hostFailed("args", "NetHost needs --deck, --keystore, --guest-deck and MANTICORE_KEYSTORE_PASS");
             return;
         }
         if (badArg != null) {
@@ -277,8 +284,8 @@ public class NetHost {
         if (upnp) {
             Upnp.start(port, hostWire::send);                // runs beside Forge's start-up; reports {"t":"upnp"} when it knows
         }
-        // The host's own table: before the game only cancel_host and quit mean anything; once the game runs, everything goes to
-        // Main.handle for seat 1, as in a normal game.
+        // The host's own table: before the game only cancel_host, admit (round RLY3) and quit mean anything; once the game runs,
+        // everything else goes to Main.handle for seat 1, as in a normal game.
         Thread hostReader = new Thread(() -> {
             hostWire.readLoop(NetHost::hostCommand);
             hostLeft();
@@ -317,7 +324,7 @@ public class NetHost {
     }
 
     // ---- round MP2b: the journal, and playing a saved game back -----------------------------------------------------------
-    /** One applied command into the journal (if there is one). Never the password or a token: commands carry neither. */
+    /** One applied command into the journal (if there is one). Never a token: commands carry none. */
     static void journal(int seat, JsonObject cmd) {
         if (journalPath == null) {
             return;
@@ -595,6 +602,13 @@ public class NetHost {
     // ---- the host's own table ----------------------------------------------------------------------------------------
     static void hostCommand(JsonObject cmd) {
         String c = cmd.get("c").getAsString();
+        if (c.equals("admit")) {                             // round RLY3: the host's answer to a join request
+            java.util.concurrent.CompletableFuture<Boolean> f = pendingAdmits.get(cmd.has("id") ? safeInt(cmd.get("id")) : -1);
+            if (f != null) {
+                f.complete(cmd.has("ok") && cmd.get("ok").isJsonPrimitive() && cmd.get("ok").getAsBoolean());
+            }
+            return;
+        }
         if (c.equals("cancel_host")) {
             boolean everyoneBack = true;
             for (SeatWire g : guests) {
@@ -682,8 +696,9 @@ public class NetHost {
 
     // ---- guests arriving ---------------------------------------------------------------------------------------------
     static void acceptLoop(SSLServerSocket server) {
-        // At most four handshakes at once, each limited to HELLO_SECONDS: one slow or silent visitor can't hold the door.
-        ThreadPoolExecutor pool = new ThreadPoolExecutor(0, 4, 30, TimeUnit.SECONDS, new SynchronousQueue<>(), r -> {
+        // At most eight handshakes at once, each limited to HELLO_SECONDS until its hello is read: one slow or silent visitor
+        // can't hold the door. Round RLY3: up to MAX_WAITING of them may then wait for the host's answer, leaving room for the rest.
+        ThreadPoolExecutor pool = new ThreadPoolExecutor(0, 8, 30, TimeUnit.SECONDS, new SynchronousQueue<>(), r -> {
             Thread t = new Thread(r, "nethost-hello");
             t.setDaemon(true);
             return t;
@@ -697,11 +712,6 @@ public class NetHost {
                 continue;
             }
             String addr = s.getInetAddress().getHostAddress();
-            Long until = blockedUntil.get(addr);
-            if (until != null && System.currentTimeMillis() < until) {
-                closeQuietly(s);                                  // ignored: too many wrong passwords from this address
-                continue;
-            }
             try {
                 pool.execute(() -> handshake((SSLSocket) s, addr));
             } catch (RejectedExecutionException e) {
@@ -755,14 +765,28 @@ public class NetHost {
                 rejoin(s, out, reader, hello, addr);
                 return;
             }
-            byte[] given = str(hello, "password").getBytes(StandardCharsets.UTF_8);
-            if (!MessageDigest.isEqual(password.getBytes(StandardCharsets.UTF_8), given)) {   // constant time
-                wrongTry(addr);
-                noteRefusal("password");
-                refuse(s, out, "password", "");
+            // Round RLY3: no password. Turn away at once whoever would be turned away anyway (so the host isn't asked in vain),
+            // then ask the host's table to let this person in.
+            String what = kind.equals("watch") ? "watch" : !resumeGuests.isEmpty() ? "resume"
+                    : draftMode ? (draftLocked ? "draft_back" : "draft") : "play";
+            JsonObject deck = hello.has("deck") && hello.get("deck").isJsonObject() ? hello.getAsJsonObject("deck") : new JsonObject();
+            if (refusedBeforeAsking(s, out, what, hello, deck)) {
                 return;
             }
-            wrong.remove(addr);
+            finished.set(true);
+            deadline.cancel(false);
+            String answer = askHost(s, out, reader, what, cleanName(str(hello, "name")),
+                    what.equals("play") ? str(deck, "name") : "");
+            if (!answer.equals("admitted")) {
+                switch (answer) {
+                    case "declined": refuse(s, out, "declined", hostName); break;
+                    case "no_answer": refuse(s, out, "host_no_answer", hostName); break;
+                    case "busy": refuse(s, out, "busy", ""); break;
+                    default: closeQuietly(s); break;              // gone: they closed their window
+                }
+                return;
+            }
+            s.setSoTimeout(HELLO_SECONDS * 1000);
             if (kind.equals("watch")) {                           // round MP2: a spectator
                 watch(s, out, reader, hello);
                 return;
@@ -779,7 +803,6 @@ public class NetHost {
                 draftJoin(s, out, reader, hello);
                 return;
             }
-            JsonObject deck = hello.has("deck") && hello.get("deck").isJsonObject() ? hello.getAsJsonObject("deck") : new JsonObject();
             String dck = str(deck, "dck");
             if (dck.getBytes(StandardCharsets.UTF_8).length > DECK_MAX) {
                 noteRefusal("deck");
@@ -898,14 +921,151 @@ public class NetHost {
         hostWire.send(m);
     }
 
-    static void wrongTry(String addr) {
-        int n = wrong.computeIfAbsent(addr, k -> new int[1])[0] += 1;
-        if (n >= WRONG_TRIES) {
-            wrong.remove(addr);
-            blockedUntil.put(addr, System.currentTimeMillis() + blockSeconds * 1000L);
-            System.err.println("nethost: " + WRONG_TRIES + " wrong passwords from " + addr + "; ignoring it for "
-                    + blockSeconds + " s");
+    /** Round RLY3: refuse now (true) whoever would be refused after the host's answer anyway - the game full, not started for
+     *  a watcher, a deck too large, a draft already under way - so the host's table is only asked about people it can let in. */
+    static boolean refusedBeforeAsking(SSLSocket s, Writer out, String what, JsonObject hello, JsonObject deck) {
+        if (gameOver || leaving.get()) {
+            refuse(s, out, "gone", "That game has ended.");
+            return true;
         }
+        switch (what) {
+            case "watch":
+                if (!started || !replayDone || Main.match == null || Main.match.getGame() == null) {
+                    noteRefusal("not_started");
+                    refuse(s, out, "not_started", "The game hasn't started yet. Try again once the host's game is under way.");
+                    return true;
+                }
+                if (watchers.size() >= MAX_SPECTATORS) {
+                    noteRefusal("full");
+                    refuse(s, out, "full", "This game already has " + MAX_SPECTATORS + " people watching.");
+                    return true;
+                }
+                return false;
+            case "resume": {
+                boolean free = false;
+                for (SeatWire g : guests) {
+                    free |= !g.attached() && !g.gone.get();
+                }
+                if (!free) {
+                    noteRefusal("full");
+                    refuse(s, out, "full", "Everyone in this saved game is back already.");
+                    return true;
+                }
+                return false;
+            }
+            case "draft":
+            case "draft_back": {
+                if (!(flag(hello, "draft") || flag(hello, "drafts"))) {
+                    noteRefusal("version");
+                    refuse(s, out, "version", "host is drafting (needs a copy with online drafts)");
+                    return true;
+                }
+                String full = null;
+                if (started) {
+                    full = "The draft is over and its game has started.";
+                } else if (what.equals("draft_back")) {
+                    boolean seat = false;
+                    String name = cleanName(str(hello, "name"));
+                    for (SeatWire g : guests) {
+                        seat |= !g.attached() && !g.gone.get() && g.name.equalsIgnoreCase(name);
+                    }
+                    if (!seat) {
+                        full = "The draft has started without you: ask the host to start another one.";
+                    }
+                } else if (guests.size() >= guestsWanted) {
+                    full = "This draft already has all its players.";
+                }
+                if (full != null) {
+                    noteRefusal("full");
+                    refuse(s, out, "draft_full", full);
+                    return true;
+                }
+                return false;
+            }
+            default:
+                if (started || guests.size() >= guestsWanted) {
+                    noteRefusal("full");
+                    refuse(s, out, "full", guestsWanted == 1 ? "" : "That game already has all its players.");
+                    return true;
+                }
+                if (str(deck, "dck").getBytes(StandardCharsets.UTF_8).length > DECK_MAX) {
+                    noteRefusal("deck");
+                    refuse(s, out, "deck", "Your deck is too large to send (over " + DECK_MAX / 1024 + " KB).");
+                    return true;
+                }
+                if (what.equals("play") && str(deck, "dck").isEmpty()) {
+                    // Round RLY3: a friend who typed this address without a deck, hoping for a draft - this game isn't one.
+                    noteRefusal("needs_deck");
+                    refuse(s, out, "needs_deck", "");
+                    return true;
+                }
+                return false;
+        }
+    }
+
+    /** Round RLY3: ask the host's table to let this person in. The person's table is told it is waiting; while the host decides,
+     *  their connection is watched (read with a short timeout - they send nothing until welcomed) so a closed window withdraws
+     *  the request. Returns "admitted", "declined", "no_answer" (nobody answered within approveSeconds), "gone" or "busy". */
+    static String askHost(SSLSocket s, Writer out, LineReader reader, String what, String name, String deckName)
+            throws IOException {
+        if (pendingAdmits.size() >= MAX_WAITING) {
+            return "busy";
+        }
+        int id = nextRequest.getAndIncrement();
+        java.util.concurrent.CompletableFuture<Boolean> answer = new java.util.concurrent.CompletableFuture<>();
+        pendingAdmits.put(id, answer);
+        String why = "gone";
+        try {
+            JsonObject wait = new JsonObject();
+            wait.addProperty("t", "waiting_for_host");
+            wait.addProperty("host", hostName);
+            wait.addProperty("seconds", approveSeconds);
+            out.write(wait + "\n");
+            out.flush();
+            JsonObject req = new JsonObject();
+            req.addProperty("t", "join_request");
+            req.addProperty("id", id);
+            req.addProperty("name", name);
+            req.addProperty("kind", what);
+            if (deckName != null && !deckName.isEmpty()) {
+                req.addProperty("deck", deckName.length() > 60 ? deckName.substring(0, 60) : deckName);
+            }
+            req.addProperty("seconds", approveSeconds);
+            hostWire.send(req);
+            System.err.println("nethost: " + name + " asks to " + what + "; waiting for the host's answer");
+            long end = System.currentTimeMillis() + approveSeconds * 1000L;
+            s.setSoTimeout(500);
+            while (true) {
+                if (answer.isDone()) {
+                    why = Boolean.TRUE.equals(answer.getNow(false)) ? "admitted" : "declined";
+                    break;
+                }
+                if (System.currentTimeMillis() >= end) {
+                    why = "no_answer";
+                    break;
+                }
+                try {
+                    if (reader.readLine() == null) {
+                        why = "gone";
+                        break;
+                    }                                         // anything they send meanwhile is ignored
+                } catch (java.net.SocketTimeoutException stillThere) {
+                    // nothing yet: they are still waiting
+                }
+            }
+        } catch (IOException e) {
+            why = "gone";
+        } finally {
+            pendingAdmits.remove(id);
+            JsonObject gone = new JsonObject();
+            gone.addProperty("t", "join_request_gone");
+            gone.addProperty("id", id);
+            gone.addProperty("name", name);
+            gone.addProperty("why", why);
+            hostWire.send(gone);
+        }
+        System.err.println("nethost: " + name + " (" + what + "): " + why);
+        return why;
     }
 
     static String newToken() {
@@ -982,7 +1142,6 @@ public class NetHost {
     static void rejoin(SSLSocket s, Writer out, LineReader reader, JsonObject hello, String addr) throws IOException {
         SeatWire seat = seatWithToken(str(hello, "token"));
         if (seat == null) {
-            wrongTry(addr);
             noteRefusal("rejoin");
             refuse(s, out, "rejoin", "This game does not know that seat.");
             return;
@@ -993,7 +1152,6 @@ public class NetHost {
             refuse(s, out, "gone", "That game has ended.");
             return;
         }
-        wrong.remove(addr);
         s.setSoTimeout(0);
         out.write(welcome(seat, true) + "\n");
         out.flush();

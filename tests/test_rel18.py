@@ -153,7 +153,7 @@ class ChangeTests(unittest.TestCase):
 class VersionTests(unittest.TestCase):
     def test_version(self):
         import version
-        self.assertEqual(version.VERSION, "0.28.53.18")
+        self.assertGreaterEqual(tuple(map(int, version.VERSION.split("."))), (0, 28, 53, 18))   # expected change, 0.28.53.19
         src = read("version.py")
         self.assertIn('0.28.53.18 Release candidate (Karl, 12 Nov 2026: "build all, send to workers"', src)
         self.assertIn("Forge updated to a2643644 for Star Trek", src)

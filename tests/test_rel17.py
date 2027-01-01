@@ -131,9 +131,10 @@ class ChangeTests(unittest.TestCase):
         self.assertIn("markOutSeats(", src)
         self.assertIn('m.add("out", markOutSeats(', src)
 
-    def test_relay_password_from_secrets(self):
+    def test_the_online_soak_never_lists_its_game(self):          # RELAYPW1's password went with round RLY3b (tests/test_relaypw1.py)
         src = read("tools", "online_soak.py")
-        self.assertIn("fn.make_password(secrets.SystemRandom()) if relay else PASSWORD", src)
+        self.assertNotIn("password", src.replace("no passwords", ""))
+        self.assertNotIn("listed=True", src)
 
 
 class ArchidektTests(unittest.TestCase):

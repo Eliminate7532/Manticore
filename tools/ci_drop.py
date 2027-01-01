@@ -1,17 +1,17 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """
-tools/ci_drop.py - Round RLY1: hand an invite code to a GitHub Actions runner in a PUBLIC repository, and get its results back,
-without the code (the host's address and the game's password) or the results (connection logs name the address) ever being
+tools/ci_drop.py - Round RLY1: hand a join ticket (an "invite" below; tools/net_guest_bot.py) to a GitHub Actions runner in a PUBLIC repository, and get its results back,
+without the ticket (the host's address, the relay room) or the results (connection logs name the address) ever being
 readable by anyone else. Everything goes through the branch itself, encrypted:
 
   1. the runner makes a key pair for this run only (the private half never leaves the runner) and pushes the public half:
          ci_drop/<run>/runner.pub
   2. the operator (Claude, or Karl) encrypts an invite to it and pushes it:
          ci_drop/<run>/invite.<n>.enc         (python tools/ci_drop.py send-invite ...)
-  3. the runner decrypts it, masks the address and password in its log, plays (tools/net_guest_bot.py), then encrypts the whole
+  3. the runner decrypts it, masks the address and room in its log, plays (tools/net_guest_bot.py), then encrypts the whole
      output folder to the operator's public key (ci_drop/operator.pub) and pushes:
          ci_drop/<run>/result.<n>.enc         (only the operator's private key opens it: open-results)
-         ci_drop/<run>/status.<n>.txt         (plain: PASS/FAIL, joined, ended, turns - the address and password scrubbed out)
+         ci_drop/<run>/status.<n>.txt         (plain: PASS/FAIL, joined, ended, turns - the address and room scrubbed out)
   4. it waits for invite.<n+1> until its time is up, so a second try needs no new run.
 
 Encryption: openssl (on every GitHub runner and in Git for Windows): a random 256-bit key, AES-256-CBC with PBKDF2, the key
@@ -21,7 +21,7 @@ or tampered file is refused, never half-used.
 Subcommands (run with -h for each):
   operator-key   make the operator's key pair (private key: keep it out of every repository)
   runner-key     make this run's key pair (on the runner)
-  send-invite    encrypt an invite code (and the bot's options) to a run's public key
+  send-invite    encrypt a join ticket (and the bot's options) to a run's public key
   wait-invite    on the runner: poll the branch for invite.<n>.enc, decrypt, mask, write the invite and options
   runner-loop    on the runner: all of the above, up to --tries invites, each sealed and pushed back
   seal           on the runner: encrypt a folder to the operator's key and write the scrubbed status
@@ -170,9 +170,8 @@ def take_invite(envelope, priv, out_invite, out_args):
     from tools import net_guest_bot
     secrets = [(msg.get("options") or {}).get("address")]
     try:
-        import forge_net
-        inv = forge_net.read_invite(invite)
-        secrets += [inv.get("address"), inv.get("password")]
+        inv = net_guest_bot.read_ticket(invite)
+        secrets += [inv["address"], inv["room"]]
     except Exception:
         pass
     net_guest_bot.ci_mask(secrets)

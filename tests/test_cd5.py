@@ -396,7 +396,7 @@ class LiveTableTests(unittest.TestCase):
         import forge_table as ft
         import online_draft_screens as odscr
         from tests.forge_fake import StubStore
-        from tests.test_forge_table import frame
+        from tests.test_forge_table import click, frame
         user = os.path.join(self.tmp, "user")
         os.makedirs(user)
         with mock.patch.object(paths, "user_dir", return_value=user), \
@@ -422,9 +422,7 @@ class LiveTableTests(unittest.TestCase):
             self.assertEqual(flow.stage, "lobby", flow.message)
             self.assertTrue(_wait(lambda: (frame(host, 1) or host.session.hosting is not None), 150), "never hosting")
             flow.wait.address.set("127.0.0.1")
-            code = flow.invite()
-            self.assertIsNotNone(code)
-            self.assertTrue(fn_read(code)["draft"])
+            self.assertEqual(flow.address_text(), "127.0.0.1:%d" % port)            # round RLY3: what friends type
 
             guest = ft.ForgeTable(fc.ForgeSession("", []), StubStore(), window_size=(1360, 840),
                                   launcher=ft.Launcher(None, "Sam"), deck_dirs=(os.path.join(self.tmp, "sam_decks"),
@@ -433,10 +431,15 @@ class LiveTableTests(unittest.TestCase):
             frame(guest, 1)
             guest.menu.press(guest, "join_online")
             j = guest.modal
-            j.fields["code"].set(code)
+            j.fields["address"].set("127.0.0.1")
+            j.fields["port"].set(str(port))
             j.fields["name"].set("Sam")
             j.join(guest)
             self.addCleanup(lambda: guest.session.close())
+            # round RLY3: Karl lets Sam in from the card over the draft window
+            self.assertTrue(_wait(lambda: (frame(guest, 1) or frame(host, 1) or bool(host.join_cards)), 60), j.message)
+            self.assertEqual(host.session.join_requests[host.join_cards[0][0]]["kind"], "draft")
+            click(host, host.join_cards[0][1].center)
             self.assertTrue(_wait(lambda: (frame(guest, 1) or frame(host, 1) or
                                            isinstance(guest.modal, odscr.OnlineDraftFlow)), 60), j.message)
             gflow = guest.modal
@@ -492,11 +495,6 @@ def live_port():
     return p
 
 
-def fn_read(code):
-    import forge_net
-    return forge_net.read_invite(code)
-
-
 class LiveDraft:
     """A host's HostSession (NetHost --draft) and its HostDraft, and friends' NetSessions with their GuestPods - without the
     windows - for the live tests that need to stop at a moment (a drop, the AI taking a seat over)."""
@@ -512,9 +510,9 @@ class LiveDraft:
         test.addCleanup(shutil.rmtree, self.tmp, True)
         self.cert = fn.ensure_host_cert(self.tmp, fc.find_java())
         self.port = live_port()
-        self.host = fc.HostSession(os.path.join(self.tmp, "h.dck"), "Karl", self.port, "pw-otter-12", self.cert,
+        self.host = fc.HostSession(os.path.join(self.tmp, "h.dck"), "Karl", self.port, self.cert,
                                    os.path.join(self.tmp, "g.dck"), upnp=False, bind="127.0.0.1", code="t", seed=seed,
-                                   draft=True, guests=3, record_path=os.path.join(self.tmp, "host.jsonl"))
+                                   draft=True, guests=3, record_path=os.path.join(self.tmp, "host.jsonl"), auto_admit=True)
         self.host.stderr_path = os.path.join(self.tmp, "engine.log")
         test.addCleanup(self.close)
         self.friends = []
@@ -535,7 +533,7 @@ class LiveDraft:
         self.choose = da.chooser(self.pod.cards, seed, self.pod.z)
 
     def join(self, name, record=None):
-        g = self.fc.NetSession("127.0.0.1", self.port, name, "pw-otter-12", "", "", fingerprint=self.cert.fingerprint,
+        g = self.fc.NetSession("127.0.0.1", self.port, name, "", "", fingerprint=self.cert.fingerprint,
                                code="t", draft=True, record_path=record or os.path.join(self.tmp, "friend_%s.jsonl" % name))
         f = self.ods.Friend(len(self.friends), name, g, 100 + len(self.friends))
         g.start()
@@ -798,12 +796,12 @@ class ScreenTests(unittest.TestCase):
             self.assertIn("open_host", names)
             self.assertIn("continue_saved", names)
             host.session = _fake_host_session()
-            host.wait = onl.HostWait(host.session, host.password, 36800, False)
+            host.wait = onl.HostWait(host.session, 36800, False)
             host.wait.address.set("203.0.113.7")
             host.host_name, host.stage = "Karl", "lobby"
             names = self.check(g, host, "lobby")
             self.assertIn("start_online", names)
-            self.assertIn("copy_invite", names)
+            self.assertIn("copy_address", names)                                  # round RLY3: no invite code
             # the pick, paused on Sam: the host's "Let the AI pick for Sam"
             host.pod, host.hd, host.stage = w.pod, w.hd, "pick"
             w.up[2] = False
@@ -881,14 +879,14 @@ class LiveContinueTests(unittest.TestCase):
         self.assertEqual([list(p) for p in pod.draft.pools], pools)
         import forge_client as fc
         port = live_port()
-        host = fc.HostSession(os.path.join(d.tmp, "h2.dck"), "Karl", port, "new-pass-99", d.cert, os.path.join(d.tmp, "g2.dck"),
-                              upnp=False, bind="127.0.0.1", code="t", draft=True, guests=3)
+        host = fc.HostSession(os.path.join(d.tmp, "h2.dck"), "Karl", port, d.cert, os.path.join(d.tmp, "g2.dck"),
+                              upnp=False, bind="127.0.0.1", code="t", draft=True, guests=3, auto_admit=True)
         self.addCleanup(host.close)
         host.start()
         self.assertTrue(_wait(lambda: host.poll() or host.hosting is not None, 150))
         d.host, d.port = host, port
         d.friends = []
-        g = fc.NetSession("127.0.0.1", port, "Sam", "new-pass-99", "", "", fingerprint=d.cert.fingerprint, code="t", draft=True)
+        g = fc.NetSession("127.0.0.1", port, "Sam", "", "", fingerprint=d.cert.fingerprint, code="t", draft=True)
         from tools import online_draft_soak as ods
         sam2 = ods.Friend(0, "Sam", g, 5)
         g.start()
@@ -908,9 +906,9 @@ class LiveContinueTests(unittest.TestCase):
         self.assertEqual(sam2.pod.pack(), saved[1])                              # Sam's own pack, from the saved draft
         self.assertEqual(sam2.pod.pool(), pools[1])
         self.assertEqual(sam2.pod.paused(), ["Ann"])
-        g2 = fc.NetSession("127.0.0.1", port, "Ann", "new-pass-99", "", "", fingerprint=d.cert.fingerprint, code="t", draft=True)
+        g2 = fc.NetSession("127.0.0.1", port, "Ann", "", "", fingerprint=d.cert.fingerprint, code="t", draft=True)
         ann2 = ods.Friend(1, "Ann", g2, 6)
-        g2.start()                                                               # Ann joins with the new code, the same name
+        g2.start()                                                               # Ann joins again, with the same name
         d.friends.append(ann2)
         self.assertTrue(_wait(lambda: d.pump() or (d.hd.paused_on() == [] and ann2.pod.ready_to_show), 20))
         self.assertEqual(ann2.pod.pack(), saved[2])

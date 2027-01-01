@@ -1,9 +1,9 @@
 # Round RLY1: a GitHub runner joins a game a real PC hosts, as a friend would - over the internet, or through a relay.
 # For the PUBLIC repository (github.com/Eliminate7532/Manticore), where standard runners are free; copy it to
 # .github/workflows/ on a claude/net-test* branch there. A push to that branch starts it (a push that only changes ci_drop/
-# does not). The invite code - the host's address and the game's password - reaches the runner encrypted to a key made by
+# does not). The join ticket - the host's address and the relay room - reaches the runner encrypted to a key made by
 # this run alone, and the results go back encrypted to ci_drop/operator.pub (tools/ci_drop.py); the log masks the address
-# and the password. The run waits up to 60 minutes for each invite and plays up to 8 of them.
+# and the room. The run waits up to 60 minutes for each invite and plays up to 8 of them.
 name: Net test (cloud guest)
 on:
   push:

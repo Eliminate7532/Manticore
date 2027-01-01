@@ -102,7 +102,6 @@ class HostDialogDeckTests(PanelTests):
         d = gui.modal
         d.fields["name"].set("Rage")
         d.fields["port"].set("37011")
-        pw = d.fields["password"].text
         press_button(gui, d, "guests_plus")
         press_button(gui, d, "ai_plus")
         relay_was = d.use_relay
@@ -115,8 +114,8 @@ class HostDialogDeckTests(PanelTests):
         self.assertIsNotNone(gui.menu)                       # the deck screen, where YOUR DECK is chosen
         d2 = self.open_host(gui=gui).modal
         self.assertIsNot(d2, d)
-        self.assertEqual((d2.fields["name"].text, d2.fields["port"].text, d2.fields["password"].text),
-                         ("Rage", "37011", pw))
+        self.assertEqual((d2.fields["name"].text, d2.fields["port"].text), ("Rage", "37011"))
+        self.assertNotIn("password", d2.fields)              # round RLY3
         self.assertEqual((d2.guests, d2.ai, d2.use_relay), (2, 1, not relay_was))
         # nothing of it reached settings.json
         self.assertNotIn("password", gui.online_prefs)

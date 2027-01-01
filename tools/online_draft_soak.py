@@ -41,7 +41,6 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if BASE_DIR not in sys.path:
     sys.path.insert(0, BASE_DIR)
 
-PASSWORD = "badger-moss-quay-17"
 HOST_READY_SECONDS = 150
 JOIN_SECONDS = 30
 DRAFT_STALL_SECONDS = 120
@@ -229,9 +228,9 @@ def run_draft(index, seed, out_root, cert, friends=2, drop=False, takeover=False
         tmp = os.path.join(folder, "decks")
         os.makedirs(tmp, exist_ok=True)
         port = free_port()
-        host = fc.HostSession(os.path.join(tmp, "draft_host.dck"), "Karl", port, PASSWORD, cert, os.path.join(tmp, "incoming.dck"),
+        host = fc.HostSession(os.path.join(tmp, "draft_host.dck"), "Karl", port, cert, os.path.join(tmp, "incoming.dck"),
                               upnp=False, bind="127.0.0.1", code="draftsoak", seed=seed, record_path=host_rec, draft=True,
-                              guests=3)
+                              guests=3, auto_admit=True)
         host.stderr_path = os.path.join(folder, "host_engine.log")
         host.start()
         end = time.monotonic() + HOST_READY_SECONDS
@@ -243,7 +242,7 @@ def run_draft(index, seed, out_root, cert, friends=2, drop=False, takeover=False
             return res
         for k, name in enumerate(names):
             recs[name] = os.path.join(folder, "friend_%s.jsonl" % name)
-            g = fc.NetSession("127.0.0.1", port, name, PASSWORD, "", "", fingerprint=cert.fingerprint, code="draftsoak",
+            g = fc.NetSession("127.0.0.1", port, name, "", "", fingerprint=cert.fingerprint, code="draftsoak",
                               record_path=recs[name], draft=True)
             f = Friend(k, name, g, seed * 31 + k + 1)
             fr.append(f)

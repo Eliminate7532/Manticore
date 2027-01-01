@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Round MP1: playing a friend online (1v1, the host's PC runs Forge). See claude/SONNET_SPEC_MP1_2026-09-25.md, section 7.
 
-Fast tests need no Java: passwords, addresses, invite codes, the handshake against tests/net_fake.py, the panels and the table's
+Fast tests need no Java: addresses, the handshake against tests/net_fake.py, the panels and the table's
 online states. Live tests (skipped without Java and forge_runtime/) run the real NetHost and NetSession on 127.0.0.1: TLS and the
-fingerprint, hidden information (the game log included), refused commands, wrong passwords, a guest who leaves mid-question,
+fingerprint, hidden information (the game log included), refused commands, the host letting people in, a guest who leaves mid-question,
 three turns played by both tables, and the whole flow through two real ForgeTables.
 """
 import io
@@ -41,7 +41,7 @@ from tests.test_forge_table import click, frame, key
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 JAVA_SRC = os.path.join(ROOT, "java_bridge", "src", "forge", "bridge")
 SIZES = (((900, 600), 1.0), ((1360, 840), 1.0), ((1360, 840), 2.0), ((1920, 1080), 1.5), ((4096, 1949), 1.75))
-MARKER = "zebra-quill-tundra-77"            # a password that must never be written anywhere
+MARKER = "zebra-quill-tundra-77"            # a secret (the keystore's password) that must never be written anywhere
 
 
 def wait_for(fn_, seconds, step=0.05, pump=()):
@@ -63,17 +63,12 @@ def press_button(gui, owner, name):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
-# 1. passwords, names, addresses, ports
+# 1. names, addresses, ports (round RLY3: no passwords and no invite codes any more)
 # ---------------------------------------------------------------------------------------------------------------------
 class BasicsTests(unittest.TestCase):
-    def test_passwords_are_three_words_and_two_digits_and_never_repeat(self):
-        seen = set()
-        for _ in range(1000):
-            p = fn.make_password()
-            self.assertRegex(p, r"^[a-z]+-[a-z]+-[a-z]+-\d\d$")
-            self.assertTrue(all(w in fn.WORDS for w in p.split("-")[:3]))
-            seen.add(p)
-        self.assertEqual(len(seen), 1000)
+    def test_there_are_no_passwords_or_invite_codes_any_more(self):
+        for gone in ("make_password", "WORDS", "make_invite", "read_invite", "InviteError", "INVITE_PREFIX"):
+            self.assertFalse(hasattr(fn, gone), gone)
 
     def test_addresses(self):
         for good in ("100.64.1.2", "my-pc.tailnet.ts.net", "192.168.1.5", "203.0.113.7", "localhost", "::1", "[2001:db8::1]"):
@@ -102,9 +97,10 @@ class BasicsTests(unittest.TestCase):
         self.assertEqual(fn.join_message("refused_connection"),
                          "Nobody is hosting at that address and port. Check both, and that your friend pressed Host.")
         self.assertIn("No answer from that address", fn.join_message("no_answer"))
-        self.assertEqual(fn.join_message("fingerprint"),
-                         "This isn't your friend's PC, or their game was reinstalled. Ask for a new invite code.")
-        self.assertEqual(fn.join_message("password"), "Wrong password.")
+        self.assertIn("certificate is different", fn.join_message("fingerprint"))
+        self.assertNotIn("password", fn.JOIN_MESSAGES)                       # round RLY3
+        self.assertEqual(fn.join_message("declined", "Karl"), "Karl said no.")
+        self.assertIn("Karl didn't answer in time", fn.join_message("host_no_answer", "Karl"))
         self.assertEqual(fn.join_message("full"), "That game already has two players.")
         self.assertEqual(fn.join_message("deck", "no commander"), "The host could not use your deck: no commander")
         for reason in fn.JOIN_MESSAGES:
@@ -120,39 +116,6 @@ class BasicsTests(unittest.TestCase):
         self.assertIn("Asking your router", fn.upnp_line("waiting", 36800)[0])
         self.assertIn("off", fn.upnp_line("off", 36800)[0])
         self.assertIn("by hand", fn.upnp_line({"ok": False, "reason": "something new"}, 36800)[0])
-
-
-# ---------------------------------------------------------------------------------------------------------------------
-# 2. invite codes
-# ---------------------------------------------------------------------------------------------------------------------
-class InviteTests(unittest.TestCase):
-    FP = "ab" * 32
-
-    def test_round_trip(self):
-        code = fn.make_invite("203.0.113.7", 36800, self.FP, "otter-lamp-river-42")
-        self.assertTrue(code.startswith("MANT1-"))
-        self.assertNotIn("=", code)
-        self.assertEqual(fn.read_invite(code), {"address": "203.0.113.7", "port": 36800, "fingerprint": self.FP,
-                                                "password": "otter-lamp-river-42",
-                                                "format": "commander", "rules": ()})      # round MP3a: no "g" = Commander
-
-    def test_chat_line_breaks_and_spaces_dont_matter(self):
-        code = fn.make_invite("my-pc.tailnet.ts.net", 36800, self.FP, "pw-11")
-        broken = "Here you go: " + code[:20] + "\n" + code[20:50] + " " + code[50:]
-        self.assertEqual(fn.read_invite(broken)["address"], "my-pc.tailnet.ts.net")
-
-    def test_damaged_codes_give_a_plain_error(self):
-        code = fn.make_invite("203.0.113.7", 36800, self.FP, "pw")
-        for bad, words in (("", "Paste"), ("hello", "isn't an invite code"), (code[:-12], "damaged"),
-                           ("MANT1-%%%%", "damaged"),
-                           (fn.make_invite("203.0.113.7", 36800, "xyz", "pw"), "fingerprint"),
-                           (fn.make_invite("203.0.113.7", 80, self.FP, "pw"), "port"),
-                           (fn.make_invite("", 36800, self.FP, "pw"), "address"),
-                           (fn.make_invite("203.0.113.7", 36800, self.FP, ""), "password")):
-            with self.subTest(bad=bad[:30]):
-                with self.assertRaises(fn.InviteError) as cm:
-                    fn.read_invite(bad)
-                self.assertIn(words, str(cm.exception))
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -174,8 +137,8 @@ class HandshakeTests(unittest.TestCase):
         self.hosts.append(h)
         return h
 
-    def session(self, port, password="pw-12", **kw):
-        return fc.NetSession("127.0.0.1", port, "Sam", password, "Veyran", "[metadata]\nName=Veyran\n", code="guestcode", **kw)
+    def session(self, port, **kw):
+        return fc.NetSession("127.0.0.1", port, "Sam", "Veyran", "[metadata]\nName=Veyran\n", code="guestcode", **kw)
 
     def test_a_welcome_makes_a_ready_session(self):
         h = self.host("welcome", after=[{"t": "ready", "protocol": 2, "seats": 2, "online": True}])
@@ -185,10 +148,10 @@ class HandshakeTests(unittest.TestCase):
             self.assertTrue(wait_for(lambda: s.ready, 3, pump=[s]))
             self.assertEqual(s.protocol, 2)
             hello = h.hellos[0]
-            self.assertEqual((hello["c"], hello["v"], hello["name"], hello["password"], hello["code"]),
-                             ("hello", fn.PROTOCOL_V, "Sam", "pw-12", "guestcode"))   # round MP2: 2; round MP3a: 3
+            self.assertEqual((hello["c"], hello["v"], hello["name"], hello["code"]),
+                             ("hello", fn.PROTOCOL_V, "Sam", "guestcode"))   # round MP2: 2; round MP3a: 3; round RLY3: 4
+            self.assertNotIn("password", hello)                        # round RLY3: there is none
             self.assertEqual(hello["deck"]["name"], "Veyran")
-            self.assertIsNone(s._password)                             # forgotten once sent
             s.ok()                                                     # commands reach the host after the hello
             self.assertTrue(wait_for(lambda: h.received, 3))
             self.assertEqual(h.received[0]["c"], "ok")
@@ -196,7 +159,8 @@ class HandshakeTests(unittest.TestCase):
             s.close()
 
     def test_each_refusal_gives_its_reason_and_message(self):
-        for reason, text in (("password", ""), ("full", ""), ("deck", "Forge could not read the deck."), ("version", "host speaks v1")):
+        for reason, text in (("declined", "Karl"), ("host_no_answer", "Karl"), ("full", ""), ("deck", "Forge could not read the deck."),
+                             ("version", "host speaks v1")):
             with self.subTest(reason=reason):
                 h = self.host("refused:%s:%s" % (reason, text) if text else "refused:" + reason)
                 with self.assertRaises(fn.NetRefused) as cm:
@@ -236,28 +200,27 @@ class HandshakeTests(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
-# 4. the password goes nowhere it could be read later
+# 4. secrets go nowhere they could be read later (round RLY3: the keystore's password is the only one left)
 # ---------------------------------------------------------------------------------------------------------------------
 class SecretTests(TempDecks):
-    def test_the_password_is_not_on_the_command_line_but_in_the_childs_environment(self):
-        cert = fn.HostCert(os.path.join(self.tmp, "host.p12"), "storepass-xyz", "cd" * 32)
-        s = fc.HostSession("me.dck", "Karl", 36800, MARKER, cert, "guest.dck", upnp=True, code="c0de", seed=1)
+    def test_the_keystore_password_is_not_on_the_command_line_but_in_the_childs_environment(self):
+        cert = fn.HostCert(os.path.join(self.tmp, "host.p12"), MARKER, "cd" * 32)
+        s = fc.HostSession("me.dck", "Karl", 36800, cert, "guest.dck", upnp=True, code="c0de", seed=1)
         args = s._bridge_args()
         self.assertEqual(args[0], "forge.bridge.NetHost")
         self.assertNotIn(MARKER, " ".join(args))
-        self.assertNotIn("storepass-xyz", " ".join(args))
         for flag in ("--upnp", "--parent-pid", "--keystore", "--guest-deck", "--port"):
             self.assertIn(flag, args)
         env = s._child_env()
-        self.assertEqual(env["MANTICORE_NET_PASSWORD"], MARKER)
-        self.assertEqual(env["MANTICORE_KEYSTORE_PASS"], "storepass-xyz")
+        self.assertNotIn("MANTICORE_NET_PASSWORD", env)                     # round RLY3: no game password
+        self.assertEqual(env["MANTICORE_KEYSTORE_PASS"], MARKER)
         self.assertNotIn(MARKER, repr(s))
-        self.assertNotIn("storepass-xyz", repr(cert))
-        self.assertNotIn("MANTICORE_NET_PASSWORD", fc._clean_env())        # never leaks into an ordinary game's Java
+        self.assertNotIn(MARKER, repr(cert))
+        self.assertNotIn("MANTICORE_KEYSTORE_PASS", fc._clean_env())        # never leaks into an ordinary game's Java
 
     def test_not_in_settings_reports_or_the_crash_log(self):
-        """A run that goes wrong on purpose, with the password typed in: it must not appear in settings.json, crash_log.txt,
-        a bug report zip or anything printed."""
+        """A run that goes wrong on purpose, with a keystore password in play: it must not appear in settings.json,
+        crash_log.txt, a bug report zip or anything printed."""
         settings = os.path.join(self.tmp, "settings.json")
         out = io.StringIO()
         with mock.patch("sys.stdout", out), mock.patch("sys.stderr", out):
@@ -265,14 +228,13 @@ class SecretTests(TempDecks):
             gui.menu.press(gui, "host_online")
             d = gui.modal
             d.fields["name"].set("Karl")
-            d.fields["password"].set(MARKER)
             with mock.patch.object(fn, "ensure_host_cert", side_effect=fn.CertError("keytool was not found")):
                 d.host(gui)                                        # fails on purpose
             self.assertIn("keytool", d.message[0])
             gui.save_settings()
             crashlog.record(RuntimeError("boom"), "test")          # a crash entry with the table's context
             with mock.patch.object(fc.NetSession, "_connect", side_effect=fn.NetRefused("no_answer")):
-                session, err = gui.make_guest_session(gui.menu.mine, "Sam", "127.0.0.1", 36800, MARKER, None)
+                session, err = gui.make_guest_session(gui.menu.mine, "Sam", "127.0.0.1", 36800, None)
                 with self.assertRaises(fn.NetRefused):
                     session.start()
             zip_path = reporting.build_report({"name": "t", "text": "test"}, folder=self.tmp)
@@ -289,7 +251,7 @@ class SecretTests(TempDecks):
         self.assertNotIn("password", json.loads(texts[1]).get("online", {}))
 
 
-    def test_what_is_remembered_comes_back_next_time_without_the_password(self):
+    def test_what_is_remembered_comes_back_next_time(self):
         """The name, port, address and known host fingerprints survive a restart (settings.json "online")."""
         settings = os.path.join(self.tmp, "settings.json")
         gui = self.idle_gui(settings=settings)
@@ -360,16 +322,16 @@ class PanelTests(TempDecks):
                 s = fc.ForgeSession("", [])
                 s.online, s.cert = "host", fn.HostCert("x", "y", "cd" * 32)
                 gui.session, gui.menu = s, None
-                gui.hosting_wait = onl.HostWait(s, "otter-lamp-river-42", 36800, True)
+                gui.hosting_wait = onl.HostWait(s, 36800, True)
                 for step in ("start", "hosting", "ok", "cgnat", "failed"):
                     if step == "hosting":
                         s.hosting = {"t": "hosting"}
                     elif step == "ok":
                         s.upnp = {"t": "upnp", "ok": True, "external_ip": "203.0.113.7"}
                     elif step == "cgnat":
-                        gui.hosting_wait = onl.HostWait(s, "otter-lamp-river-42", 36800, True)
+                        gui.hosting_wait = onl.HostWait(s, 36800, True)
                         s.upnp = {"t": "upnp", "ok": False, "reason": "cgnat", "external_ip": "100.64.9.9"}
-                        s.join_refusals = [{"reason": "password"}] * 3
+                        s.join_refusals = [{"reason": "full"}] * 3
                     elif step == "failed":
                         s.host_failed = {"text": "Port 36800 is already in use on this PC (Address already in use). Close the "
                                                  "other program, or choose another port."}
@@ -387,33 +349,27 @@ class PanelTests(TempDecks):
         d.fields["port"].set("80")
         self.assertIn("1024", d.problem())
         d.fields["port"].set("36800")
-        d.fields["password"].set("ab")
-        self.assertIn("4 characters", d.problem())
-        old = d.fields["password"].text
-        press_button(gui, d, "new_password")
-        self.assertNotEqual(d.fields["password"].text, old)
         self.assertIsNone(d.problem())
+        self.assertNotIn("password", d.fields)                                # round RLY3
         press_button(gui, d, "upnp")
         self.assertFalse(d.upnp)
         key(gui, pygame.K_TAB)
-        self.assertEqual(d.focus, "password")
+        self.assertEqual(d.focus, "port")
         key(gui, pygame.K_ESCAPE)
         self.assertIsNone(gui.modal)
 
-    def test_join_dialog_reads_the_invite_code(self):
+    def test_join_dialog_by_address(self):
+        """Round RLY3: with no relay set up, Join is the typed address and port (no password, no invite code)."""
         gui = self.idle_gui()
         gui.menu.press(gui, "join_online")
         d = gui.modal
-        self.assertIn("Paste", d.problem())
-        code = fn.make_invite("203.0.113.7", 36800, "ab" * 32, "pw-12")
-        with mock.patch.object(gui, "read_clipboard", return_value="here: " + code):
-            press_button(gui, d, "paste")
+        self.assertTrue(d.by_hand)                                            # tests run with no default relay
+        self.assertEqual(d.problem(), "Type your name.")
         d.fields["name"].set("Sam")
+        d.fields["address"].set("203.0.113.7")
+        d.fields["port"].set("36800")
         self.assertIsNone(d.problem())
-        self.assertEqual(d.target(), ("203.0.113.7", 36800, "pw-12", "ab" * 32))
-        press_button(gui, d, "toggle")
-        self.assertTrue(d.by_hand)
-        self.assertEqual(d.focus, "address")
+        self.assertEqual(d.target(), ("203.0.113.7", 36800, None))
         d.fields["address"].set("my pc")
         self.assertEqual(d.problem(), "An address has no spaces in it.")
 
@@ -446,15 +402,26 @@ class PanelTests(TempDecks):
 class FakeHostSession(fc.ForgeSession):
     """A HostSession without Java: the tests feed it NetHost's messages."""
 
-    def __init__(self, deck_path, name, port, password, cert, guest_deck_path, upnp=True, code="", runtime=None, **kw):
+    def __init__(self, deck_path, name, port, cert, guest_deck_path, upnp=True, code="", runtime=None, **kw):
         super().__init__(deck_path, [], name=name)
         self.online, self.cert, self.port = "host", cert, port
         self.sent = []
         self.started = False
+        self.join_requests = {}
+        self.relay, self.listed = None, True
+        self.code, self.resume = code, None                      # round RLY3: what listing() reads
+        self.guests_wanted = int(kw.get("guests") or 1)
+        self.fmt = kw.get("fmt") or self.fmt
 
     def start(self):
         self.started = True
         return self
+
+    def admit(self, request_id, ok, request=None):
+        self.join_requests.pop(request_id, None)
+        return self.send(c="admit", id=request_id, ok=bool(ok))
+
+    listing = fc.HostSession.listing                                    # round RLY3: the real one
 
     def alive(self):
         return self.started and not self.exited
@@ -476,8 +443,7 @@ class TableTests(TempDecks):
         gui.menu.press(gui, "host_online")
         d = gui.modal
         d.fields["name"].set("Karl")
-        d.fields["password"].set(MARKER)
-        cert = fn.HostCert(os.path.join(self.tmp, "x.p12"), "sp", "cd" * 32)
+        cert = fn.HostCert(os.path.join(self.tmp, "x.p12"), MARKER, "cd" * 32)
         with mock.patch.object(fn, "ensure_host_cert", return_value=cert), mock.patch.object(fc, "HostSession", FakeHostSession):
             d.host(gui)
         frame(gui, 1)
@@ -494,12 +460,10 @@ class TableTests(TempDecks):
         s.handle({"t": "hosting", "port": 36800, "bind": "0.0.0.0"})
         s.handle({"t": "upnp", "ok": True, "external_ip": "203.0.113.7"})
         frame(gui, 1)
-        code = gui.hosting_wait.invite()
-        self.assertEqual(fn.read_invite(code)["address"], "203.0.113.7")
-        self.assertEqual(fn.read_invite(code)["password"], MARKER)
+        self.assertEqual(gui.hosting_wait.address_text(), "203.0.113.7:36800")       # round RLY3: what the friend types
         with mock.patch.object(gui, "write_clipboard") as wc:
-            press_button(gui, gui.hosting_wait, "copy_invite")
-        wc.assert_called_once_with(code)
+            press_button(gui, gui.hosting_wait, "copy_address")
+        wc.assert_called_once_with("203.0.113.7:36800")
         s.handle({"t": "guest_joined", "name": "Sam", "code": "othercode"})
         s.handle({"t": "ready", "protocol": 2, "seats": 2, "online": True})
         st = load_state("main1_start")
@@ -587,11 +551,11 @@ class TableTests(TempDecks):
         gui = self.idle_gui()
         gui.menu.press(gui, "join_online")
         d = gui.modal
-        d.fields["code"].set(fn.make_invite("127.0.0.1", 36800, "ab" * 32, "pw-12"))
+        d.fields["address"].set("127.0.0.1")
         d.fields["name"].set("Sam")
         from tests.forge_fake import FakeSession, load_state
 
-        def fake_make(entry, name, address, port, password, fp, by_hand=False):
+        def fake_make(entry, name, address, port, fp, by_hand=False):
             s = FakeSession(load_state("main1_start"))
             s.online, s.peer_name, s.address, s.port = "guest", "Karl", address, port
             s.start = lambda: s
@@ -606,7 +570,7 @@ class TableTests(TempDecks):
         gui = self.idle_gui()
         gui.menu.press(gui, "join_online")
         d = gui.modal
-        d.fields["code"].set(fn.make_invite("127.0.0.1", 36800, "ab" * 32, "pw-12"))
+        d.fields["address"].set("127.0.0.1")
         d.fields["name"].set("Sam")
         with mock.patch.object(fc.NetSession, "_connect", side_effect=fn.NetRefused("fingerprint")):
             press_button(gui, d, "join")
@@ -641,8 +605,8 @@ class SourceTests(unittest.TestCase):
         self.assertIn("GameType variant = Main.variant();", s)
         self.assertIn("java.util.EnumSet.of(variant)", s)
         self.assertIn('setEnabledProtocols(new String[]{"TLSv1.3"})', s)
-        self.assertIn("MessageDigest.isEqual", s)                         # the password is compared in constant time
-        self.assertIn('getenv("MANTICORE_NET_PASSWORD")', s)
+        self.assertIn("MessageDigest.isEqual", s)                         # rejoin tokens are compared in constant time
+        self.assertNotIn("MANTICORE_NET_PASSWORD", s)                       # round RLY3: no game password
 
     def test_input_limits(self):
         s = self.src("NetHost.java")
@@ -704,10 +668,11 @@ class LiveTests(unittest.TestCase):
     def tearDownClass(cls):
         shutil.rmtree(cls.tmp, ignore_errors=True)
 
-    def start_host(self, password="pw-live-1", dev=False, block_seconds=None, seed=5):
+    def start_host(self, dev=False, seed=5, auto_admit=True, approve_seconds=None):
         port = free_port()
-        h = fc.HostSession(self.host_deck, "Karl", port, password, self.cert, os.path.join(self.tmp, "guest.dck"), upnp=False,
-                           bind="127.0.0.1", code="hostcode", dev=dev, block_seconds=block_seconds, seed=seed)
+        h = fc.HostSession(self.host_deck, "Karl", port, self.cert, os.path.join(self.tmp, "guest.dck"), upnp=False,
+                           bind="127.0.0.1", code="hostcode", dev=dev, seed=seed, auto_admit=auto_admit,
+                           approve_seconds=approve_seconds)
         h.stderr_path = os.path.join(self.tmp, "host_%d.log" % port)
         h.start()
         self.addCleanup(h.close)
@@ -715,10 +680,10 @@ class LiveTests(unittest.TestCase):
         self.assertIsNotNone(h.hosting, h.host_failed)
         return h, port
 
-    def guest(self, port, password="pw-live-1", fingerprint="default", name="Sam"):
+    def guest(self, port, fingerprint="default", name="Sam"):
         fp = self.cert.fingerprint if fingerprint == "default" else fingerprint
         with open(self.guest_deck, encoding="utf-8") as f:
-            g = fc.NetSession("127.0.0.1", port, name, password, "Veyran", f.read(), fingerprint=fp, code="guestcode")
+            g = fc.NetSession("127.0.0.1", port, name, "Veyran", f.read(), fingerprint=fp, code="guestcode")
         g.start()
         self.addCleanup(g.close)
         return g
@@ -731,7 +696,7 @@ class LiveTests(unittest.TestCase):
     def test_tls_plain_text_and_the_fingerprint(self):
         h, port = self.start_host()
         raw = socket.create_connection(("127.0.0.1", port), timeout=5)       # a plain-text client: no hello gets through
-        raw.sendall((fn.hello_line("Mallory", "pw-live-1", "", "x", "") ).encode())
+        raw.sendall((fn.hello_line("Mallory", "", "x", "") ).encode())
         raw.settimeout(5)
         try:
             data = raw.recv(4096)
@@ -739,7 +704,7 @@ class LiveTests(unittest.TestCase):
             data = b""
         raw.close()
         self.assertNotIn(b"welcome", data)
-        with self.assertRaises(fn.NetRefused) as cm:                        # the wrong PC: closed before the password is sent
+        with self.assertRaises(fn.NetRefused) as cm:                        # the wrong PC: closed before anything is sent
             self.guest(port, fingerprint="0" * 64)
         self.assertEqual(cm.exception.reason, "fingerprint")
         time.sleep(1.0)
@@ -750,26 +715,32 @@ class LiveTests(unittest.TestCase):
         self.assertEqual(g.proc.sock.version(), "TLSv1.3")
         self.assertTrue(wait_for(lambda: h.peer_name == "Sam" and g.ready and h.ready, 30, pump=[h, g]))
 
-    # 8. passwords
-    def test_wrong_passwords_then_the_right_one_and_the_block(self):
-        h, port = self.start_host(block_seconds=2)
+    # 8. round RLY3 (no passwords): the host lets people in - No, then Yes; a full game turns the next person away unasked
+    def test_the_host_says_no_then_yes_and_a_full_game_is_full(self):
+        h, port = self.start_host(auto_admit=False)
+        answers = iter([False, True])
+        stop = threading.Event()
+
+        def host_answers():                                                     # the host's table, answering each card
+            while not stop.is_set():
+                h.poll()
+                for rid in list(h.join_requests):
+                    h.admit(rid, next(answers, True))
+                time.sleep(0.05)
+        t = threading.Thread(target=host_answers, daemon=True)
+        t.start()
+        self.addCleanup(stop.set)
         with self.assertRaises(fn.NetRefused) as cm:
-            self.guest(port, password="nope")
-        self.assertEqual(cm.exception.reason, "password")
-        for _ in range(4):                                                    # 5 wrong in all: the address is now ignored
-            with self.assertRaises(fn.NetRefused):
-                self.guest(port, password="nope")
-        with self.assertRaises(fn.NetRefused) as cm:                          # even the right password, for 2 s
             self.guest(port)
-        self.assertIn(cm.exception.reason, ("closed", "tls", "no_answer"))
-        time.sleep(2.5)
+        self.assertEqual(cm.exception.reason, "declined")
+        self.assertEqual(str(cm.exception), "Karl said no.")
         g = self.guest(port)
-        self.assertTrue(wait_for(lambda: g.ready, 30, pump=[h, g]))
-        h.poll()
-        self.assertEqual([r["reason"] for r in h.join_refusals], ["password"] * 5)
-        with self.assertRaises(fn.NetRefused) as cm:                          # a third person: the game is full
+        self.assertTrue(wait_for(lambda: g.ready, 30, pump=[g]))
+        self.assertEqual([(a[1], a[2], a[3]) for a in h.admitted], [("Sam", "play", False), ("Sam", "play", True)])
+        with self.assertRaises(fn.NetRefused) as cm:                          # a third person: the game is full, nobody asked
             self.guest(port, name="Eve")
         self.assertEqual(cm.exception.reason, "full")
+        self.assertEqual(len(h.admitted), 2)
 
     def play_pregame(self, sessions, until, seconds=90):
         """Keep both opening hands; play or draw: play. Until `until()`."""
@@ -980,7 +951,7 @@ class LiveTests(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
-# 9. live, through two real tables: host, invite code, join, play, leave
+# 9. live, through two real tables: host, join by address, let in, play, leave
 # ---------------------------------------------------------------------------------------------------------------------
 @unittest.skipUnless(LIVE, "needs Java and forge_runtime/")
 class LiveTableTests(TempDecks):
@@ -1007,8 +978,6 @@ class LiveTableTests(TempDecks):
             self.assertIsInstance(host.hosting_wait, onl.HostWait)
             self.assertTrue(wait_for(lambda: (frame(host, 1) or host.session.hosting is not None), 120), "never hosting")
             host.hosting_wait.address.set("127.0.0.1")
-            code = host.hosting_wait.invite()
-            self.assertIsNotNone(code)
 
             guest = ft.ForgeTable(fc.ForgeSession("", []), StubStore(), window_size=(1360, 840), launcher=ft.Launcher(None, "Sam"),
                                   deck_dirs=self.dirs)
@@ -1016,10 +985,16 @@ class LiveTableTests(TempDecks):
             frame(guest, 1)
             guest.menu.press(guest, "join_online")
             j = guest.modal
-            j.fields["code"].set(code)
+            j.fields["address"].set("127.0.0.1")
+            j.fields["port"].set(str(port))
             j.fields["name"].set("Sam")
             j.join(guest)
             self.addCleanup(lambda: guest.session.close())
+            # round RLY3: the host's table shows a card for Sam; Karl presses Let in
+            self.assertTrue(wait_for(lambda: (frame(guest, 1) or frame(host, 1) or bool(host.join_cards)), 60), j.message)
+            frame(guest, 1)
+            self.assertIn("Waiting for Karl to let you in", j.message[0])
+            click(host, host.join_cards[0][1].center)
             self.assertTrue(wait_for(lambda: (frame(guest, 1) or frame(host, 1) or guest.modal is None), 60), j.message)
             self.assertEqual(guest.session.online, "guest")
             self.assertTrue(wait_for(lambda: (frame(guest, 1) or frame(host, 1) or (host.hosting_wait is None and

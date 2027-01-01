@@ -1,25 +1,25 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """
-forge_net.py - Round MP1: the parts of online play that need no window: game passwords, invite codes, the host's
-certificate, the encrypted connection, and the plain-words messages for everything that can go wrong.
+forge_net.py - Round MP1: the parts of online play that need no window: the host's certificate, the encrypted connection, the
+relay's list of games (round RLY3), and the plain-words messages for everything that can go wrong.
 
 How a 1v1 online game works (claude/SONNET_SPEC_MP1_2026-09-25.md, Karl's choices of 2026-09-25):
   * The host's PC runs the one Forge engine (java_bridge NetHost) with two human seats. The host's table talks to it as in an
     ordinary game; the friend's table connects to it directly over the internet.
-  * Every connection is TLS 1.3 with the host's own self-signed certificate. There's no certificate authority: the invite
-    code carries the certificate's SHA-256 fingerprint, and the friend's table checks it BEFORE sending anything, so the
-    password only ever goes to the PC that made the invite code.
-  * The invite code is one string: "MANT1-" + base64url(JSON {"a": address, "p": port, "f": fingerprint, "w": password}),
-    without padding. It contains the password, so it goes only to the friend.
+  * Every connection is TLS 1.3 with the host's own self-signed certificate. There's no certificate authority: the friend's
+    table checks the certificate's SHA-256 fingerprint BEFORE sending anything.
   * Nothing here talks to a third-party "what is my IP" site: the host's internet address comes from the router (UPnP), or
     the host types it.
+Round RLY3 (Karl, 2 Nov 2026: "remove invite codes and passwords entirely"; "I approve each person"): there are no invite
+codes and no game passwords. A game hosted through the relay is on the relay's list (list_games, game_listing): the friend
+picks it there, and the fingerprint comes with it. A direct game (relay unticked) is joined by typing the host's address and
+port (the fingerprint is then remembered from the first game with that address). Either way the host's own table lets each
+person in, or not (NetHost's join_request / admit).
 Round MP2 (protocol 2): the host's welcome carries a rejoin token, so a guest whose connection drops can come back
 (rejoin_line) within the host's grace period; heartbeats ({"t":"hb"} / {"c":"hb"}) notice a dead link; and up to four
-people can watch a game (watch_line) with every hidden card face down. The token is a secret like the password: it is never
-written to a log, a recording or a report.
+people can watch a game (watch_line) with every hidden card face down. The token is a secret: it is never written to a log,
+a recording or a report.
 """
-import base64
-import binascii
 import hashlib
 import ipaddress
 import json
@@ -35,42 +35,32 @@ import time
 DEFAULT_PORT = 36800                 # Forge's own network play uses 36743; stay clear of it
 DEFAULT_RELAY_PORT = 36900           # round MP2d: relay/manticore_relay.py's default
 RELAY_CONFIG = "relay_config.json"   # round RLY2: next to the program, {"relay": "address:port"} - the relay hosting uses by default
-INVITE_PREFIX = "MANT1-"
-PROTOCOL_V = 3                       # round MP2: rejoin, watch, heartbeats, leave (NetHost.PROTOCOL_V)
-#                                      round MP3a: 3 - the game's format and house rules in the welcome and the invite
+PROTOCOL_V = 4                       # round MP2: rejoin, watch, heartbeats, leave (NetHost.PROTOCOL_V)
+#                                      round MP3a: 3 - the game's format and house rules in the welcome
+#                                      round RLY3: 4 - no password: the host's table lets each person in
 DECK_MAX_BYTES = 200 * 1024          # the host refuses bigger decks (NetHost.DECK_MAX)
 REPLY_MAX_BYTES = 64 * 1024          # the host's answer to the hello is one short line
 CONNECT_SECONDS = 10
 WELCOME_SECONDS = 15
+APPROVE_EXTRA = 10                   # round RLY3: wait this much past the host's own limit for its answer (NetHost approveSeconds)
 NAME_MAX = 24
 SILENCE_SECONDS = 30                 # round MP2: the host sends a heartbeat every 5 s; this long without a line = a dead link
 RECONNECT_EXTRA = 5                  # round MP2: keep trying a little past the host's grace period (clocks, a slow handshake)
 RECONNECT_WAITS = (1, 2, 3, 5)       # round MP2: seconds between reconnect attempts (the last one repeats)
 
-# Short, common, easy to say over voice chat and hard to mishear. 3 of these + 2 digits = 200**3 * 100 = 800 million passwords;
-# with 5 wrong tries a minute allowed per address, guessing is not a way in.
-WORDS = (
-    "acorn amber anchor apple arrow aspen autumn badger bamboo banjo barley basil beacon beaver berry birch bison blossom "
-    "bramble breeze brook bubble cabin cactus camel candle canyon carrot castle cedar cello cherry chess cider cinder clover "
-    "cobalt comet copper coral cotton cougar crane crater cricket crystal daisy dawn delta desert dingo dolphin dragon drum "
-    "eagle ember falcon fern fiddle fig finch flint forest fossil fox frost garden garnet gecko ginger glacier glade goose "
-    "granite grape gravel harbor hazel heron hickory honey hornet island ivory jade jasmine jelly juniper kayak kettle kiwi "
-    "koala lagoon lantern lark lava lemon lilac lily lime linen lizard llama lobster lotus lynx mango maple marble marsh "
-    "meadow melon meteor mint mist moose moss moth mountain nectar nickel nutmeg oak oasis ocean olive onyx orchid otter owl "
-    "panda papaya parrot peach pebble pecan pepper pine plum pond poppy prairie puffin quail quartz quill rabbit radish "
-    "raven reef river robin rocket rose ruby saffron sage salmon sandal satin scarab shell sierra silver sparrow spruce "
-    "squid star stone storm sugar summit sunset swan thistle thunder tiger timber topaz tulip tundra turtle valley velvet "
-    "violet walnut walrus willow wolf wren yarrow zebra zephyr"
-).split()
-
 JOIN_MESSAGES = {
     "refused_connection": "Nobody is hosting at that address and port. Check both, and that your friend pressed Host.",
     "no_answer": "No answer from that address. Your friend's router port may not be open: they should check the status "
                  "line on their Host screen.",
-    "fingerprint": "This isn't your friend's PC, or their game was reinstalled. Ask for a new invite code.",
-    "password": "Wrong password.",
+    "fingerprint": "That isn't the PC this game expected (its certificate is different). If your friend reinstalled the game, "
+                   "pick their game from the list again.",
+    # round RLY3: the host's table decides who comes in
+    "declined": "{text} said no.",
+    "host_no_answer": "{text} didn't answer in time. Ask them to look at their screen, then try again.",
+    "busy": "Several people are asking to join that game right now. Try again in a moment.",
     "full": "That game already has two players.",
     "deck": "The host could not use your deck: {text}",
+    "needs_deck": "That game isn't a draft: choose your deck first, then join again.",     # round RLY3
     "version": "Your friend's copy of the game is too different from yours to play together ({text}). Update both.",
     "tls": "The encrypted connection could not be set up ({text}).",
     "closed": "Your friend's game closed the connection before the game started.",
@@ -80,7 +70,7 @@ JOIN_MESSAGES = {
     "watch_full": "{text}",
     "lost": "The connection to your friend's game was lost and could not be made again in time.",
     # round MP2d: through a relay
-    "relay_no_room": "Your friend's game isn't at the relay (it may have closed, or the invite code is old).",
+    "relay_no_room": "That game isn't on the relay any more (it may have started or closed).",
     "relay_no_answer": "The relay found your friend's game, but their game didn't answer. Try again in a moment.",
     "relay_busy": "Too many people are joining your friend's game at once. Try again in a moment.",
     "relay_version": "The relay is a different version from this game ({text}).",
@@ -109,10 +99,6 @@ NOT_REACHABLE_V4 = ("0.0.0.0/8", "10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8", "
                     "192.168.0.0/16")
 
 
-class InviteError(ValueError):
-    """An invite code that can't be read; the message says why in plain words."""
-
-
 class NetRefused(Exception):
     """The host turned us away (or never answered). `reason` is a JOIN_MESSAGES key; str() is the plain-words message."""
 
@@ -138,13 +124,7 @@ def upnp_line(result, port):
     return text.format(port=port), colour
 
 
-# ---- passwords, names, addresses -----------------------------------------------------------------------------------
-def make_password(rng=None):
-    """Three words and two digits, e.g. 'otter-lamp-river-42'. Uses the system's secure random source."""
-    rng = rng or secrets.SystemRandom()
-    return "-".join([rng.choice(WORDS) for _ in range(3)] + ["%02d" % rng.randrange(100)])
-
-
+# ---- names, addresses -----------------------------------------------------------------------------------------------
 def clean_name(text):
     """A player name as the host will show it: no control characters, at most NAME_MAX characters."""
     s = "".join(" " if ch.isspace() else ch for ch in (text or ""))
@@ -267,64 +247,74 @@ def tailscale_address():
     return None
 
 
-# ---- invite codes ----------------------------------------------------------------------------------------------------
-def make_invite(address, port, fingerprint, password, room=None, fmt=None, rules=(), draft=False):
-    """Round MP2d: with `room`, address and port are the relay's (relay/manticore_relay.py) and room is the host's room there.
-    Round MP3a: `fmt` (the game's format, formats.py key) and `rules` (house_rules keys) let the guest's table check its deck
-    before it connects. A Commander game with no rules writes neither, so its code is what it was."""
-    data = {"a": address, "p": int(port), "f": fingerprint, "w": password}
-    if room:
-        data["m"] = room
-    if fmt and fmt != "commander":
-        data["g"] = fmt
-    if rules:
-        data["r"] = list(rules)
-    if draft:
-        data["d"] = 1                                       # round CD5: the host is drafting first (no deck to choose)
-    body = json.dumps(data, separators=(",", ":"))
-    return INVITE_PREFIX + base64.urlsafe_b64encode(body.encode("utf-8")).decode("ascii").rstrip("=")
+# ---- round RLY3: the relay's list of games ----------------------------------------------------------------------------
+LIST_MESSAGES = {
+    "unreachable": "Can't reach the relay ({text}). Check your internet connection.",
+    "old_relay": "This relay can't list games yet (it is an older version). Ask whoever runs it to update it.",
+    "bad": "The relay sent something this game doesn't understand ({text}).",
+}
 
 
-def read_invite(code):
-    """{"address", "port", "fingerprint", "password"} from an invite code, or InviteError saying what's wrong with it."""
-    s = "".join((code or "").split())                     # chat programs break long lines; spaces and newlines don't matter
-    if not s:
-        raise InviteError("Paste the invite code your friend sent you.")
-    i = s.find(INVITE_PREFIX)
-    if i < 0:
-        raise InviteError("That isn't an invite code. It starts with %s" % INVITE_PREFIX)
-    body = s[i + len(INVITE_PREFIX):]
+def list_games(relay_address, relay_port, timeout=CONNECT_SECONDS):
+    """The games the relay lists, newest first (relay clean_listing's fields plus "room" and "age"). NetRefused-free: raises
+    ListError with `reason` one of LIST_MESSAGES' keys and a plain message as str()."""
+    import relay_agent
     try:
-        raw = base64.urlsafe_b64decode(body + "=" * (-len(body) % 4))
-        data = json.loads(raw.decode("utf-8"))
-    except (binascii.Error, ValueError, UnicodeDecodeError):
-        raise InviteError("The invite code is damaged or cut short. Copy it again, all of it.") from None
-    if not isinstance(data, dict):
-        raise InviteError("The invite code is damaged. Copy it again, all of it.")
-    address, port, fp, pw = data.get("a"), data.get("p"), data.get("f"), data.get("w")
-    if not isinstance(address, str) or validate_address(address):
-        raise InviteError("The invite code has no usable address. Ask your friend to type their address on the Host screen.")
-    port, problem = validate_port(port)
-    if problem:
-        raise InviteError("The invite code's port is wrong: " + problem)
-    if not isinstance(fp, str) or not re.fullmatch(r"[0-9a-f]{64}", fp):
-        raise InviteError("The invite code is damaged (its fingerprint is wrong). Copy it again, all of it.")
-    if not isinstance(pw, str) or not pw:
-        raise InviteError("The invite code has no password in it.")
-    room = data.get("m")
-    if room is not None and (not isinstance(room, str) or not re.fullmatch(r"[A-Za-z0-9_-]{6,40}", room)):
-        raise InviteError("The invite code is damaged (its relay room is wrong). Copy it again, all of it.")
-    inv = {"address": address.strip(), "port": port, "fingerprint": fp, "password": pw}
-    import formats                                          # round MP3a: the game's format (none = Commander, as before 3)
-    g = data.get("g")
-    inv["format"] = formats.normal(g) if isinstance(g, str) else formats.DEFAULT
-    r = data.get("r")
-    inv["rules"] = tuple(x for x in r if isinstance(x, str)) if isinstance(r, list) else ()
-    if room:
-        inv["room"] = room                                  # round MP2d: through a relay
-    if data.get("d") == 1:
-        inv["draft"] = True                                 # round CD5: the host is drafting first (absent for a game)
-    return inv
+        games = relay_agent.list_games(relay_address, relay_port, timeout)
+    except relay_agent.ListError as e:
+        raise ListError(e.reason, e.text) from None
+    out = []
+    for g in games:
+        fp, room = g.get("fp"), g.get("room")
+        if not (isinstance(fp, str) and re.fullmatch(r"[0-9a-f]{64}", fp)
+                and isinstance(room, str) and re.fullmatch(r"[A-Za-z0-9_-]{6,40}", room)):
+            continue
+        out.append(g)
+    return out
+
+
+class ListError(Exception):
+    def __init__(self, reason, text=""):
+        self.reason, self.text = reason, text or ""
+        super().__init__(LIST_MESSAGES.get(reason, LIST_MESSAGES["bad"]).format(text=(text or reason)[:200]))
+
+
+def game_words(fmt, players, ai=0, draft=False, rules=()):
+    """One line about a hosted game for the relay's list: "Commander - 2 players", "Brawl - 4 players (1 AI)",
+    "Commander Draft - up to 4 players". Never the host's address."""
+    import formats
+    name = formats.name(formats.normal(fmt)) if fmt else formats.name(formats.DEFAULT)
+    if draft:
+        text = ("%s - up to %d players" if "draft" in name.lower() else "Draft: %s - up to %d players") % (name, players)
+    else:
+        text = "%s - %d players" % (name, players) + (" (%d AI)" % ai if ai else "")
+    if rules:
+        try:
+            import house_rules
+            text += " - " + ", ".join(house_rules.RULES[r].name if r in house_rules.RULES else r for r in rules)
+        except Exception:
+            text += " - house rules"
+    return text[:60]
+
+
+def game_listing(name, fingerprint_hex, code, fmt=None, rules=(), draft=False, players=2, ai=0, free=1, playing=False,
+                 watchers=0):
+    """Round RLY3: what the relay's list shows about a hosted game (relay clean_listing keeps exactly these)."""
+    import formats
+    return {"name": clean_name(name) or "Host", "game": game_words(fmt, players, ai, draft, rules),
+            "fmt": formats.normal(fmt) if fmt else formats.DEFAULT, "rules": list(rules or ())[:4], "draft": bool(draft),
+            "state": "playing" if playing else "open", "free": max(0, min(7, int(free))),
+            "watch": bool(playing and not draft and watchers < 4), "fp": fingerprint_hex, "code": (code or "")[:16],
+            "proto": PROTOCOL_V}
+
+
+def joinable(game, my_code=None):
+    """Round RLY3: (can join, can watch, why not) for one game of the list, as this copy sees it."""
+    if game.get("proto") != PROTOCOL_V:
+        return False, False, "a different version of the game"
+    if game.get("state") == "open":
+        return (game.get("free", 0) > 0), False, ("" if game.get("free", 0) > 0 else "full")
+    return False, bool(game.get("watch")), ("" if game.get("watch") else "playing")
 
 
 # ---- the host's certificate --------------------------------------------------------------------------------------------
@@ -354,7 +344,7 @@ def keytool_for(java):
 
 def ensure_host_cert(folder, java):
     """The host's certificate: made once per install (an EC P-256 key, 10 years) and kept in <folder>/net/, so the fingerprint
-    in an old invite code still identifies this PC. Its keystore password is random and kept beside it: it protects nothing
+    a friend's table remembers still identifies this PC. Its keystore password is random and kept beside it: it protects nothing
     a person types, it only satisfies the PKCS12 format. Returns a HostCert; raises CertError with a plain message."""
     net = os.path.join(folder, "net")
     p12, pass_file, der_file = (os.path.join(net, n) for n in ("host.p12", "host_pass.txt", "host_cert.der"))
@@ -512,9 +502,9 @@ def connect_tls(address, port, expected_fp=None, timeout=CONNECT_SECONDS, room=N
         note("tls", True, t)
     if expected_fp is not None:
         got = fingerprint(sock.getpeercert(binary_form=True) or b"")
-        # round NETLOG1b (review G2): the expected one may come from the invite code, an earlier game with this address
-        # (a join typed by hand) or this game's first connection (a reconnect) - the attempt says which
-        source = getattr(log, "fingerprint_from", None) or "the invite code"
+        # round NETLOG1b (review G2): the expected one may come from the relay's list (round RLY3; it was the invite code), an
+        # earlier game with this address (a join typed by hand) or this game's first connection (a reconnect) - the attempt says which
+        source = getattr(log, "fingerprint_from", None) or "the relay's list"
         if got != expected_fp.lower():
             note("fingerprint", False, time.monotonic(), "the host's certificate is %s..., %s says %s..."
                  % (got[:16], source, expected_fp.lower()[:16]))
@@ -540,20 +530,20 @@ def close_socket(sock):
         pass
 
 
-def hello_line(name, password, code, deck_name, dck_text, fmt=None):
+def hello_line(name, code, deck_name, dck_text, fmt=None):
     """Round MP3a: `fmt` is the deck's format, for the connection log only - NetHost reads the format from the .dck text."""
     deck = {"name": deck_name or "Deck", "dck": dck_text or ""}
     if fmt:
         deck["format"] = fmt
     # round CD5: "drafts" says this copy can join a draft (a host that is drafting takes this hello as a draft join, without
     # the deck - a copy from before online drafts is told to update instead of waiting for ever)
-    return json.dumps({"c": "hello", "v": PROTOCOL_V, "name": clean_name(name) or "Guest", "password": password,
+    return json.dumps({"c": "hello", "v": PROTOCOL_V, "name": clean_name(name) or "Guest",
                        "code": code or "", "deck": deck, "drafts": True}) + "\n"
 
 
-def draft_hello_line(name, password, code):
+def draft_hello_line(name, code):
     """Round CD5: joining a friend's draft - a hello with no deck (the deck is drafted, and sent at the end, checked by the host)."""
-    return json.dumps({"c": "hello", "v": PROTOCOL_V, "name": clean_name(name) or "Guest", "password": password,
+    return json.dumps({"c": "hello", "v": PROTOCOL_V, "name": clean_name(name) or "Guest",
                        "code": code or "", "draft": True}) + "\n"
 
 
@@ -562,9 +552,9 @@ def rejoin_line(token):
     return json.dumps({"c": "rejoin", "v": PROTOCOL_V, "token": token or ""}) + "\n"
 
 
-def watch_line(name, password, code=""):
+def watch_line(name, code=""):
     """Round MP2: someone who wants to watch the game (no deck, no seat)."""
-    return json.dumps({"c": "watch", "v": PROTOCOL_V, "name": clean_name(name) or "Spectator", "password": password,
+    return json.dumps({"c": "watch", "v": PROTOCOL_V, "name": clean_name(name) or "Spectator",
                        "code": code or ""}) + "\n"
 
 

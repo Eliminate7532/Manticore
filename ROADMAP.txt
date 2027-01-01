@@ -9,17 +9,16 @@ WHERE THINGS STAND (4 Nov 2026; Round RM3, the top updated by RC16) - one page. 
 How to keep it current: a round or release that lands adds its [x] line below AND moves its line here (NOW -> done, NEXT -> NOW).
 Sources: the task list (claude/tasks, `ledger.py list`), claude/BIG_PICTURE_2026-11-03.md, claude/DECISIONS_2026-11-03.md.
 --------------------------------------------------------------------------------------------------------------------------------
-LATEST RELEASE: 0.28.53.17 (12 Nov; v0.28.53.17 = main b2268032: the Singles gallery, the right panels, the multiplayer spell stop,
-  RESUME1/2, ARCH1; .16's Adventure work with it) - Project claude/RELEASE_0.28.53.17_2026-11-08.md, RELEASE_0.28.53.16B_2026-11-07.md.
-NOW (13 Nov - release 0.28.53.18, Karl 12 Nov 21:51 CST "build all, send to workers", 22:21 "Go with option 2"):
-  - RC18 (task rc18; waits for Karl's Windows run and tools/release.py): claude/rc-0.28.53.18 from main - TESTLEAK1, CHIPS-PT1 +
-    FOCUS-PT1, RANDOM-MINE, RENAME1, HOST-DECK1, TOKENS-ART1, the Commander deck editor (EDIT1+2), SEALED1, INTAKE2, FB3 (Forge
-    a2643644, Star Trek 457/457); 30 Dec: FB4 (Forge 0d5b72f9), the long commander name fix, the free relay; one bridge jar. Project claude/RELEASE_0.28.53.18_2026-11-12.md.
+LATEST RELEASE: 0.28.53.18 (31 Dec; main 831b4a17: the Commander deck editor, Sealed, Rename, token art, Forge 0d5b72f9, the free
+  relay) - Project claude/FB4_2026-12-30.md, claude/RELEASE_0.28.53.18_2026-11-12.md.
+NOW (31 Dec - Karl: "yes prepare for simplified online play"):
+  - 0.28.53.19, branch claude/rc-0.28.53.19 (waits for Karl's Windows run and tools/release.py): RLY3 + RLY3b - no invite codes or
+    passwords, the relay's list of games, the host lets each person in. Project claude/RELEASE_0.28.53.19_2026-12-31.md.
 NEXT (queued on the task list):
   - Two-Headed Giant (team0, team1, twohg1) and Google sync (sync1-3): Karl, 12 Nov 22:21, a later release. ors1 (online soak
-    tooling). RLY3 waits for the relay's rebuild (LATER, A).
+    tooling).
 LATER (claude/BIG_PICTURE_2026-11-03.md section 6):
-  - A: the relay on Oracle's Always Free tier (DONE 30 Dec 2026: manticore-relay-free, 64.181.210.14:36900), then RLY3 (no invite codes or passwords; protocol 4; branch claude/rly3) -
+  - A: the relay on Oracle's Always Free tier (DONE 30 Dec 2026: manticore-relay-free, 64.181.210.14:36900), then RLY3 (in 0.28.53.19) -
     Karl, 3 Nov 10:25: "A will be done later"; reminder 23 Nov 10:00 CST (claude/RLY1_2026-11-02.md, RLY2_RLY3_2026-11-02.md).
   - D before C: more testers (15 of 17 reports since 27 Oct may be Karl's), then the AI pillar (combo, interaction).
   - Google sign-in and sync, SYNC0-SYNC3, not queued (claude/GOOGLE_SYNC_OUTLINE_2026-11-03.md).

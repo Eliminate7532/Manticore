@@ -20,7 +20,7 @@ from unittest import mock
 import forge_client as fc
 import forge_net as fn
 import net_log
-from tests.test_netlog1 import TlsHost, make_cert
+from tests.test_netlog1 import TlsHost, make_cert, old_invite
 from tools import net_selftest as st
 
 PASSWORD = "qzxv-wkjp-ymrt-58"
@@ -174,7 +174,7 @@ class BackgroundAddressTests(TempFolder):
 class HarvestTests(TempFolder):
     def session(self):
         cert = fn.HostCert(os.path.join(self.tmp, "host.p12"), "storepass", "cd" * 32)
-        s = fc.HostSession("me.dck", "Karl", 36800, PASSWORD, cert, "guest.dck", upnp=False, code="c0de", seed=1)
+        s = fc.HostSession("me.dck", "Karl", 36800, cert, "guest.dck", upnp=False, code="c0de", seed=1)
         s.stderr_path = os.path.join(self.tmp, "forge_engine.log")
         s._attempt = net_log.Attempt("host", with_interfaces=False, port=36800)
         s._harvest_mono = time.monotonic()
@@ -204,9 +204,9 @@ class HarvestTests(TempFolder):
         self.assertRegex(read(self.tmp), r"engine: nethost: no hello from .*\(copied late: written between \+\d+\.\d s and "
                                          r"\+\d+\.\d s\)")
         with open(s.stderr_path, "a") as f:
-            f.write("nethost: 5 wrong passwords from /198.51.100.9; ignoring it for 60 s\n")
+            f.write("nethost: Erik asks to play; waiting for the host's answer\n")
         s._harvest_nethost()                                    # a moment later: not late
-        line = [x for x in read(self.tmp).splitlines() if "wrong passwords" in x][0]
+        line = [x for x in read(self.tmp).splitlines() if "asks to play" in x][0]
         self.assertNotIn("copied late", line)
 
     def test_poll_copies_on_its_own_without_a_message(self):
@@ -359,11 +359,11 @@ class RotationTests(TempFolder):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
-# R8: broken invite codes
+# R8: broken invite codes (round RLY3: there are no invite codes any more, but net_log still leaves an old one out)
 # ---------------------------------------------------------------------------------------------------------------------
 class InviteRedactTests(unittest.TestCase):
     def test_the_words_after_a_whole_code_stay(self):
-        code = fn.make_invite("203.0.113.7", 36800, "ab" * 32, PASSWORD)
+        code = old_invite("203.0.113.7", 36800, "ab" * 32, PASSWORD)
         self.assertEqual(net_log.redact("pasted " + code + " then pressed Join"),
                          "pasted MANT1-<invite code left out> then pressed Join")
         broken = code[:50] + "\n" + code[50:100] + " " + code[100:]
@@ -371,7 +371,7 @@ class InviteRedactTests(unittest.TestCase):
                          "pasted MANT1-<invite code left out> then pressed Join")
 
     def test_a_cut_short_code_takes_what_follows_with_it(self):
-        code = fn.make_invite("203.0.113.7", 36800, "ab" * 32, PASSWORD)
+        code = old_invite("203.0.113.7", 36800, "ab" * 32, PASSWORD)
         out = net_log.redact("pasted " + code[:60] + " " + code[60:-5] + " more words")
         self.assertEqual(out, "pasted MANT1-<invite code left out>")
 
@@ -385,7 +385,7 @@ class FingerprintSourceTests(TempFolder):
         h = TlsHost(make_cert(self.tmp))
         self.addCleanup(h.close)
         with self.assertRaises(fn.NetRefused):
-            fc.NetSession("127.0.0.1", h.port, "Sam", PASSWORD, "Deck", "", fingerprint="0" * 64,
+            fc.NetSession("127.0.0.1", h.port, "Sam", "Deck", "", fingerprint="0" * 64,
                           fingerprint_from="remembered").start()
         text = read(self.tmp)
         self.assertIn("fingerprint: from this table's memory of 127.0.0.1:%d from an earlier game (0000" % h.port, text)
@@ -396,7 +396,7 @@ class FingerprintSourceTests(TempFolder):
     def test_a_reconnect_names_the_first_connection(self):
         h = TlsHost(make_cert(self.tmp))
         self.addCleanup(h.close)
-        s = fc.NetSession("127.0.0.1", h.port, "Sam", PASSWORD, "Deck", "", fingerprint="0" * 64)
+        s = fc.NetSession("127.0.0.1", h.port, "Sam", "Deck", "", fingerprint="0" * 64)
         s._attempt = net_log.Attempt("join", with_interfaces=False, port=h.port)
         s._peer_fp = "1" * 64                                    # seen on the game's first connection
         with self.assertRaises(fn.NetRefused):
@@ -407,8 +407,8 @@ class FingerprintSourceTests(TempFolder):
         base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         with open(os.path.join(base, "forge_table.py"), encoding="utf-8") as f:
             src = f.read()
-        self.assertEqual(src.count('fingerprint_from="remembered" if by_hand else "invite"'), 3)   # join, watch (round CD5:
-        # and joining a draft)
+        self.assertEqual(src.count('fingerprint_from="remembered" if by_hand else "list"'), 3)   # join, watch (round CD5:
+        # and joining a draft; round RLY3: "list" - the relay's list of games, which replaced the invite code)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -426,7 +426,7 @@ class HostStartTests(TempFolder):
                         break
             '''))
         cert = fn.HostCert(os.path.join(self.tmp, "host.p12"), "storepass", "cd" * 32)
-        s = fc.HostSession("me.dck", "Karl", 36800, PASSWORD, cert, "guest.dck", upnp=False, code="c0de", seed=1)
+        s = fc.HostSession("me.dck", "Karl", 36800, cert, "guest.dck", upnp=False, code="c0de", seed=1)
         s.command = [sys.executable, script]
         s.stderr_path = os.path.join(self.tmp, "forge_engine.log")
 

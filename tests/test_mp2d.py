@@ -201,17 +201,6 @@ class RelayTests(unittest.TestCase):
 
 
 class InviteTests(unittest.TestCase):
-    def test_a_room_goes_through_the_invite_code(self):
-        code = fn.make_invite("relay.example.com", 36900, "ab" * 32, "pw-1", room="k3x9q2m7pa")
-        inv = fn.read_invite(code)
-        self.assertEqual((inv["address"], inv["port"], inv["room"]), ("relay.example.com", 36900, "k3x9q2m7pa"))
-        self.assertNotIn("room", fn.read_invite(fn.make_invite("203.0.113.7", 36800, "ab" * 32, "pw-1")))
-        import base64
-        body = json.dumps({"a": "relay.example.com", "p": 36900, "f": "ab" * 32, "w": "pw", "m": "x y"})
-        bad = fn.INVITE_PREFIX + base64.urlsafe_b64encode(body.encode()).decode().rstrip("=")
-        with self.assertRaises(fn.InviteError):
-            fn.read_invite(bad)
-
     def test_relay_messages(self):
         for reason in ("relay_no_room", "relay_no_answer", "relay_busy"):
             self.assertNotIn("{", fn.join_message(reason))
@@ -250,41 +239,47 @@ class TableTests(TempDecks):
             return s
         cert = fn.HostCert(os.path.join(self.tmp, "x.p12"), "sp", "cd" * 32)
         with mock.patch.object(fn, "ensure_host_cert", return_value=cert), mock.patch.object(fc, "HostSession", side_effect=fake_host):
-            self.assertIsNone(gui.host_game(gui.menu.mine, "Karl", 36800, "pw-123", True, relay=("relay.example.com", 36900)))
+            self.assertIsNone(gui.host_game(gui.menu.mine, "Karl", 36800, True, relay=("relay.example.com", 36900)))
         self.assertEqual(made["relay"], ("relay.example.com", 36900))
         self.assertEqual(gui.online_prefs.get("relay"), "relay.example.com:36900")
         self.assertTrue(gui.online_prefs.get("use_relay"))
-        # the Host screen: no invite until the room is open, then the relay's address and the room
+        # the Host screen (round RLY3: no invite code): no address to give; the game goes on the relay's list
         s = gui.session
         s.relay_status = lambda: ("connecting", None, None)
         s.handle({"t": "hosting", "port": 36800, "bind": "127.0.0.1"})
         frame(gui, 1)
-        self.assertIsNone(gui.hosting_wait.invite())
+        self.assertNotIn("copy_address", [n for _r, n in gui.hosting_wait.buttons])
         s.relay_status = lambda: ("ready", "k3x9q2m7pa", None)
-        inv = fn.read_invite(gui.hosting_wait.invite())
-        self.assertEqual((inv["address"], inv["port"], inv["room"], inv["password"]), ("relay.example.com", 36900, "k3x9q2m7pa",
-                                                                                         "pw-123"))
+        frame(gui, 1)
+        self.assertNotIn("copy_address", [n for _r, n in gui.hosting_wait.buttons])
         self.assertIn("Connected to the relay", onl.relay_line(("ready", "k3x9q2m7pa", None), s.relay)[0])
+        self.assertNotIn("k3x9q2m7pa", onl.relay_line(("ready", "k3x9q2m7pa", None), s.relay)[0])
         self.assertIn("refused", onl.relay_line(("failed", None, "the relay refused this game (taken)"), s.relay)[0])
 
     def test_join_passes_the_room_on(self):
+        """Round RLY3: a game picked from the relay's list - the relay's address, the game's room and fingerprint."""
         gui = self.idle_gui()
-        gui.menu.press(gui, "join_online")
-        d = gui.modal
-        d.fields["code"].set(fn.make_invite("relay.example.com", 36900, "ab" * 32, "pw-12", room="k3x9q2m7pa"))
+        gui.online_prefs["relay"] = "relay.example.com:36900"
+        game = fn.game_listing("Karl", "ab" * 32, "c", players=2, free=1)
+        game.update(room="k3x9q2m7pa", age=3)
+        with mock.patch.object(fn, "list_games", return_value=[game]):
+            gui.menu.press(gui, "join_online")
+            d = gui.modal
+            self.assertTrue(wait_for(lambda: d.games.games is not None, 5))
         d.fields["name"].set("Sam")
         got = {}
 
-        def fake_make(entry, name, address, port, password, fp, by_hand=False, watch=False, room=None):
-            got.update(address=address, port=port, room=room)
+        def fake_make(entry, name, address, port, fp, by_hand=False, watch=False, room=None):
+            got.update(address=address, port=port, room=room, fp=fp, by_hand=by_hand)
             return None, "stop"
         with mock.patch.object(gui, "make_guest_session", side_effect=fake_make):
-            press_button(gui, d, "join")
-        self.assertEqual(got, {"address": "relay.example.com", "port": 36900, "room": "k3x9q2m7pa"})
+            press_button(gui, d, "join:k3x9q2m7pa")
+        self.assertEqual(got, {"address": "relay.example.com", "port": 36900, "room": "k3x9q2m7pa", "fp": "ab" * 32,
+                               "by_hand": False})
 
     def test_a_relayed_session_never_remembers_the_relay_as_the_host(self):
         gui = self.idle_gui()
-        s = fc.NetSession("relay.example.com", 36900, "Sam", "pw", "Deck", "x", room="k3x9q2m7pa")
+        s = fc.NetSession("relay.example.com", 36900, "Sam", "Deck", "x", room="k3x9q2m7pa")
         before = dict(gui.online_prefs.get("known_hosts") or {})
         gui._note_known_host(s)
         self.assertEqual(dict(gui.online_prefs.get("known_hosts") or {}), before)
@@ -315,8 +310,8 @@ class LiveTests(unittest.TestCase):
         relay = RelayThread()
         self.addCleanup(relay.stop)
         port = free_port()
-        h = fc.HostSession(self.host_deck, "Karl", port, "pw-live-4", self.cert, os.path.join(self.tmp, "guest.dck"),
-                           upnp=True, code="hostcode", seed=9, relay=("127.0.0.1", relay.port))
+        h = fc.HostSession(self.host_deck, "Karl", port, self.cert, os.path.join(self.tmp, "guest.dck"),
+                           upnp=True, code="hostcode", seed=9, relay=("127.0.0.1", relay.port), auto_admit=True)
         self.assertEqual((h.bind, h.upnp_wanted), ("127.0.0.1", False))      # nothing listens on the internet side
         h.stderr_path = os.path.join(self.tmp, "host.log")
         h.start()
@@ -325,10 +320,10 @@ class LiveTests(unittest.TestCase):
         self.assertTrue(wait_for(lambda: (h.relay_status() or ("",))[0] == "ready", 10, pump=[h]), h.relay_status())
         room = h.relay_status()[1]
         with self.assertRaises(fn.NetRefused) as cm:                          # the wrong PC behind the room: refused by TLS
-            fc.NetSession("127.0.0.1", relay.port, "Eve", "pw-live-4", "x", "x", fingerprint="0" * 64, room=room).start()
+            fc.NetSession("127.0.0.1", relay.port, "Eve", "x", "x", fingerprint="0" * 64, room=room).start()
         self.assertEqual(cm.exception.reason, "fingerprint")
         with open(self.guest_deck, encoding="utf-8") as f:
-            g = fc.NetSession("127.0.0.1", relay.port, "Sam", "pw-live-4", "Veyran", f.read(), fingerprint=self.cert.fingerprint,
+            g = fc.NetSession("127.0.0.1", relay.port, "Sam", "Veyran", f.read(), fingerprint=self.cert.fingerprint,
                               code="guestcode", room=room)
         g.start()
         self.addCleanup(g.close)

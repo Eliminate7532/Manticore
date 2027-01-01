@@ -132,7 +132,7 @@ class SoakToolTests(unittest.TestCase):
 class SessionTests(unittest.TestCase):
     def host(self, **kw):
         cert = fn.HostCert("x.p12", "sp", "ab" * 32)
-        return fc.HostSession("me.dck", "Karl", 36800, "pw", cert, "guest.dck", upnp=False, **kw)
+        return fc.HostSession("me.dck", "Karl", 36800, cert, "guest.dck", upnp=False, **kw, auto_admit=True)
 
     def test_the_journal_and_the_resume_arguments(self):
         h = self.host(journal_path="/s/cmds.jsonl", seed=7, ai_paths=["/s/ai_1.dck"],
@@ -230,7 +230,7 @@ class TableTests(TempDecks):
         names = [n for _r, n in d.buttons]
         self.assertNotIn("toggle_resume", names)
         self.assertIn("discard_saved", names)
-        msg = gui._host_saved_game(d.saved[:2], 36800, "pw", False, None)
+        msg = gui._host_saved_game(d.saved[:2], 36800, False, None)
         self.assertIn("different version", msg)
 
     def test_a_saved_game_opens_the_dialog_even_with_a_deck_problem(self):
@@ -255,7 +255,7 @@ class TableTests(TempDecks):
             return s
         cert = fn.HostCert(os.path.join(self.tmp, "x.p12"), "sp", "cd" * 32)
         with mock.patch.object(fn, "ensure_host_cert", return_value=cert), mock.patch.object(fc, "HostSession", side_effect=fake_host):
-            self.assertIsNone(gui.host_game(gui.menu.mine, "Karl", 36800, "pw-123", False))
+            self.assertIsNone(gui.host_game(gui.menu.mine, "Karl", 36800, False))
         folder = gui.online_save_folder
         self.assertEqual(made["journal_path"], online_save.journal_path(folder))
         s = gui.session
@@ -278,7 +278,7 @@ class TableTests(TempDecks):
         gui = self.idle_gui()
         cert = fn.HostCert(os.path.join(self.tmp, "x.p12"), "sp", "cd" * 32)
         with mock.patch.object(fn, "ensure_host_cert", return_value=cert), mock.patch.object(fc, "HostSession", FakeHostSession):
-            gui.host_game(gui.menu.mine, "Karl", 36800, "pw-123", False)
+            gui.host_game(gui.menu.mine, "Karl", 36800, False)
         folder = gui.online_save_folder
         self.assertTrue(os.path.isdir(folder))
         gui.cancel_hosting()
@@ -296,7 +296,7 @@ class TableTests(TempDecks):
             return s
         cert = fn.HostCert(os.path.join(self.tmp, "x.p12"), "sp", "cd" * 32)
         with mock.patch.object(fn, "ensure_host_cert", return_value=cert), mock.patch.object(fc, "HostSession", side_effect=fake_host):
-            self.assertIsNone(gui.host_game(None, "Karl", 36800, "pw-9", False, resume=(folder, online_save.read_meta(folder))))
+            self.assertIsNone(gui.host_game(None, "Karl", 36800, False, resume=(folder, online_save.read_meta(folder))))
         s = gui.session
         self.assertEqual(s.seed, 7)
         self.assertEqual(s.name, "Karl")
@@ -346,9 +346,9 @@ class LiveTests(unittest.TestCase):
         shutil.rmtree(cls.tmp, ignore_errors=True)
 
     def host(self, port, journal, **kw):
-        h = fc.HostSession(kw.pop("deck", self.decks["Lathril"]), "Karl", port, "pw-live-5", self.cert,
+        h = fc.HostSession(kw.pop("deck", self.decks["Lathril"]), "Karl", port, self.cert,
                            os.path.join(self.tmp, "guest_%d.dck" % port), upnp=False, bind="127.0.0.1", code="hostcode",
-                           journal_path=journal, **kw)
+                           journal_path=journal, **kw, auto_admit=True)
         h.stderr_path = os.path.join(self.tmp, "host_%d.log" % port)
         h.start()
         self.addCleanup(h.close)
@@ -357,7 +357,7 @@ class LiveTests(unittest.TestCase):
 
     def guest(self, port):
         with open(self.decks["Veyran"], encoding="utf-8") as f:
-            g = fc.NetSession("127.0.0.1", port, "Sam", "pw-live-5", "Veyran", f.read(), fingerprint=self.cert.fingerprint,
+            g = fc.NetSession("127.0.0.1", port, "Sam", "Veyran", f.read(), fingerprint=self.cert.fingerprint,
                               code="guestcode")
         g.start()
         self.addCleanup(g.close)

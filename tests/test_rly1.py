@@ -110,6 +110,29 @@ class InviteTextTests(unittest.TestCase):
         self.assertNotIn("add_argument('--invite'", src)
 
 
+class TicketTests(unittest.TestCase):
+    """Round RLY3b: a join ticket instead of an invite code."""
+    GAME = {"name": "Karl", "state": "open", "room": "room12345", "fp": "a" * 64, "fmt": "brawl", "draft": False}
+
+    def ticket(self, **k):
+        return net_guest_bot.read_ticket(json.dumps(dict({"address": "relay.example.org", "port": 36900}, **k)))
+
+    def test_the_host_is_found_on_the_relays_list(self):
+        t = net_guest_bot.find_on_list(self.ticket(host="Karl"), [dict(self.GAME, name="Sam"), self.GAME, dict(self.GAME, state="playing")])
+        self.assertEqual((t["room"], t["fingerprint"], t["format"]), ("room12345", "a" * 64, "brawl"))
+
+    def test_no_game_two_games_or_another_pc_are_refused(self):
+        for games, fp in (([], None), ([self.GAME, dict(self.GAME, room="room99999")], None), ([self.GAME], "b" * 64)):
+            with self.assertRaises(ValueError):
+                net_guest_bot.find_on_list(self.ticket(host="Karl", fingerprint=fp), games)
+
+    def test_bad_tickets_are_refused(self):
+        for text in ("MANT1-abc", "[]", '{"port": 1}', '{"address": "a.b", "port": 70000}',
+                     '{"address": "a.b", "port": 5, "room": "room12345"}', '{"address": "a.b", "port": 5, "fingerprint": "zz"}'):
+            with self.assertRaises(ValueError, msg=text):
+                net_guest_bot.read_ticket(text)
+
+
 class CloudInitTests(unittest.TestCase):
     def test_the_committed_file_holds_the_current_relay(self):
         self.assertEqual(make_relay_cloud_init.main(["--check"]), 0)
@@ -129,13 +152,12 @@ class CloudInitTests(unittest.TestCase):
 
 
 class GuestBotJoinFailureTests(unittest.TestCase):
-    """No Forge needed: a join to a port nobody listens on fails in plain words, and the password goes nowhere."""
+    """No Forge needed: a join to a port nobody listens on fails in plain words, and the room goes nowhere."""
 
-    def test_a_closed_port_fails_in_words_and_never_writes_the_password(self):
-        import forge_net
-        password = "secret-otter-%d" % random.randrange(10 ** 6)
+    def test_a_closed_port_fails_in_words_and_never_writes_the_room(self):
+        room = "secretotter%d" % random.randrange(10 ** 6)
         port = online_soak._free_port()
-        code = forge_net.make_invite("127.0.0.1", port, "a" * 64, password)
+        code = json.dumps({"address": "127.0.0.1", "port": port, "fingerprint": "a" * 64, "room": room})
         with tempfile.TemporaryDirectory() as d:
             inv = os.path.join(d, "invite.txt")
             with open(inv, "w", encoding="utf-8") as f:
@@ -157,11 +179,11 @@ class GuestBotJoinFailureTests(unittest.TestCase):
             self.assertFalse(result["joined"])
             self.assertEqual(result["verdict"], "FAIL")
             self.assertTrue(result.get("join_error"))
-            self.assertNotIn(password, buf.getvalue())
+            self.assertNotIn(room, buf.getvalue())
             for root, _dirs, files in os.walk(out):
                 for name in files:
                     with open(os.path.join(root, name), "rb") as f:
-                        self.assertNotIn(password.encode(), f.read(), name)
+                        self.assertNotIn(room.encode(), f.read(), name)
 
 
 class CiMaskTests(unittest.TestCase):
@@ -219,8 +241,7 @@ class CiDropTests(unittest.TestCase):
             ci_drop.bot_args({"command": "anything"})
 
     def test_the_invite_is_taken_masked_and_written_private(self):
-        import forge_net
-        code = forge_net.make_invite("198.51.100.23", 36800, "c" * 64, "lamp-otter-river-77")
+        code = json.dumps({"address": "198.51.100.23", "port": 36800, "fingerprint": "c" * 64, "room": "lamp-otter-river-77"})
         env = ci_drop.seal_bytes(json.dumps({"invite": code, "options": {"minutes": 3}}).encode(), self.pub)
         inv, argf = os.path.join(self.d, "invite.txt"), os.path.join(self.d, "args.json")
         out = io.StringIO()
@@ -256,7 +277,6 @@ class CiDropTests(unittest.TestCase):
         """A bare repository stands in for GitHub: the runner publishes its key, takes an invite, 'plays' (a stand-in bot that
         writes a result naming the address), and pushes back a sealed result and a scrubbed status - nothing in the repository
         ever holds the address or the password in the clear."""
-        import forge_net
         origin = os.path.join(self.d, "origin.git")
         _git(["init", "-q", "--bare", origin], self.d)
         op = os.path.join(self.d, "op")
@@ -275,7 +295,7 @@ class CiDropTests(unittest.TestCase):
         for k, v in (("user.name", "r"), ("user.email", "r@r")):
             _git(["config", k, v], runner)
         address, password = "198.51.100.23", "lamp-otter-river-77"
-        code = forge_net.make_invite(address, 36800, "c" * 64, password)
+        code = json.dumps({"address": address, "port": 36800, "fingerprint": "c" * 64, "room": password})
         seen = []
 
         def bot(cmd):
@@ -349,10 +369,9 @@ class LiveTests(unittest.TestCase):
         cert = fn.ensure_host_cert(tmp, fc.find_java())
         deck = online_soak.build_deck(os.path.join(BASE, "sample_decks", "typal_lathril.txt"), tmp, "host")
         port = online_soak._free_port()
-        password = fn.make_password(random.Random(7))
         extra = {"relay": relay} if relay else {}
-        host = fc.HostSession(deck, "Host", port, password, cert, os.path.join(tmp, "incoming.dck"), upnp=False,
-                              bind="127.0.0.1", code="rly1test", seed=4242, **extra)
+        host = fc.HostSession(deck, "Host", port, cert, os.path.join(tmp, "incoming.dck"), upnp=False,
+                              bind="127.0.0.1", auto_admit=True, listed=True, code="rly1test", seed=4242, **extra)
         host.stderr_path = os.path.join(tmp, "host_engine.log")
         host.start()
         end = time.monotonic() + 120
@@ -362,14 +381,25 @@ class LiveTests(unittest.TestCase):
         self.assertIsNotNone(host.hosting, "NetHost never got ready")
         addr, gport, room, why = online_soak._guest_target(host, port, relay)
         self.assertIsNone(why)
-        return host, fn.make_invite(addr, gport, cert.fingerprint, password, room=room), password
+        ticket = {"address": addr, "port": gport}
+        if relay:
+            ticket["host"] = "Host"                             # round RLY3b: found on the relay's list, as a friend finds it
+            want = lambda: [g for g in fn.list_games(addr, gport) if g["room"] == room]
+            end = time.monotonic() + 20
+            while not want() and time.monotonic() < end:
+                host.poll()
+                time.sleep(0.1)
+            self.assertEqual([g["name"] for g in want()], ["Host"])
+        else:
+            ticket["fingerprint"] = cert.fingerprint
+        return host, json.dumps(ticket), room
 
     def _bot_joins(self, relay=None):
         with tempfile.TemporaryDirectory() as tmp:
             relay_proc = None
             if relay == "start":
                 relay_proc, relay = online_soak.start_local_relay(os.path.join(tmp, "relay.log"))
-            host, invite, password = self._host(tmp, relay)
+            host, invite, room = self._host(tmp, relay)
             stop = threading.Event()
             t = threading.Thread(target=_host_until_over, args=(host, 99, stop), daemon=True)
             t.start()
@@ -389,7 +419,8 @@ class LiveTests(unittest.TestCase):
                 relay_proc.wait(10)
             with open(os.path.join(out, "net_guest_result.json"), encoding="utf-8") as f:
                 result = json.load(f)
-            self.assertNotIn(password, p.stdout + p.stderr)
+            if room:
+                self.assertNotIn(room, p.stdout + p.stderr)
             return p, result
 
     def test_the_guest_bot_joins_directly_and_plays_to_game_over(self):

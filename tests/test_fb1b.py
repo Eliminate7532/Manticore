@@ -90,9 +90,9 @@ class SourceTests(unittest.TestCase):
     def test_the_test_pause_is_off_unless_asked_for(self):
         self.assertIn("static int dropNoticeDelayMs = 0;", self.src)
         cert = types.SimpleNamespace(path="host.p12", password="x", fingerprint="ab")
-        h = fc.HostSession("d.dck", "Karl", 1, "pw", cert, "g.dck", upnp=False)
+        h = fc.HostSession("d.dck", "Karl", 1, cert, "g.dck", upnp=False)
         self.assertNotIn("--drop-notice-delay-ms", h._bridge_args())
-        h = fc.HostSession("d.dck", "Karl", 1, "pw", cert, "g.dck", upnp=False, drop_notice_delay_ms=500)
+        h = fc.HostSession("d.dck", "Karl", 1, cert, "g.dck", upnp=False, drop_notice_delay_ms=500)
         self.assertIn("--drop-notice-delay-ms", h._bridge_args())
 
 

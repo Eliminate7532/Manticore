@@ -36,7 +36,6 @@ import json
 import os
 import random
 import re
-import secrets
 import shutil
 import socket
 import sys
@@ -60,7 +59,6 @@ RELAY_READY_SECONDS = 30         # round RLY1 (--relay): the host's relay agent 
 # (26 Oct soak, game 12: the bot had just answered, and the AIs were still playing their turns when the picture was taken).
 SETTLE_SECONDS = 0.5
 WAIT_FOR_PERSON_SECONDS = 60
-PASSWORD = "otter-lamp-river-42"
 BASICS = {"Plains", "Island", "Swamp", "Mountain", "Forest", "Wastes", "Snow-Covered Plains", "Snow-Covered Island",
           "Snow-Covered Swamp", "Snow-Covered Mountain", "Snow-Covered Forest"}
 
@@ -325,7 +323,7 @@ def _free_port():
 def _guest_target(host, port, relay):
     """Round RLY1: where the guests connect - (address, port, room, None), or (None, None, None, why) when the relay never opened
     the host's room. Direct: the host's own port on 127.0.0.1 (no room). Through a relay (--relay): the relay's address and the
-    room the host's relay agent opened there, as an invite code through a relay says."""
+    room the host's relay agent opened there."""
     if not relay:
         return "127.0.0.1", port, None, None
     end = time.monotonic() + RELAY_READY_SECONDS
@@ -345,11 +343,9 @@ def _guest_target(host, port, relay):
 def run_game(index, rng, out_root, cert, args):
     seed = (args.seed + index) if args.seed is not None else fc.new_seed()
     relay = getattr(args, "relay_addr", None)                     # round RLY1: --relay HOST:PORT
-    # round RLY1: through a relay that may be on the internet, every game gets its own password (PASSWORD is in the source).
-    # Round RELAYPW1: drawn from the system's secure source, never from the seed - the seed is printed (the run's --seed and the
-    # game's index give it), so a seeded password could be worked out by anyone reading the log. Direct 127.0.0.1 games keep
-    # PASSWORD: nothing outside this machine can reach them, and reproducing a game needs only its seed.
-    password = fn.make_password(secrets.SystemRandom()) if relay else PASSWORD
+    # Round RLY3b: no passwords any more. The soak's host lets everyone in by itself (auto_admit), so through a relay that may be on
+    # the internet its game is never on the relay's list (HostSession: auto_admit -> not listed): only someone who knows the
+    # room, drawn from the system's secure source (relay_agent), can ask to come in.
     pool = getattr(args, "pool", None) or soak.deck_pool("sample", getattr(args, "format", "commander"))     # round MP3a
     # --pods (round MP2c): in this share of games the table has 3 or 4 players - 1-3 guests over the network, AI players for
     # the rest. Otherwise 1v1, as before.
@@ -377,7 +373,7 @@ def run_game(index, rng, out_root, cert, args):
         journal = os.path.join(game_dir, "cmds.jsonl")             # round MP2b: NetHost's journal, for --resume
         if relay:
             extra["relay"] = relay
-        host = fc.HostSession(host_dck, "Host", port, password, cert, os.path.join(tmp, "incoming.dck"), upnp=False,
+        host = fc.HostSession(host_dck, "Host", port, cert, os.path.join(tmp, "incoming.dck"), upnp=False, auto_admit=True,
                               bind="127.0.0.1", code="soakhost", seed=seed, record_path=host_rec, journal_path=journal, **extra)
         host.stderr_path = engine_log
         guests = []
@@ -400,7 +396,7 @@ def run_game(index, rng, out_root, cert, args):
             result.via = "relay" if room else "direct"
             for k in range(n_guests):
                 with open(guest_dcks[k], encoding="utf-8") as f:
-                    g = fc.NetSession(g_addr, g_port, "Guest" if k == 0 else "Guest%d" % (k + 1), password, "guest%d" % k,
+                    g = fc.NetSession(g_addr, g_port, "Guest" if k == 0 else "Guest%d" % (k + 1), "guest%d" % k,
                                       f.read(), fingerprint=cert.fingerprint, code="soakguest", record_path=guest_recs[k],
                                       room=room)
                 guests.append(g)
@@ -471,7 +467,7 @@ def run_game(index, rng, out_root, cert, args):
                         and not (host.game_over or any(g.game_over for g in guests)):
                     resume_turn = None
                     got = _resume_game(result, seed, tmp, cert, host, guests, seats, journal, game_dir, extra,
-                                       relay=relay, password=password)
+                                       relay=relay)
                     if got == "later":                    # round RESUME-DIFF: the game wasn't waiting for a person; try later
                         resume_turn = now_turn + 1
                         last_progress = time.monotonic()
@@ -631,7 +627,7 @@ def _wait_for_person(tables, limit=None, settle=None):
     return False
 
 
-def _resume_game(result, seed, tmp, cert, host, guests, seats, journal, game_dir, extra, relay=None, password=PASSWORD):
+def _resume_game(result, seed, tmp, cert, host, guests, seats, journal, game_dir, extra, relay=None):
     """Round MP2b: close the host's engine and every guest, continue the game from NetHost's journal with fresh sessions, and
     compare every table's board with what it was. Returns (host, guests, seats) to play on with, or None (a finding was added)."""
     import replay
@@ -649,7 +645,7 @@ def _resume_game(result, seed, tmp, cert, host, guests, seats, journal, game_dir
     shutil.copyfile(journal, src)
     port = _free_port()
     extra = {k: v for k, v in extra.items() if k != "guests"}
-    h2 = fc.HostSession(host.deck_path, "Host", port, password, cert, os.path.join(tmp, "incoming2.dck"), upnp=False,
+    h2 = fc.HostSession(host.deck_path, "Host", port, cert, os.path.join(tmp, "incoming2.dck"), upnp=False, auto_admit=True,
                         bind="127.0.0.1", code="soakhost", seed=seed, record_path=os.path.join(game_dir, "host_resumed.jsonl"),
                         journal_path=journal, resume={"replay": src, "guests": [(g["seat"], g["name"], g["deck"]) for g in seat_list]},
                         **extra)
@@ -683,7 +679,7 @@ def _resume_game(result, seed, tmp, cert, host, guests, seats, journal, game_dir
     for k, g in enumerate(seat_list):
         if g["name"] not in waited:
             continue
-        ng = fc.NetSession(g_addr, g_port, g["name"], password, "guest", "", fingerprint=cert.fingerprint, code="soakguest",
+        ng = fc.NetSession(g_addr, g_port, g["name"], "guest", "", fingerprint=cert.fingerprint, code="soakguest",
                            record_path=os.path.join(game_dir, "guest%d_resumed.jsonl" % (k + 1)), room=room)
         ng.start()
         new_guests.append(ng)
@@ -948,7 +944,7 @@ def main(argv=None):
     ap.add_argument("--deck-dir", default=None, help="round MP3a: play the .txt decks in this folder (their own format lines)")
     ap.add_argument("--relay", default=None, metavar="HOST:PORT",
                     help="round RLY1: every game through this relay (relay/manticore_relay.py): the host's game opens a room "
-                         "there and the guests join it, as an invite code through a relay does; a fresh password per game")
+                         "there, off the relay's public list, and the guests join it")
     ap.add_argument("--start-relay", action="store_true",
                     help="round RLY1: start a relay of this run's own on 127.0.0.1 and play every game through it")
     ap.add_argument("--out", default=None)

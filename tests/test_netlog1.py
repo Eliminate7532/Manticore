@@ -28,7 +28,15 @@ import version
 from tests.net_fake import FakeHost
 from tools import net_selftest as st
 
-MARKER = "zebra-quill-tundra-77"            # a password that must never be written anywhere
+MARKER = "zebra-quill-tundra-77"            # a secret that must never be written anywhere
+
+
+def old_invite(address, port, fp, password):
+    """An invite code as copies before round RLY3 made them ("MANT1-" + base64url JSON): net_log still leaves one out of every
+    line, in case someone pastes an old code into a field."""
+    import base64
+    body = json.dumps({"a": address, "p": int(port), "f": fp, "w": password}, separators=(",", ":"))
+    return "MANT1-" + base64.urlsafe_b64encode(body.encode("utf-8")).decode("ascii").rstrip("=")
 TOKEN = "tok-9f8e7d6c5b4a-secret"           # a rejoin token, the same
 
 
@@ -183,7 +191,7 @@ class LogFileTests(TempFolder):
 # ---------------------------------------------------------------------------------------------------------------------
 class SecretTests(TempFolder):
     def test_redact_removes_every_shape_of_secret(self):
-        invite = fn.make_invite("203.0.113.7", 36800, "ab" * 32, MARKER)
+        invite = old_invite("203.0.113.7", 36800, "ab" * 32, MARKER)
         hook = "https://discord.com/api/webhooks/123456789012345678/" + "x" * 68
         for text in (invite, "code: " + invite + " end", hook, '{"password": "%s"}' % MARKER, '{"token":"%s"}' % TOKEN,
                      "MANTICORE_NET_PASSWORD=" + MARKER, "password: " + MARKER, "token=" + TOKEN,
@@ -196,16 +204,16 @@ class SecretTests(TempFolder):
         self.assertEqual(net_log.redact("Wrong password."), "Wrong password.")
 
     def test_a_line_with_a_secret_is_written_without_it(self):
-        net_log.write_lines(["error: " + fn.make_invite("1.2.3.4", 1, "cd" * 32, MARKER) + ' {"password": "%s"}' % MARKER])
+        net_log.write_lines(["error: " + old_invite("1.2.3.4", 1, "cd" * 32, MARKER) + ' {"password": "%s"}' % MARKER])
         self.assertNotIn(MARKER, read(self.tmp))
         self.assertNotIn("MANT1-ey", read(self.tmp))
 
-    def test_a_join_and_a_rejoin_never_log_the_password_or_token(self):
+    def test_a_join_and_a_rejoin_never_log_the_token(self):
         h = FakeHost("welcome", after=[{"t": "state", "turn": 1}]).start()
         self.addCleanup(h.stop)
         with mock.patch.object(fc.NetSession, "_connect", staticmethod(lambda a, p, fp=None, timeout=10, **k:
                                                                          socket.create_connection((a, int(p)), timeout))):
-            s = fc.NetSession("127.0.0.1", h.port, "Sam", MARKER, "Deck", "[metadata]\n", code="c", welcome_timeout=1)
+            s = fc.NetSession("127.0.0.1", h.port, "Sam", "Deck", "[metadata]\n", code="c", welcome_timeout=1)
             s.start()
             s._token = TOKEN
             with self.assertRaises(fn.NetRefused):     # the fake host takes one connection: the rejoin gets no answer
@@ -275,7 +283,7 @@ class JoinLogTests(TempFolder):
     def test_nobody_at_the_port(self):
         port = free_port()
         with self.assertRaises(fn.NetRefused):
-            fc.NetSession("127.0.0.1", port, "Sam", MARKER, "Deck", "", fingerprint="ab" * 32).start()
+            fc.NetSession("127.0.0.1", port, "Sam", "Deck", "", fingerprint="ab" * 32).start()
         text = read(self.tmp)
         self.assertIn("JOIN attempt", text)
         self.assertIn("address as typed: '127.0.0.1'", text)
@@ -287,7 +295,7 @@ class JoinLogTests(TempFolder):
     def test_an_address_that_does_not_resolve(self):
         with mock.patch.object(socket, "getaddrinfo", side_effect=socket.gaierror(11001, "getaddrinfo failed")):
             with self.assertRaises(fn.NetRefused):
-                fc.NetSession("no-such-host.invalid", 36800, "Sam", "", "Deck", "").start()
+                fc.NetSession("no-such-host.invalid", 36800, "Sam", "Deck", "").start()
         text = read(self.tmp)
         self.assertRegex(text, r"resolve\s+FAILED .*no-such-host.invalid.*error: gaierror \[errno 11001\]: .*getaddrinfo failed")
 
@@ -295,7 +303,7 @@ class JoinLogTests(TempFolder):
         h = FakeHost("silent").start()                          # plain TCP, no TLS: the handshake never completes
         self.addCleanup(h.stop)
         with self.assertRaises(fn.NetRefused):
-            fc.NetSession("127.0.0.1", h.port, "Sam", MARKER, "Deck", "", connect_timeout=1).start()
+            fc.NetSession("127.0.0.1", h.port, "Sam", "Deck", "", connect_timeout=1).start()
         text = read(self.tmp)
         self.assertIn("connect         OK", text)
         self.assertRegex(text, r"tls\s+FAILED")
@@ -305,7 +313,7 @@ class JoinLogTests(TempFolder):
         h = FakeHost("close").start()                           # accepts, then closes at once: the TLS handshake breaks
         self.addCleanup(h.stop)
         with self.assertRaises(fn.NetRefused) as cm:
-            fc.NetSession("127.0.0.1", h.port, "Sam", MARKER, "Deck", "", connect_timeout=2).start()
+            fc.NetSession("127.0.0.1", h.port, "Sam", "Deck", "", connect_timeout=2).start()
         self.assertEqual(cm.exception.reason, "tls")
         self.assertRegex(read(self.tmp), r"tls\s+FAILED\s+\d+ ms\s+error: \w+")
         self.assertIn("END FAILED: tls", read(self.tmp))
@@ -316,7 +324,7 @@ class JoinLogTests(TempFolder):
         self.assertIsNotNone(cert)
         h = TlsHost(cert, after=[{"t": "state", "turn": 3}])
         self.addCleanup(h.close)
-        s = fc.NetSession("127.0.0.1", h.port, "Sam", MARKER, "Deck", "[metadata]\n", fingerprint=h.fp)
+        s = fc.NetSession("127.0.0.1", h.port, "Sam", "Deck", "[metadata]\n", fingerprint=h.fp)
         s.start()
         try:
             self.assertTrue(wait_for(lambda: "game start" in read(self.tmp), 5, pump=[s]))
@@ -335,9 +343,9 @@ class JoinLogTests(TempFolder):
         h = TlsHost(make_cert(self.tmp))
         self.addCleanup(h.close)
         with self.assertRaises(fn.NetRefused) as cm:
-            fc.NetSession("127.0.0.1", h.port, "Sam", MARKER, "Deck", "", fingerprint="0" * 64).start()
+            fc.NetSession("127.0.0.1", h.port, "Sam", "Deck", "", fingerprint="0" * 64).start()
         self.assertEqual(cm.exception.reason, "fingerprint")
-        self.assertRegex(read(self.tmp), r"fingerprint\s+FAILED .*the invite code says 0000000000000000")
+        self.assertRegex(read(self.tmp), r"fingerprint\s+FAILED .*the relay's list of games says 0000000000000000")
 
     def test_a_refusal_names_the_reason(self):
         h = FakeHost("refused:version:host speaks v1").start()
@@ -345,7 +353,7 @@ class JoinLogTests(TempFolder):
         with mock.patch.object(fc.NetSession, "_connect", staticmethod(lambda a, p, fp=None, timeout=10, **k:
                                                                          socket.create_connection((a, int(p)), timeout))):
             with self.assertRaises(fn.NetRefused):
-                fc.NetSession("127.0.0.1", h.port, "Sam", MARKER, "Deck", "").start()
+                fc.NetSession("127.0.0.1", h.port, "Sam", "Deck", "").start()
         text = read(self.tmp)
         self.assertRegex(text, r"hello\s+FAILED .*the host refused: version host speaks v1")
         self.assertIn("END FAILED: version", text)
@@ -359,11 +367,13 @@ FAKE_NETHOST = textwrap.dedent('''
     def out(m):
         print(json.dumps(m)); sys.stdout.flush()
     sys.stderr.write("nethost: handshake with /198.51.100.9:50123 failed: java.net.SocketTimeoutException: Read timed out\\n")
-    sys.stderr.write("nethost: 5 wrong passwords from /198.51.100.9; ignoring it for 60 s\\n")
+    sys.stderr.write("nethost: Erik asks to play; waiting for the host's answer\\n")
     sys.stderr.flush()
     out({"t": "hosting", "port": 36800, "bind": "0.0.0.0"})
     out({"t": "upnp", "ok": False, "reason": "no_router"})
-    out({"t": "join_refused", "reason": "password"})
+    out({"t": "join_request", "id": 1, "name": "Erik", "kind": "play", "seconds": 60})
+    out({"t": "join_request_gone", "id": 1, "name": "Erik", "why": "declined"})
+    out({"t": "join_refused", "reason": "full"})
     out({"t": "guest_joined", "name": "Sam", "code": "othercode", "seat": 2, "joined": 1, "wanted": 1})
     out({"t": "ready", "protocol": 2})
     out({"t": "state", "turn": 1})
@@ -382,7 +392,7 @@ class HostLogTests(TempFolder):
         with open(script, "w") as f:
             f.write(FAKE_NETHOST)
         cert = fn.HostCert(os.path.join(self.tmp, "host.p12"), "storepass-" + MARKER, "cd" * 32)
-        s = fc.HostSession("me.dck", "Karl", 36800, MARKER, cert, "guest.dck", upnp=True, code="c0de", seed=1)
+        s = fc.HostSession("me.dck", "Karl", 36800, cert, "guest.dck", upnp=True, code="c0de", seed=1)
         s.command = [sys.executable, script]
         s.stderr_path = os.path.join(self.tmp, "forge_engine.log")
         s.start()
@@ -393,11 +403,12 @@ class HostLogTests(TempFolder):
         text = read(self.tmp)
         for needle in ("HOST attempt", "port: 36800", "bind: 0.0.0.0", "upnp: on", "friends wanted: 1", "start engine    OK",
                        "listen          OK", "NetHost listening on 0.0.0.0 port 36800", "upnp            FAILED",
-                       "no_router", "join refused    FAILED", "password", "accept + hello  OK", "'Sam' joined",
+                       "no_router", "join refused    FAILED", "full", "accept + hello  OK", "'Sam' joined",
+                       "join request    INFO", "'Erik' asks to play", "join request    FAILED", "turned away by the host",
                        "version check   INFO", "guest's code othercode", "a warning only", "engine ready", "game start      OK",
                        "drop            FAILED", "reading failed",
                        "engine: nethost: handshake with /198.51.100.9:50123 failed",
-                       "engine: nethost: 5 wrong passwords from /198.51.100.9",
+                       "engine: nethost: Erik asks to play",
                        "engine: nethost: Sam's connection dropped", "END closed by the host's table"):
             self.assertIn(needle, text)
         self.assertEqual(text.count("handshake with /198.51.100.9"), 1)          # copied once, not once per message
@@ -405,7 +416,7 @@ class HostLogTests(TempFolder):
 
     def test_an_engine_that_cannot_start(self):
         cert = fn.HostCert(os.path.join(self.tmp, "host.p12"), "x", "cd" * 32)
-        s = fc.HostSession("me.dck", "Karl", 36800, MARKER, cert, "guest.dck", seed=1)
+        s = fc.HostSession("me.dck", "Karl", 36800, cert, "guest.dck", seed=1)
         s.command = [os.path.join(self.tmp, "no_such_program")]
         s.stderr_path = os.path.join(self.tmp, "forge_engine.log")
         with self.assertRaises(OSError):
@@ -599,15 +610,17 @@ import tests.live as live  # noqa: E402
 
 @unittest.skipUnless(live.live_enabled(), "needs Java and Forge (MANTICORE_SKIP_LIVE unset)")
 class LiveTests(TempFolder):
-    def test_a_wrong_password_then_a_game_both_sides_logged(self):
+    def test_the_host_says_no_then_a_game_both_sides_logged(self):
         from tests.test_mp1 import deck_file
         fc.sync_bridge()
         cert = fn.ensure_host_cert(self.tmp, fc.find_java())
         host_deck = deck_file(self.tmp, "typal_lathril.txt", "Lathril")
         guest_deck = deck_file(self.tmp, "spellslinger_veyran.txt", "Veyran")
         port = free_port()
-        h = fc.HostSession(host_deck, "Karl", port, MARKER, cert, os.path.join(self.tmp, "guest.dck"), upnp=False,
+        h = fc.HostSession(host_deck, "Karl", port, cert, os.path.join(self.tmp, "guest.dck"), upnp=False,
                            bind="127.0.0.1", code=version.code_fingerprint(), seed=5)
+        answers = iter([False, True])                                   # round RLY3: No the first time, then Let in
+        h._on_reader_thread = lambda m: (h.admit(m["id"], next(answers, True), m) if m.get("t") == "join_request" else None)
         h.stderr_path = os.path.join(self.tmp, "host_engine.log")
         h.start()
         self.addCleanup(h.close)
@@ -615,9 +628,9 @@ class LiveTests(TempFolder):
         with open(guest_deck, encoding="utf-8") as f:
             dck = f.read()
         with self.assertRaises(fn.NetRefused) as cm:
-            fc.NetSession("127.0.0.1", port, "Sam", "not-" + MARKER, "Veyran", dck, fingerprint=cert.fingerprint).start()
-        self.assertEqual(cm.exception.reason, "password")
-        g = fc.NetSession("127.0.0.1", port, "Sam", MARKER, "Veyran", dck, fingerprint=cert.fingerprint,
+            fc.NetSession("127.0.0.1", port, "Sam", "Veyran", dck, fingerprint=cert.fingerprint).start()
+        self.assertEqual(cm.exception.reason, "declined")
+        g = fc.NetSession("127.0.0.1", port, "Sam", "Veyran", dck, fingerprint=cert.fingerprint,
                           code=version.code_fingerprint())
         g.start()
         self.addCleanup(g.close)
@@ -628,13 +641,15 @@ class LiveTests(TempFolder):
         text = read(self.tmp)
         host_block = text[text.index("HOST attempt"):text.index("JOIN attempt")]
         first_join, second_join = text.split("JOIN attempt")[1:3]
-        for needle in ("start engine    OK", "listen          OK", "port %d" % port, "join refused    FAILED",
-                       "password", "accept + hello  OK", "'Sam' joined", "version check   OK"):
+        for needle in ("start engine    OK", "listen          OK", "port %d" % port, "join request    FAILED",
+                       "turned away by the host", "join request    OK", "let in", "accept + hello  OK", "'Sam' joined",
+                       "version check   OK"):
             self.assertIn(needle, text)
         self.assertIn("listen          OK", host_block)
         self.assertRegex(first_join, r"tls\s+OK .*TLSv1\.3")
         self.assertIn("fingerprint     OK", first_join)
-        self.assertRegex(first_join, r"hello\s+FAILED .*the host refused: password")
+        self.assertRegex(first_join, r"waiting\s+OK .*the host's table was asked to let me in")
+        self.assertRegex(first_join, r"hello\s+FAILED .*the host refused: declined")
         for needle in ("hello           OK", "version check   OK", "game start      OK", "END closed by this table"):
             self.assertIn(needle, second_join)
         self.assertIn("END closed by the host's table", text)

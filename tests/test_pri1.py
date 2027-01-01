@@ -656,14 +656,14 @@ class LiveOnlineTests(unittest.TestCase):
         host_deck = deck_file(tmp, "typal_lathril.txt", "Lathril")
         guest_deck = deck_file(tmp, "spellslinger_veyran.txt", "Veyran")
         port = free_port()
-        h = fc.HostSession(host_deck, "Karl", port, "pw-pri1", cert, os.path.join(tmp, "guest.dck"), upnp=False,
-                           bind="127.0.0.1", code="hostcode", seed=7)
+        h = fc.HostSession(host_deck, "Karl", port, cert, os.path.join(tmp, "guest.dck"), upnp=False,
+                           bind="127.0.0.1", code="hostcode", seed=7, auto_admit=True)
         h.stderr_path = os.path.join(tmp, "host.log")
         h.start()
         self.addCleanup(h.close)
         self.assertTrue(wait_for(lambda: h.hosting is not None or h.exited, 120, pump=[h]), "NetHost never got ready")
         with open(guest_deck, encoding="utf-8") as f:
-            g = fc.NetSession("127.0.0.1", port, "Sam", "pw-pri1", "Veyran", f.read(), fingerprint=cert.fingerprint,
+            g = fc.NetSession("127.0.0.1", port, "Sam", "Veyran", f.read(), fingerprint=cert.fingerprint,
                               code="guestcode")
         g.start()
         self.addCleanup(g.close)

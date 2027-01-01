@@ -18,6 +18,7 @@ file only launches it, keeps the latest state, and hands the GUI what it needs. 
 in here, so it can be tested without a window.
 """
 import filecmp
+import contextlib
 import json
 import os
 import queue
@@ -55,7 +56,9 @@ ONLINE_MESSAGES = ("hosting", "upnp", "guest_joined", "join_refused", "peer_left
                    # round MP2c: online games of 3-4 (guests waiting for each other, one leaving before the start)
                    "lobby", "guest_left_lobby",
                    # round MP2b: who sits where (for the host's save), and the play-back of a saved online game
-                   "seats", "replay", "replay_done")
+                   "seats", "replay", "replay_done",
+                   # round RLY3: someone asks to come in (the host's table answers "admit"), and the request is withdrawn
+                   "join_request", "join_request_gone")
 REPLIES_KEPT = 200                      # round MP2: answers kept to send again if the host asks the same question after a reconnect
 MIN_JAVA = 17
 
@@ -722,6 +725,7 @@ class ForgeSession:
         self.classic_stops = bool(classic_stops)
         self.passing = None
         self.passed = []                    # patch 43: {"t":"passed","card","player","kind"} - an opponent's trigger/ability passed for me
+        self._send_lock = threading.RLock()  # round RLY3: HostSession's auto_admit sends from the reader thread
         self._checks_noted = set()
         # Round MP1 (online play). None/"host"/"guest"; the rest are the network host's own messages (java_bridge NetHost).
         self.online = None
@@ -730,6 +734,7 @@ class ForgeSession:
         self.hosting = None                 # {"t":"hosting","port","bind"}: NetHost is ready for the guest
         self.upnp = None                    # {"t":"upnp","ok",...}: what the router said (see Upnp.java)
         self.join_refusals = []             # {"t":"join_refused","reason"}: someone tried to join and was turned away
+        self.join_requests = {}             # round RLY3: id -> {"t":"join_request","id","name","kind","deck"?,"seconds","at"}
         self.peer_left = None               # {"t":"peer_left","who","why"}: the other table has gone
         self.refused_cmds = []              # {"t":"refused_cmd","c"}: the host's engine refused one of the guest's commands
         self.hosting_cancelled = False
@@ -878,11 +883,18 @@ class ForgeSession:
                 if not line:
                     continue
                 try:
-                    self.inbox.put(json.loads(line))
+                    m = json.loads(line)
                 except ValueError:
-                    pass
+                    continue
+                if isinstance(m, dict):
+                    self._on_reader_thread(m)
+                self.inbox.put(m)
         finally:
             self.inbox.put({"t": "_exit"})
+
+    def _on_reader_thread(self, m):
+        """Round RLY3: a look at each message as it arrives, on the reader thread (HostSession's auto_admit answers there, so a
+        test or a soak that doesn't poll still lets its guests in). Nothing by default."""
 
     def alive(self):
         return self.proc is not None and self.proc.poll() is None
@@ -1060,6 +1072,11 @@ class ForgeSession:
             self.seat_list = list(m.get("guests") or [])
         elif t == "join_refused":
             self.join_refusals.append(m)
+        elif t == "join_request":                      # round RLY3: the host's table is asked to let someone in
+            if m.get("id") is not None:
+                self.join_requests[m.get("id")] = dict(m, at=time.monotonic())
+        elif t == "join_request_gone":
+            self.join_requests.pop(m.get("id"), None)
         elif t == "peer_left":
             if m.get("who") == "guest" and int(m.get("players") or 2) > 2:
                 self.players_left.append(m)            # round MP2c: one of three or four left; the others play on
@@ -1160,13 +1177,14 @@ class ForgeSession:
             if at is not None:                    # protocol 2: say which question this click answers (see NUMBERED)
                 cmd["at"] = at
         try:
-            now = time.time()
-            self.sent_log.append((now, cmd))
-            self.sent_all.append((now, cmd))
-            if self._record:                      # round 27d: the record holds both directions, so a recorded game can be checked offline
-                self._record.write(json.dumps({"t": "_sent", "time": now, "cmd": cmd}) + "\n")
-            self.proc.stdin.write(json.dumps(cmd) + "\n")
-            self.proc.stdin.flush()
+            with self.__dict__.get("_send_lock") or contextlib.nullcontext():   # round RLY3: auto_admit sends from the reader thread
+                now = time.time()
+                self.sent_log.append((now, cmd))
+                self.sent_all.append((now, cmd))
+                if self._record:                  # round 27d: the record holds both directions, so a recorded game can be checked offline
+                    self._record.write(json.dumps({"t": "_sent", "time": now, "cmd": cmd}) + "\n")
+                self.proc.stdin.write(json.dumps(cmd) + "\n")
+                self.proc.stdin.flush()
             if self.on_send is not None:
                 try:
                     self.on_send(cmd)
@@ -1336,6 +1354,9 @@ class ForgeSession:
 # ---------------------------------------------------------------------------
 # Round MP1: online play (1v1 with a friend; the engine runs on the host's PC)
 # ---------------------------------------------------------------------------
+ABORT_POLL = 0.25            # seconds between looks at NetSession.abort() while waiting for the host's answer
+
+
 class _SocketProc:
     """Looks like the subprocess a ForgeSession expects (stdin, stdout, poll, wait, kill), over the guest's TLS connection."""
 
@@ -1345,6 +1366,7 @@ class _SocketProc:
         self.stdout = io.TextIOWrapper(rfile, encoding="utf-8", errors="replace", newline="\n")
         self.stdin = sock.makefile("w", encoding="utf-8", newline="\n")
         self.closed = False
+        self._kill_lock = threading.Lock()
 
     def poll(self):
         return 1 if self.closed else None
@@ -1353,8 +1375,13 @@ class _SocketProc:
         return 0
 
     def kill(self):
-        self.closed = True
-        forge_net.close_socket(self.sock)
+        # once only: the reader and close() can both get here, and a second shutdown() racing the first close() could reach
+        # whatever connection had been given the same number since
+        with self._kill_lock:
+            if self.closed:
+                return
+            self.closed = True
+            forge_net.close_socket(self.sock)
 
 
 def _version_code():
@@ -1395,6 +1422,15 @@ def _log_online_message(a, m, session):
                                                       "" if same else " - different copies (a warning only: the protocol matched)"))
     elif t == "join_refused":
         a.step("join refused", False, detail="someone tried to join and was turned away: %s" % (m.get("reason"),))
+    elif t == "join_request":                     # round RLY3: the host's table is asked
+        a.step("join request", None, detail="%r asks to %s; waiting for the host's answer (%s s)" % (
+               m.get("name"), m.get("kind") or "play", m.get("seconds")))
+    elif t == "join_request_gone":
+        why = m.get("why")
+        a.step("join request", {"admitted": True, "declined": False, "no_answer": False}.get(why),
+               detail="%r: %s" % (m.get("name"), {"admitted": "let in", "declined": "turned away by the host",
+                                                   "no_answer": "nobody answered in time",
+                                                   "gone": "they stopped asking"}.get(why, why)))
     elif t == "guest_left_lobby":
         a.step("lobby", None, detail="%r left before the game started" % (m.get("name"),))
     elif t == "hosting_cancelled":
@@ -1419,9 +1455,11 @@ def _log_online_message(a, m, session):
 
 class NetSession(ForgeSession):
     """The guest's side of an online game: the same messages as a local game, from the host's engine over the network. The
-    table treats it like any ForgeSession. start() connects, checks the host's certificate against the invite code's
-    fingerprint, sends the hello (name, password, deck) and waits for the answer; it raises forge_net.NetRefused with a
-    plain-words message when that fails. It blocks for up to about 25 s, so the table calls it from a worker thread.
+    table treats it like any ForgeSession. start() connects, checks the host's certificate against the fingerprint the relay's
+    list gave (or the one remembered for a typed address), sends the hello (name, deck) and waits for the answer; it raises
+    forge_net.NetRefused with a plain-words message when that fails. Round RLY3: the host's table decides whether to let me
+    in, so start() can wait up to about a minute and a half (waiting_host says for whom); the table calls it from a worker
+    thread, and abort() ends the wait at once.
 
     Round MP2:
       * Reconnecting. When the connection drops in the middle of a game, the reader thread connects again by itself (same
@@ -1432,21 +1470,23 @@ class NetSession(ForgeSession):
         the inbox or the recording), and SILENCE_SECONDS without any line counts as a dropped connection.
       * Leaving. close() tells the host {"c":"leave"} first, so the host's game ends at once instead of after the grace period.
       * Watching (watch=True): no deck and no seat; the snapshots show every hidden card face down, and the only command sent
-        is "flush". A spectator whose connection drops does not reconnect (it would need the password again).
-    The token, like the password, is never logged, recorded or put in a report."""
+        is "flush". A spectator whose connection drops does not reconnect (the host would have to let them in again).
+    The token is never logged, recorded or put in a report."""
 
     _connect = staticmethod(forge_net.connect_tls)         # tests put a plain-socket stand-in here (tests/net_fake.py)
     _sleep = staticmethod(time.sleep)
-    FINAL_REFUSALS = ("rejoin", "gone", "fingerprint", "version", "password", "full", "watch_full", "not_started", "deck",
-                      "draft_full")                              # round CD5
+    FINAL_REFUSALS = ("rejoin", "gone", "fingerprint", "version", "full", "watch_full", "not_started", "deck",
+                      "draft_full",                              # round CD5
+                      "declined", "host_no_answer")              # round RLY3
 
-    def __init__(self, address, port, name, password, deck_name, dck_text, fingerprint=None, code=None,
+    def __init__(self, address, port, name, deck_name, dck_text, fingerprint=None, code=None,
                  connect_timeout=None, welcome_timeout=None, record_path=None, watch=False, silence_seconds=None, room=None,
-                 fingerprint_from="invite", draft=False):
+                 fingerprint_from="list", draft=False):
         super().__init__("", [], name=name, record_path=record_path)
         self.draft_join = bool(draft)           # round CD5: a draft's hello (no deck; the welcome then says "draft")
-        # round NETLOG1b (review G2): where `fingerprint` came from, for the connection log - "invite" (the invite code) or
-        # "remembered" (an earlier game with this address: a join typed by hand, forge_table.make_guest_session)
+        # round NETLOG1b (review G2): where `fingerprint` came from, for the connection log - "list" (the relay's list of games,
+        # round RLY3; it was "invite", the invite code) or "remembered" (an earlier game with this address: a join typed by
+        # hand, forge_table.make_guest_session)
         self.fingerprint_from = fingerprint_from
         self.room = room                        # round MP2d: the host's room at a relay (address and port are the relay's)
         self.address, self.port = address, int(port)
@@ -1456,7 +1496,10 @@ class NetSession(ForgeSession):
         self.connect_timeout = connect_timeout or forge_net.CONNECT_SECONDS
         self.welcome_timeout = welcome_timeout or forge_net.WELCOME_SECONDS
         self.silence_seconds = silence_seconds or forge_net.SILENCE_SECONDS
-        self._password = password              # kept only until the hello is sent; never logged, never in a report
+        self.waiting_host = None                # round RLY3: {"host","seconds","since"} while the host's table decides
+        self._hs_sock = None                    # the socket of a handshake under way (abort() closes it)
+        self._reader = None                     # the thread reading the connection, once start() has worked
+        self._aborted = False
         self.online = "guest"
         self.spectator = bool(watch)
         self.seat = None
@@ -1478,7 +1521,7 @@ class NetSession(ForgeSession):
     def _handshake(self, line):
         """Connect, send one line, read the host's answer. (sock, rfile, welcome) or NetRefused.
         Round NETLOG1: every step goes into this join's block of connection_log.txt (the line sent is never logged: it
-        holds the password or the rejoin token)."""
+        holds the rejoin token)."""
         log = self._attempt
         if log is not None:                     # round NETLOG1b (G2): what connect_tls's fingerprint step compares against
             log.fingerprint_from = ("this game's first connection" if self._peer_fp else self._fingerprint_words())
@@ -1505,21 +1548,38 @@ class NetSession(ForgeSession):
             return forge_net.NetRefused(*reason)
 
         rfile = None
+        self._hs_sock = sock
+        if self._aborted:
+            raise fail(("closed",), "cancelled")
         try:
             sock.settimeout(self.welcome_timeout)
-            rfile = sock.makefile("rb")
             sock.sendall(line.encode("utf-8"))
-            reply_line = rfile.readline(forge_net.REPLY_MAX_BYTES)
+            reply_line = self._read_answer(sock, self.welcome_timeout)
+            reply = self._parse(reply_line)
+            if reply.get("t") == "waiting_for_host":         # round RLY3: the host's table is deciding whether to let me in
+                try:
+                    wait = max(1, int(reply.get("seconds") or 60))
+                except (TypeError, ValueError):
+                    wait = 60
+                self.waiting_host = {"host": reply.get("host") or "The host", "seconds": wait, "since": time.monotonic()}
+                if log:
+                    log.step("waiting", True, (time.monotonic() - t) * 1000,
+                             "the host's table was asked to let me in (it has %d s to answer)" % wait)
+                reply_line = self._read_answer(sock, wait + forge_net.APPROVE_EXTRA)
+                reply = self._parse(reply_line)
+            rfile = sock.makefile("rb")                      # only now: nothing past the answer's line has been read
         except socket.timeout as e:
             raise fail(("no_answer",), "sent, no answer within %s s" % self.welcome_timeout, e) from None
         except OSError as e:
+            if self._aborted:
+                raise fail(("closed",), "cancelled while waiting") from None
             raise fail(("closed",), "the connection broke while waiting for the host's answer", e) from None
+        finally:
+            self.waiting_host = None
+            self._hs_sock = None
         if not reply_line:
-            raise fail(("closed",), "the host closed the connection without answering")
-        try:
-            reply = json.loads(reply_line.decode("utf-8", "replace"))
-        except ValueError:
-            reply = {}
+            raise fail(("closed",), "cancelled while waiting" if self._aborted else
+                       "the host closed the connection without answering")
         if reply.get("t") == "refused":
             reason = reply.get("reason") or "unknown"
             if self.spectator and reason == "full":
@@ -1541,25 +1601,66 @@ class NetSession(ForgeSession):
                                                                " - different copies (a warning only: the protocol matched)"))
         return sock, rfile, reply
 
+    def _read_answer(self, sock, seconds):
+        """One line from the host, or b"" when it hung up or abort() was called; socket.timeout after `seconds`.
+        It looks at abort()'s flag every ABORT_POLL: on Windows, shutting the socket down doesn't wake a thread that is
+        waiting on it with a timeout, so Cancel left this thread waiting for the host (Karl's PC, 31 Dec 2026). One byte at a
+        time, so that what the host sends right behind the line stays for the game's reader."""
+        end = time.monotonic() + seconds
+        got = bytearray()
+        while len(got) < forge_net.REPLY_MAX_BYTES:
+            if self._aborted:
+                return b""
+            left = end - time.monotonic()
+            if left <= 0:
+                raise socket.timeout("timed out")
+            sock.settimeout(min(ABORT_POLL, left))
+            try:
+                b = sock.recv(1)
+            except socket.timeout:
+                continue
+            if not b:
+                break
+            got += b
+            if b == b"\n":
+                break
+        return b"" if self._aborted else bytes(got)
+
+    @staticmethod
+    def _parse(reply_line):
+        try:
+            reply = json.loads((reply_line or b"").decode("utf-8", "replace"))
+        except ValueError:
+            reply = {}
+        return reply if isinstance(reply, dict) else {}
+
+    def abort(self):
+        """Round RLY3: stop joining now (the Join screen's Cancel while the host decides): the host's request goes away."""
+        self._aborted = True
+        sock = self._hs_sock
+        if sock is not None:
+            forge_net.close_socket(sock)
+
     def _fingerprint_words(self):
         """Round NETLOG1b (review G2): the source of the expected host certificate, in the log's words."""
         if self.fingerprint_from == "remembered":
             return "this table's memory of %s:%s from an earlier game" % (self.address, self.port)
-        return "the invite code"
+        if self.fingerprint_from == "invite":
+            return "the invite code"
+        return "the relay's list of games"
 
     def start(self):
-        password, self._password = self._password, None
         self._attempt = net_log.Attempt(
             "watch" if self.spectator else "join", address_as_typed=repr(self.address), port=self.port,
             relay="yes (the address is the relay's; room given)" if self.room else "no",
             name=repr(self.name), fingerprint=("from %s (%s...)" % (self._fingerprint_words(), self.fingerprint[:16]))
             if self.fingerprint else "none (typed by hand, first time)", protocol=forge_net.PROTOCOL_V)
         if self.spectator:
-            line = forge_net.watch_line(self.name, password, self.code)
+            line = forge_net.watch_line(self.name, self.code)
         elif self.draft_join:                                       # round CD5: joining a draft - no deck yet
-            line = forge_net.draft_hello_line(self.name, password, self.code)
+            line = forge_net.draft_hello_line(self.name, self.code)
         else:
-            line = forge_net.hello_line(self.name, password, self.code, self.deck_name, self.dck_text,
+            line = forge_net.hello_line(self.name, self.code, self.deck_name, self.dck_text,
                                         formats.from_dck(self.dck_text) if self.dck_text else None)
         try:
             sock, rfile, reply = self._handshake(line)
@@ -1587,14 +1688,15 @@ class NetSession(ForgeSession):
             if der:
                 self._peer_fp = forge_net.fingerprint(der)
         except (AttributeError, ValueError, OSError):
-            pass                                          # a plain socket (tests): reconnect with the invite's fingerprint
+            pass                                          # a plain socket (tests): reconnect with the listed fingerprint
         sock.settimeout(self.silence_seconds)
         self.proc = _SocketProc(sock, rfile)
         self.net_state = "connected"
         if self.record_path:
             self._record = open(self.record_path, "w", encoding="utf-8")
         self._t0 = time.time()
-        threading.Thread(target=self._read, daemon=True, name="net-reader").start()
+        self._reader = threading.Thread(target=self._read, daemon=True, name="net-reader")
+        self._reader.start()
         return self
 
     # ---- reading, and coming back after a drop ----
@@ -1714,6 +1816,17 @@ class NetSession(ForgeSession):
         """Round MP2: the connection is up right now (False while reconnecting)."""
         return self.alive() and self.net_state == "connected"
 
+    LEAVE_WAIT = 1.0                        # the longest close() waits for the host to hang up after "leave"
+
+    def _let_the_host_hang_up(self, said):
+        """After "leave", keep the connection open until the host closes it (LEAVE_WAIT at most). Closed at once, a host that is
+        writing just then gets a broken pipe and drops the connection before it reads "leave": the others then waited out the
+        whole grace period for somebody who had gone (found 31 Dec 2026 by test_resume1's live test: 2 of 9 runs on a busy PC)."""
+        reader = self._reader
+        if said is False or reader is None or reader is threading.current_thread():
+            return
+        reader.join(self.LEAVE_WAIT)                    # it ends when the host hangs up, having closed our side too
+
     def close(self):
         if self._wlock.acquire(timeout=1):
             try:
@@ -1725,7 +1838,8 @@ class NetSession(ForgeSession):
             self._closing = True
             proc = self.proc
         if proc is not None and not proc.closed:
-            self._write_line(proc, json.dumps({"c": "leave"}), timeout=1)        # round MP2: no grace period, I'm going
+            said = self._write_line(proc, json.dumps({"c": "leave"}), timeout=1) # round MP2: no grace period, I'm going
+            self._let_the_host_hang_up(said)
             proc.kill()
         if self._attempt is not None:
             self._attempt.end("closed by this table" + (" after the game" if self._ended else ""))
@@ -1737,13 +1851,17 @@ class NetSession(ForgeSession):
 
 class HostSession(ForgeSession):
     """The host's side of an online game: an ordinary ForgeSession whose bridge is NetHost (the host's seat, plus a TLS port
-    for the friend's table). The game password and the keystore's password reach Java through its environment, never its
-    command line (any program on the PC can read a command line)."""
+    for the friend's table). The keystore's password reaches Java through its environment, never its command line (any program
+    on the PC can read a command line).
+    Round RLY3: no game password. Someone asking to come in arrives as {"t":"join_request"} (join_requests); the table answers
+    with admit(id, True/False). auto_admit=True lets everyone in at once, from the reader thread (tests and the online soak, which
+    have no person to ask). Through a relay the game is on the relay's list (listing(), kept up to date by poll())."""
 
     HARVEST_SECONDS = 1.0                   # round NETLOG1b: how often poll() copies NetHost's own lines into the log
 
-    def __init__(self, deck_path, name, port, password, cert, guest_deck_path, upnp=True, bind="0.0.0.0", code="",
-                 seed=None, runtime=None, java=None, memory_mb=None, record_path=None, dev=False, block_seconds=None,
+    def __init__(self, deck_path, name, port, cert, guest_deck_path, upnp=True, bind="0.0.0.0", code="",
+                 seed=None, runtime=None, java=None, memory_mb=None, record_path=None, dev=False, approve_seconds=None,
+                 auto_admit=False, listed=None,
                  stall_seconds=None, grace_seconds=None, heartbeat_seconds=None, silence_seconds=None, guests=1, ai_paths=(),
                  relay=None, journal_path=None, resume=None, drop_notice_delay_ms=None, fmt=None, rules=None, draft=False,
                  draft_reconnect_seconds=None):
@@ -1773,11 +1891,15 @@ class HostSession(ForgeSession):
         self.port, self.bind, self.upnp_wanted = int(port), bind, bool(upnp)
         if self.relay:
             self.bind, self.upnp_wanted = "127.0.0.1", False
-        self._password = password
         self.cert = cert
+        self.approve_seconds = approve_seconds              # round RLY3: how long NetHost waits for the host's answer (tests)
+        self.auto_admit = bool(auto_admit)
+        # Round RLY3b: a game that lets everyone in by itself is never on the relay's public list, unless a test asks for it
+        self.listed = (not self.auto_admit) if listed is None else bool(listed)
+        self.admitted = []                                  # round RLY3: (name, kind, True/False) - every answer given
         self.guest_deck_path = guest_deck_path
         self.code = code
-        self.block_seconds, self.stall_seconds = block_seconds, stall_seconds
+        self.stall_seconds = stall_seconds
         # round MP2: how long a dropped guest's seat is kept (None = the bridge's 60 s, 0 = no reconnecting), and the heartbeat
         # timings (tests)
         self.grace_seconds, self.heartbeat_seconds, self.silence_seconds = grace_seconds, heartbeat_seconds, silence_seconds
@@ -1806,8 +1928,8 @@ class HostSession(ForgeSession):
             args.append("--upnp")
         if self.dev:
             args.append("--dev")
-        if self.block_seconds is not None:
-            args += ["--block-seconds", str(int(self.block_seconds))]
+        if self.approve_seconds is not None:
+            args += ["--approve-seconds", str(int(self.approve_seconds))]
         if self.stall_seconds is not None:
             args += ["--stall-seconds", str(int(self.stall_seconds))]
         for flag, value in (("--grace-seconds", self.grace_seconds), ("--heartbeat-seconds", self.heartbeat_seconds),
@@ -1867,14 +1989,58 @@ class HostSession(ForgeSession):
     def poll(self, limit=200):
         """Round NETLOG1b (review R4): NetHost's own lines are copied every HARVEST_SECONDS too - a friend's failed TLS
         handshake ("handshake with ... failed", "no hello from ...") sends the host's table no message, so waiting for the
-        next message left them out of the log (and out of an F8 report made meanwhile)."""
+        next message left them out of the log (and out of an F8 report made meanwhile).
+        Round RLY3: the relay's list is told when the game changes (a seat taken, the game under way)."""
         n = super().poll(limit)
         if self._attempt is not None and time.monotonic() >= self._next_harvest:
             self._harvest_nethost()
+        if self.relay_agent is not None:
+            self.relay_agent.set_listing(self.listing())
         return n
 
+    # ---- round RLY3: letting people in, and the relay's list ----
+    def _on_reader_thread(self, m):
+        if self.auto_admit and m.get("t") == "join_request" and m.get("id") is not None:
+            self.admit(m.get("id"), True, m)
+
+    def admit(self, request_id, ok, request=None):
+        """Answer a join request: True lets that person in, False turns them away."""
+        req = request or self.join_requests.get(request_id) or {}
+        self.join_requests.pop(request_id, None)
+        self.admitted.append((request_id, req.get("name") or "?", req.get("kind") or "?", bool(ok)))
+        del self.admitted[:-50]
+        return self.send(c="admit", id=request_id, ok=bool(ok))
+
+    def _answered_ids(self):
+        return list(self.admitted)
+
+    def listing(self):
+        """What the relay's list shows about this game (forge_net.game_listing), or None: not listed (it has ended, or there's
+        nothing for anyone to do - every seat taken in a game that can't be watched - or it lets everyone in by itself)."""
+        if not self.listed:
+            return None
+        if self.cert is None or self.host_failed or self.hosting_cancelled or self.game_over or self.exited:
+            return None
+        players = 1 + self.guests_wanted + len(self.opponent_paths)
+        if self.draft:
+            playing = self.draft_locked is not None or bool(self.ready)
+            free = 0 if playing else self.guests_wanted - len(self.guests_joined)
+        elif self.resume:
+            playing = False
+            free = max(0, self.guests_wanted - len(self.guests_joined))
+        else:
+            playing = bool(self.ready)
+            free = 0 if playing else max(0, self.guests_wanted - len(self.guests_joined))
+        if not playing and free <= 0:
+            return None                                     # everyone is here: the game is about to start
+        listing = forge_net.game_listing(self.name, self.cert.fingerprint, self.code, self.fmt, self.rules, self.draft,
+                                         players, len(self.opponent_paths), free, playing, len(self.spectators))
+        if playing and not listing["watch"]:
+            return None
+        return listing
+
     def _harvest_nethost(self, final=False):
-        """Round NETLOG1: copy NetHost's own "nethost:" lines (accept failures, handshakes, wrong passwords and the address
+        """Round NETLOG1: copy NetHost's own "nethost:" lines (accept failures, handshakes, join requests and the address
         they came from, UPnP) from forge_engine.log into the connection log - that file is rewritten when Forge next starts.
         Round NETLOG1b: whole lines only (a line NetHost is still writing waits for the next copy, except at the end), and a
         line copied more than 2 x HARVEST_SECONDS after the previous copy says when it was written (NetHost's lines carry no
@@ -1902,7 +2068,7 @@ class HostSession(ForgeSession):
 
     def _child_env(self):
         env = _clean_env()
-        env["MANTICORE_NET_PASSWORD"] = self._password or ""
+        env.pop("MANTICORE_NET_PASSWORD", None)             # round RLY3: there is no game password any more
         env["MANTICORE_KEYSTORE_PASS"] = self.cert.store_pass
         return env
 
@@ -1934,6 +2100,8 @@ class HostSession(ForgeSession):
 
     def _note_online(self, t, m):
         super()._note_online(t, m)
+        if t == "join_request" and any(r[0] == m.get("id") for r in self._answered_ids()):
+            self.join_requests.pop(m.get("id"), None)          # round RLY3: auto_admit answered it on the reader thread
         if t == "replay":
             self.replay_progress = (m.get("done") or 0, m.get("total") or 0)
         elif t == "replay_done":
@@ -1941,7 +2109,8 @@ class HostSession(ForgeSession):
             self.replay_result = m
         if t == "hosting" and self.relay and self.relay_agent is None:      # round MP2d: NetHost listens; open the room
             import relay_agent
-            self.relay_agent = relay_agent.RelayAgent(self.relay[0], self.relay[1], self.port).start()
+            self.relay_agent = relay_agent.RelayAgent(self.relay[0], self.relay[1], self.port,
+                                                      listing=self.listing()).start()       # round RLY3: and list the game
 
     def relay_status(self):
         """Round MP2d: (status, room, error) of the relay connection, or None when not playing through a relay."""

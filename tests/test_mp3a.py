@@ -92,9 +92,9 @@ class FormatTests(unittest.TestCase):
         self.assertIn('case "constructed": return "standard";', src)
         self.assertIn('case "limited": return "draft";', src)
 
-    def test_the_protocol_is_3_on_both_sides(self):
-        self.assertEqual(fn.PROTOCOL_V, 3)
-        self.assertIn("static final int PROTOCOL_V = 3;", _src("NetHost.java"))
+    def test_the_protocol_is_4_on_both_sides(self):
+        self.assertEqual(fn.PROTOCOL_V, 4)                                   # round RLY3: 4 (no password)
+        self.assertIn("static final int PROTOCOL_V = 4;", _src("NetHost.java"))
 
     def test_nethost_registers_seats_as_main_does(self):
         src = _src("NetHost.java")
@@ -105,17 +105,17 @@ class FormatTests(unittest.TestCase):
         self.assertIn("OnlineFormats.compatible(gameFormat, fmt)", src)
         self.assertIn("HouseRules.active.add(r)", src)
 
-    def test_invite_codes_carry_the_format(self):
-        code = fn.make_invite("203.0.113.7", 36800, "ab" * 32, "pw", fmt="draft", rules=("turbo",))
-        inv = fn.read_invite(code)
-        self.assertEqual((inv["format"], inv["rules"]), ("draft", ("turbo",)))
-        old = fn.make_invite("203.0.113.7", 36800, "ab" * 32, "pw")
-        self.assertEqual(old, fn.make_invite("203.0.113.7", 36800, "ab" * 32, "pw", fmt="commander"))  # Commander: as before
-        self.assertEqual((fn.read_invite(old)["format"], fn.read_invite(old)["rules"]), ("commander", ()))
+    def test_the_relays_list_carries_the_format(self):
+        """Round RLY3 (no invite codes): the relay's list names the game's format and house rules, as the invite code did."""
+        g = fn.game_listing("Karl", "ab" * 32, "c", fmt="draft", rules=("turbo",), players=2, free=1)
+        self.assertEqual((g["fmt"], g["rules"]), ("draft", ["turbo"]))
+        self.assertIn("Turbo Cube emblem", g["game"])
+        c = fn.game_listing("Karl", "ab" * 32, "c")
+        self.assertEqual((c["fmt"], c["rules"], c["game"]), ("commander", [], "Commander - 2 players"))
 
     def test_the_hello_names_the_decks_format(self):
-        line = json.loads(fn.hello_line("Sam", "pw", "c", "D", "[metadata]\nDeck Type=Brawl\n", "brawl"))
-        self.assertEqual((line["v"], line["deck"]["format"]), (3, "brawl"))
+        line = json.loads(fn.hello_line("Sam", "c", "D", "[metadata]\nDeck Type=Brawl\n", "brawl"))
+        self.assertEqual((line["v"], line["deck"]["format"]), (4, "brawl"))
 
     def test_a_version_refusal_says_update_both(self):
         self.assertIn("Update both", fn.join_message("version", "host speaks v3"))
@@ -133,7 +133,7 @@ class SessionTests(unittest.TestCase):
     def args(self, fmt, rules=()):
         dck = make_deck(self.tmp, "brawl_nissa.txt" if fmt == "brawl" else "standard_red_aggro.txt", fmt, "me", rules=rules,
                         limit=40 if fmt == "draft" else None)
-        return fc.HostSession(dck, "Karl", 36800, "pw", self.cert, "guest.dck", upnp=False)._bridge_args()
+        return fc.HostSession(dck, "Karl", 36800, self.cert, "guest.dck", upnp=False, auto_admit=True)._bridge_args()
 
     def test_the_host_command_line_per_format(self):
         a = self.args("brawl")
@@ -143,7 +143,7 @@ class SessionTests(unittest.TestCase):
         self.assertEqual(a[a.index("--game-format") + 1], "draft")
         self.assertEqual(a[a.index("--house-rule") + 1], "turbo")
         dck = make_deck(self.tmp, "typal_lathril.txt", "commander", "cmd")
-        a = fc.HostSession(dck, "Karl", 36800, "pw", self.cert, "guest.dck", upnp=False)._bridge_args()
+        a = fc.HostSession(dck, "Karl", 36800, self.cert, "guest.dck", upnp=False, auto_admit=True)._bridge_args()
         self.assertNotIn("--format", a)                                   # a Commander game's command line is unchanged
         self.assertNotIn("--house-rule", a)
 
@@ -151,14 +151,14 @@ class SessionTests(unittest.TestCase):
         from tests.net_fake import SeatHost, plain_connect
         host = SeatHost(welcome_extra={"gameFormat": "draft", "houseRules": ["turbo"]}).start()
         self.addCleanup(host.stop)
-        g = fc.NetSession("127.0.0.1", host.port, "Sam", "pw", "D", "[metadata]\nDeck Type=Limited\n")
+        g = fc.NetSession("127.0.0.1", host.port, "Sam", "D", "[metadata]\nDeck Type=Limited\n")
         g._connect = plain_connect
         g.start()
         self.addCleanup(g.close)
         self.assertEqual((g.fmt, g.rules), ("draft", ("turbo",)))
         g.handle({"t": "ready", "protocol": 2, "format": "constructed", "houseRules": ["turbo"]})
         self.assertIsNone(g.fatal)
-        g2 = fc.NetSession("127.0.0.1", host.port, "Ann", "pw", "D", "x")
+        g2 = fc.NetSession("127.0.0.1", host.port, "Ann", "D", "x")
         g2.fmt, g2.rules = "brawl", ()                                  # a bridge that started the wrong game is fatal
         g2.handle({"t": "ready", "protocol": 2, "format": "commander"})
         self.assertIn("Commander game instead of Brawl", g2.fatal)
@@ -182,7 +182,7 @@ class TableTests(tds.TempDecks):
             return FakeHostSession(*a, **k)
         with mock.patch.object(fn, "ensure_host_cert", return_value=self.cert), \
                 mock.patch.object(fc, "HostSession", side_effect=fake_host):
-            err = gui.host_game(gui.menu.mine, "Karl", 36800, "pw-123", False, **kw)
+            err = gui.host_game(gui.menu.mine, "Karl", 36800, False, **kw)
         return err, made
 
     def test_hosting_a_brawl_game_writes_a_brawl_deck(self):
@@ -194,11 +194,9 @@ class TableTests(tds.TempDecks):
             self.assertIn("Deck Type=Brawl", f.read())
         self.assertEqual(gui.session.fmt, "brawl")
         self.assertEqual(gui.session.stats_info["format"], "brawl")
-        code = None
         gui.session.handle({"t": "hosting", "port": 36800, "bind": "0.0.0.0"})
-        gui.hosting_wait.address.set("203.0.113.7")
-        code = gui.hosting_wait.invite()
-        self.assertEqual(fn.read_invite(code)["format"], "brawl")
+        listing = gui.session.listing()                                 # round RLY3: what the relay's list would show
+        self.assertEqual(listing["fmt"], "brawl")
 
     def test_ai_seats_must_be_of_the_games_format(self):
         gui = self.idle_gui()
@@ -223,17 +221,18 @@ class TableTests(tds.TempDecks):
         gui = self.idle_gui()                                            # the screen shows Commander; my deck is Commander
         gui.menu.press(gui, "join_online")
         d = gui.modal
-        d.fields["code"].set(fn.make_invite("203.0.113.7", 36800, "ab" * 32, "pw", fmt="brawl"))
+        game = dict(fn.game_listing("Karl", "ab" * 32, "c", fmt="brawl"), room="k3x9q2m7pa")   # round RLY3: from the list
+        d.games.relay = ("relay.example.com", 36900)
         d.fields["name"].set("Sam")
         with mock.patch.object(gui, "make_guest_session") as mk:
-            d.join(gui)
+            d.join_listed(gui, game)
             mk.assert_not_called()                                       # nothing sent: told before connecting
         self.assertIn("This is a Brawl game: choose a Brawl deck (yours is a Commander deck).", d.message[0])
         self.assertIn("press Join again", d.message[0])
         self.assertEqual(gui.menu.fmt, "brawl")
         self.assertEqual(d.entry.format, "brawl")
         with mock.patch.object(gui, "make_guest_session", return_value=(None, "stop here")) as mk:
-            d.join(gui)                                                  # the second time it goes ahead with the Brawl deck
+            d.join_listed(gui, game)                                     # the second time it goes ahead with the Brawl deck
             mk.assert_called_once()
             self.assertEqual(mk.call_args[0][0].format, "brawl")
 
@@ -241,10 +240,11 @@ class TableTests(tds.TempDecks):
         gui = self.idle_gui()
         gui.menu.press(gui, "join_online")
         d = gui.modal
-        d.fields["code"].set(fn.make_invite("203.0.113.7", 36800, "ab" * 32, "pw", fmt="draft"))
+        game = dict(fn.game_listing("Karl", "ab" * 32, "c", fmt="draft"), room="k3x9q2m7pa")
+        d.games.relay = ("relay.example.com", 36900)
         d.fields["name"].set("Sam")
         with mock.patch.object(gui, "make_guest_session") as mk:
-            d.join(gui)
+            d.join_listed(gui, game)
             mk.assert_not_called()
         self.assertIn("This is a Draft game", d.message[0])
         if not [e for e in gui.menu.in_format() if formats.online_match("draft", e.format)]:
@@ -253,7 +253,7 @@ class TableTests(tds.TempDecks):
     def test_the_guest_writes_its_deck_in_its_format(self):
         gui = self.idle_gui()
         gui.menu.set_format("brawl")
-        s, err = gui.make_guest_session(gui.menu.mine, "Sam", "127.0.0.1", 36800, "pw", "ab" * 32)
+        s, err = gui.make_guest_session(gui.menu.mine, "Sam", "127.0.0.1", 36800, "ab" * 32)
         self.assertIsNone(err)
         self.assertIn("Deck Type=Brawl", s.dck_text)
 
@@ -364,8 +364,8 @@ class LiveTests(unittest.TestCase):
 
     def start_host(self, deck, **kw):
         port = free_port()
-        h = fc.HostSession(deck, "Karl", port, "pw-mp3a", self.cert, os.path.join(self.tmp, "guest_%d.dck" % port), upnp=False,
-                           bind="127.0.0.1", code="hostcode", seed=kw.pop("seed", 7), **kw)
+        h = fc.HostSession(deck, "Karl", port, self.cert, os.path.join(self.tmp, "guest_%d.dck" % port), upnp=False,
+                           bind="127.0.0.1", code="hostcode", seed=kw.pop("seed", 7), **kw, auto_admit=True)
         h.stderr_path = os.path.join(self.tmp, "host_%d.log" % port)
         h.start()
         self.addCleanup(h.close)
@@ -376,7 +376,7 @@ class LiveTests(unittest.TestCase):
 
     def guest(self, port, deck, name="Sam"):
         with open(deck, encoding="utf-8") as f:
-            g = fc.NetSession("127.0.0.1", port, name, "pw-mp3a", os.path.basename(deck), f.read(),
+            g = fc.NetSession("127.0.0.1", port, name, os.path.basename(deck), f.read(),
                               fingerprint=self.cert.fingerprint, code="guestcode")
         g.start()
         self.addCleanup(g.close)
@@ -602,7 +602,7 @@ class LiveTests(unittest.TestCase):
         self.assertTrue(wait_for(lambda: not h2.resuming or h2.exited, 300, pump=[h2]), "the play-back never finished")
         self.assertIsNone((h2.replay_result or {}).get("diverged"), h2.replay_result)
         with open(saved_guest, encoding="utf-8") as f:
-            g2 = fc.NetSession("127.0.0.1", port2, guest_seat["name"], "pw-mp3a", "guest", f.read(),
+            g2 = fc.NetSession("127.0.0.1", port2, guest_seat["name"], "guest", f.read(),
                                fingerprint=self.cert.fingerprint, code="guestcode")
         g2.start()
         self.addCleanup(g2.close)

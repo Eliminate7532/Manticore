@@ -383,26 +383,32 @@ backup.py stops the GitHub part (and saves nothing there) if a file is over 100 
 PLAYING A FRIEND ONLINE (Round MP1: one friend, 1v1, over the internet)
   One of you HOSTS: the game runs on the host's PC. The other JOINS from their own copy. Each of you plays the deck chosen as
   "your deck" on the deck screen, and each sees only what their own player may see (the other hand and both libraries stay
-  hidden). The connection is encrypted (TLS 1.3) and needs the game password.
+  hidden). The connection is encrypted (TLS 1.3).
+  NO INVITE CODES, NO PASSWORDS (Round RLY3, 2 Nov 2026): the host lets each person in. Whenever someone asks to join (or to
+  watch), the host's window shows a card - "Erik wants to join your game  -  Deck: ...  -  52 s to answer" - with Let in and
+  No, over whatever screen is showing. Nobody answering within 60 seconds counts as No.
   THE RELAY IS THE DEFAULT (Round RLY2): Host online (and Draft with friends) has "Connect through the relay" ticked, with the
   relay's address already filled in (relay_config.json next to the program). Both of you only connect OUT to the relay, so it
-  works on any internet connection, including providers that share one address between customers (CGNAT) - press Host, then
-  Copy invite code. Untick it to host directly instead (parts A-C below). The game stays encrypted end to end; the relay only
-  passes the bytes on. Your choice is remembered; a relay address you type yourself is kept, the default one is not (so when
-  the relay moves, an update brings the new address).
+  works on any internet connection, including providers that share one address between customers (CGNAT). Press Host: your
+  game goes on the relay's list of games. Your friend presses Join online and sees that list (host's name, format, seats free;
+  it updates by itself) - they press Join beside your game, you press Let in. Untick the relay to host directly instead (parts
+  A-C below). The game stays encrypted end to end; the relay only passes the bytes on. Your choice is remembered; a relay
+  address you type yourself is kept, the default one is not (so when the relay moves, an update brings the new address).
+  The list shows each host's name and game to anyone who asks the relay, and trusts what each host says about itself.
   A. A direct connection (relay unticked):
      1. Host: deck screen > choose your deck > Host online. Type your name. Leave "Try to open my router port automatically"
         ticked. Press Host.
      2. Read the line under "Hosting a game":
-        - "Router port opened automatically": press Copy invite code and send the code to your friend (Discord, a text...).
-          Send it ONLY to them: it contains the password.
-        - "Open port 36800 on your router": do part B, then host again (or type your address and send the code anyway).
+        - "Router port opened automatically": press Copy address and send it to your friend (Discord, a text...).
+        - "Open port 36800 on your router": do part B, then host again (or type your address and send it anyway).
         - "Your internet provider blocks incoming connections (CGNAT)": a direct connection can't work from this internet
           connection. Use part C.
-     3. Friend: deck screen > choose your deck > Join online > Paste (the invite code) > type your name > Join.
+     3. Friend: deck screen > choose your deck > Join online > Connect to an address > type the address and port, and your
+        name > Join. The host presses Let in.
      4. The first time you host, Windows Firewall may ask whether Java may communicate on networks. Allow it, or your friend
         can't connect. (Installed copies: the Java is Manticore's own, in its program folder.)
-     If the friend's game says "This isn't your friend's PC, or their game was reinstalled", ask for a new invite code.
+     If the friend's game says "That isn't the PC this game expected": the host reinstalled the game (or it really is another
+     PC). The table remembers each address's certificate from the first game with it.
   B. Opening the port by hand (only when the automatic way didn't work):
      In your router's settings page, forward TCP port 36800 to your PC. Every router's menus differ: look for "Port
      forwarding", "Virtual server" or "NAT". Your PC's own address is the "IPv4 Address" line of  ipconfig  in a terminal.
@@ -412,27 +418,28 @@ PLAYING A FRIEND ONLINE (Round MP1: one friend, 1v1, over the internet)
      1. Both of you install Tailscale (tailscale.com) and sign in (the free Personal plan is enough).
      2. The host shares their PC with the friend: Tailscale admin console > Machines > the PC > Share > send the link.
      3. Host as in part A. The Host screen fills in your Tailscale address (100.x.y.z) when Tailscale is running; otherwise
-        type it into the address box (Tailscale's icon > your address). Send the invite code as usual.
+        type it into the address box (Tailscale's icon > your address). Send the address as usual.
   Three or four players (Round MP2c): in the Host dialog, Friends sets how many friends will join (1-3) and AI players how many
   Forge AIs fill the other seats (four players at most; the AIs play the decks chosen for AI 1 and AI 2 on the deck screen).
-  Every friend uses the same invite code. The game starts when the last friend has joined; until then the Host screen counts
+  Every friend picks the same game in the list, and you let each in. The game starts when the last friend has joined; until
+  then the Host screen counts
   them, and a friend who closes their game before the start frees their seat again. In a game of three or four, a player who
   leaves (or doesn't come back after a dropped connection) is out of the game and the others play on.
   Through a relay (Round MP2d; the default since Round RLY2): a relay is a small program on a server that both of you can reach
-  (relay\README.txt). The invite code points your friends at the relay; the game stays encrypted end to end. Manticore's own
+  (relay\README.txt). Its list of games is how your friends find yours; the game stays encrypted end to end. Manticore's own
   relay runs on an Oracle Cloud server (2 Nov 2026); its address is in relay_config.json. To use another relay, type its
   address:port in Host online's Relay box.
   If the connection drops (Wi-Fi gone for a moment, a router restart), the friend's game reconnects by itself: both windows
   show an orange line with a countdown, and the game carries on where it was, with any question still waiting asked again.
   The host keeps the friend's seat for 60 seconds; after that the friend has lost the game. (Round MP2a.)
   When either of you closes the game, the other sees "Your friend left" / "The host left" and the game ends at once.
-  Watching: someone with the invite code can press Watch (instead of Join) in Join online once the game has started; they see
-  the board, both life totals and every card in play, but never a hand or a library, and they can't act. Up to four people
-  can watch. The host's Ctrl+I copies the invite code again.
+  Watching: once the game has started it stays on the relay's list with a Watch button; someone who presses it (and whom
+  the host lets in) sees the board, both life totals and every card in play, but never a hand or a library, and can't act.
+  Up to four people can watch. (Directly: Join online > Connect to an address > Watch.)
   Continuing a game another day (Round MP2b): the host's PC keeps every online game it hosts until it ends. If the host closes
   the game (or the PC restarts) in the middle, the next Host online shows "Saved game: turn 12, with Sam ..." - press
   Continue it, then Continue. The game is played back from the start to where it was (a progress line counts the actions),
-  then your friends join with the new invite code; typing the same name as before gets each of them their own seat back. It
+  then your friends join again (from the list; you let them in); the same name as before gets each of them their own seat back. It
   needs the same version of Forge and the bridge as the game was played with (after a bridge update it can only be
   discarded). Only the host can continue a game; "Resume last game" on the deck screen is for games against the AIs.
   If it can't connect (Round NETLOG1): every Host online and Join online attempt is written to connection_log.txt in the
@@ -667,10 +674,10 @@ CUBE DRAFT (rounds CD1 and CD2, Karl's answers of 9 Oct 2026; the plan: docs/inc
     - After a draft game (round CD4): Play again (the same pod, a fresh shuffle - since round ANS1 after every offline game) and
       Edit deck (the builder on your saved deck, then Save, or Save and play again).
   DRAFTING TOGETHER ONLINE (round CD5, Karl, 27 Oct 2026: "Draft together, Commander Cube first"; "No timer"; "Everyone waits")
-    - Host: Draft > a Commander cube > Draft with friends: your name, the port, UPnP (the password is made for you). Open the
-      draft, then Copy invite code and send it. Up to three friends join; Start the draft when you want - AI drafters take the
-      empty seats. The engine (NetHost --draft) only carries messages: your PC runs the draft, as offline.
-    - Friend: Join online > paste the invite code > Join: no deck is needed. The same pick screen as offline (two cards a pick,
+    - Host: Draft > a Commander cube > Draft with friends: your name, the port, the relay (ticked) or UPnP. Open the draft: it
+      goes on the relay's list (round RLY3: no invite code). Up to three friends join - you let each in; Start the draft when
+      you want - AI drafters take the empty seats. The engine (NetHost --draft) only carries messages: your PC runs the draft.
+    - Friend: Join online > the draft in the list > Join: no deck is needed. The same pick screen as offline (two cards a pick,
       Confirm). You see only your pack and your picks (903.13d); of the others, how many cards each has and who is still
       picking. There is no timer: everyone waits for the slowest picker.
     - A friend who drops pauses the draft for everyone ("Waiting for Sam to come back"). Their table reconnects by itself (or
@@ -681,7 +688,7 @@ CUBE DRAFT (rounds CD1 and CD2, Karl's answers of 9 Oct 2026; the plan: docs/inc
       host's PC (40 life, 21 commander damage). A friend still away by then is an AI player with the AI's Auto-build of their
       pool. Your deck is saved to your My decks (the host's PC also keeps the AI drafters' decks).
     - The host's program closing: the draft is kept after every pick. Draft with friends offers "Your online draft isn't
-      finished - Continue it": host again (a new invite code), and each friend Joins with the same name to get their seat,
+      finished - Continue it": host again, and each friend Joins with the same name (you let them in) to get their seat,
       pack and picks back; a friend not back yet keeps a seat that waits for them (or Let the AI pick).
     - Not yet: the classic draft online (1v1 for two, a pod for more - Karl's choice for later), spectators of a draft.
     - tools\online_draft_soak.py: bots draft and play through the real connection, again and again (drops, the AI taking a

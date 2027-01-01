@@ -90,8 +90,8 @@ class LiveTests(unittest.TestCase):
         shutil.rmtree(cls.tmp, ignore_errors=True)
 
     def host(self, port, journal, **kw):
-        h = fc.HostSession(self.decks["Lathril"], "Karl", port, "pw-live-r1", self.cert,
-                           os.path.join(self.tmp, "guest_%d.dck" % port), upnp=False, bind="127.0.0.1", code="hostcode",
+        h = fc.HostSession(self.decks["Lathril"], "Karl", port, self.cert,
+                           os.path.join(self.tmp, "guest_%d.dck" % port), upnp=False, auto_admit=True, bind="127.0.0.1", code="hostcode",
                            journal_path=journal, seed=61, **kw)
         h.stderr_path = os.path.join(self.tmp, "host_%d.log" % port)
         h.start()
@@ -101,7 +101,7 @@ class LiveTests(unittest.TestCase):
 
     def guest(self, port, name, deck):
         with open(self.decks[deck], encoding="utf-8") as f:
-            g = fc.NetSession("127.0.0.1", port, name, "pw-live-r1", deck, f.read(), fingerprint=self.cert.fingerprint,
+            g = fc.NetSession("127.0.0.1", port, name, deck, f.read(), fingerprint=self.cert.fingerprint,
                               code="guestcode")
         g.start()
         self.addCleanup(g.close)

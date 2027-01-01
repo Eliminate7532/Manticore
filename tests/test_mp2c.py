@@ -38,7 +38,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 class SessionTests(unittest.TestCase):
     def host(self, **kw):
         cert = fn.HostCert("x.p12", "sp", "ab" * 32)
-        return fc.HostSession("me.dck", "Karl", 36800, "pw", cert, "guest.dck", upnp=False, **kw)
+        return fc.HostSession("me.dck", "Karl", 36800, cert, "guest.dck", upnp=False, **kw, auto_admit=True)
 
     def test_the_host_asks_for_guests_and_ai_seats(self):
         args = self.host(guests=2, ai_paths=["ai1.dck"])._bridge_args()
@@ -202,7 +202,7 @@ class TableTests(TempDecks):
             return FakeHostSession(*a, **kw)
         cert = fn.HostCert(os.path.join(self.tmp, "x.p12"), "sp", "cd" * 32)
         with mock.patch.object(fn, "ensure_host_cert", return_value=cert), mock.patch.object(fc, "HostSession", side_effect=fake_host):
-            err = gui.host_game(gui.menu.mine, "Karl", 36800, "pw-123", False, guests=1, ai=2)
+            err = gui.host_game(gui.menu.mine, "Karl", 36800, False, guests=1, ai=2)
         self.assertIsNone(err)
         self.assertEqual(made["guests"], 1)
         self.assertEqual(len(made["ai_paths"]), 2)
@@ -259,9 +259,9 @@ class LiveTests(unittest.TestCase):
 
     def start_host(self, **kw):
         port = free_port()
-        h = fc.HostSession(self.decks["Lathril"], "Karl", port, "pw-live-3", self.cert,
+        h = fc.HostSession(self.decks["Lathril"], "Karl", port, self.cert,
                            os.path.join(self.tmp, "guest_%d.dck" % port), upnp=False, bind="127.0.0.1", code="hostcode", seed=7,
-                           **kw)
+                           **kw, auto_admit=True)
         h.stderr_path = os.path.join(self.tmp, "host_%d.log" % port)
         h.start()
         self.addCleanup(h.close)
@@ -270,7 +270,7 @@ class LiveTests(unittest.TestCase):
 
     def guest(self, port, name, deck):
         with open(self.decks[deck], encoding="utf-8") as f:
-            g = fc.NetSession("127.0.0.1", port, name, "pw-live-3", deck, f.read(), fingerprint=self.cert.fingerprint,
+            g = fc.NetSession("127.0.0.1", port, name, deck, f.read(), fingerprint=self.cert.fingerprint,
                               code="guestcode")
         g.start()
         self.addCleanup(g.close)

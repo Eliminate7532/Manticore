@@ -170,7 +170,7 @@ class RememberTests(TempDecks):
         cert = fn.HostCert(os.path.join(self.tmp, "x.p12"), "sp", "cd" * 32)
         with mock.patch.object(fn, "ensure_host_cert", return_value=cert), \
                 mock.patch.object(fc, "HostSession", side_effect=fake_host):
-            self.assertIsNone(gui.host_game(entry, "Karl", 36800, "pw-123", True, **({"relay": relay} if relay else {})))
+            self.assertIsNone(gui.host_game(entry, "Karl", 36800, True, **({"relay": relay} if relay else {})))
 
     def test_the_default_relay_is_not_kept_a_typed_one_is_and_direct_is_remembered(self):
         with with_relay(RELAY):
@@ -247,7 +247,7 @@ class DraftHostTests(unittest.TestCase):
             return Stop()
         cert = fn.HostCert(os.path.join(self.tmp, "x.p12"), "sp", "cd" * 32)
         with mock.patch.object(fn, "ensure_host_cert", return_value=cert), mock.patch.object(fc, "HostSession", side_effect=fake):
-            g.host_draft("Karl", 36800, "pw-123", True, relay=("relay.example.com", 36901))
+            g.host_draft("Karl", 36800, True, relay=("relay.example.com", 36901))
         self.assertEqual(made.get("relay"), ("relay.example.com", 36901))
         self.assertTrue(made.get("draft"))
 

@@ -7,10 +7,10 @@ The same window as offline (draft_screens.DraftFlow: the pick screen with two ca
 where the pack goes, the review, CD4's deck builder), with the online stages around it:
 
   Host:   Draft (main menu) > a Commander cube > "Draft with friends"
-            host     your name, the port, open the router port (UPnP); the password is made for you ("New password")
-            lobby    the invite code (Copy invite code) and who has joined - up to 3 friends; "Start the draft" when you want:
-                     the AI drafters fill the empty seats
-  Friend: Join online > paste the invite code > the window opens on
+            host     your name, the port, the relay (or open the router port, UPnP)
+            lobby    who has joined - up to 3 friends, each let in by you (round RLY3: the draft is on the relay's list; no
+                     invite code, no password); "Start the draft" when you want: the AI drafters fill the empty seats
+  Friend: Join online > the draft in the list (or the host's address) > the host lets them in > the window opens on
             joining  "Waiting for Karl to start the draft" and who is here
 
   Both:   pick       your pack only, your picks only (903.13d); of the others how many cards each has, and who everyone is
@@ -39,10 +39,10 @@ import online_screens as onl
 from gfx import DIM, GOLD, GREEN, ORANGE, RED, WHITE, clip_text, draw_text, round_rect, wrap_text
 
 TITLE = "Draft with friends"
-HOST_INTRO = ("You host the draft on this PC: up to three friends join with your invite code, and AI drafters fill the empty "
+HOST_INTRO = ("You host the draft on this PC: up to three friends join (you let each of them in), and AI drafters fill the empty "
               "seats. Everyone takes two cards a pick, with no timer - the others wait for the slowest picker. Then each of you "
               "builds a deck on your own PC, and all four play one Commander game: 40 life, 21 commander damage.")
-LOBBY_HELP = ("Send the invite code to your friends (it holds the password). Start when everyone you want is here: the AI "
+LOBBY_HELP = ("Your friends open Join online and pick your draft (or type your address). Start when everyone you want is here: the AI "
               "drafters take the empty seats. Nobody can join once the draft has started, but a friend who drops can come back.")
 GUEST_WAIT = "Waiting for {host} to start the draft."
 DROP_HINT = "Their seat waits for them. Let the AI pick for {name} if they can't come back (they take it back from the next pick)."
@@ -86,7 +86,7 @@ class OnlineDraftFlow(ds.DraftFlow):
         self.problems = None
         self.session = session
         self.hd = None                          # the host's online_draft.HostDraft, from Start on
-        self.wait = None                        # the host's online_screens.HostWait (address, invite code) in the lobby
+        self.wait = None                        # the host's online_screens.HostWait (the relay or your address) in the lobby
         self.ended = None                       # (title, text): the draft can't go on (the host left, the engine stopped)
         self.my_deck = None
         self.started_game = False
@@ -96,7 +96,6 @@ class OnlineDraftFlow(ds.DraftFlow):
             self.stage = "host"
             self.fields = {"name": onl.TextField(prefs.get("name") or "", forge_net.NAME_MAX, "How your friends see you"),
                            "port": onl.TextField(str(prefs.get("port") or forge_net.DEFAULT_PORT), 5, allowed="0123456789")}
-            self.password = forge_net.make_password()
             self.upnp = bool(prefs.get("upnp", True))
             # round RLY2: through the relay by default, as Host online (the address is the one Host online uses)
             self.relay_text = prefs.get("relay") or prefs.get("relay_default") or ""
@@ -176,26 +175,20 @@ class OnlineDraftFlow(ds.DraftFlow):
             self.message = ("The relay: " + relay, RED)
             gui.play_cue("ui.error")
             return
-        session, error = gui.host_draft(name, port, self.password, self.upnp, **({"relay": relay} if relay else {}))
+        session, error = gui.host_draft(name, port, self.upnp, **({"relay": relay} if relay else {}))
         if error:
             self.message = (error, RED)
             gui.play_cue("ui.error")
             return
         self.session = session
-        self.wait = onl.HostWait(session, self.password, port, self.upnp)
+        self.wait = onl.HostWait(session, port, self.upnp)
         self.host_name = name
         self.stage, self.message = "lobby", None
         gui.play_cue("ui.menu_select")
 
-    def invite(self):
-        if self.wait is None:
-            return None
-        code = self.wait.invite()
-        if not code:
-            return None
-        inv = forge_net.read_invite(code)
-        return forge_net.make_invite(inv["address"], inv["port"], inv["fingerprint"], inv["password"], room=inv.get("room"),
-                                     fmt="commander_draft", draft=True)
+    def address_text(self):
+        """Round RLY3: "address:port" for friends to type (a draft hosted without the relay), or None."""
+        return self.wait.address_text() if self.wait is not None and self.wait.relay() is None else None
 
     def friends_here(self):
         s = self.session
@@ -420,11 +413,8 @@ class OnlineDraftFlow(ds.DraftFlow):
         elif name == "use_relay" and getattr(self, "relay_text", ""):         # round RLY2
             self.use_relay = not self.use_relay
             gui.play_cue("ui.click")
-        elif name == "new_password":
-            self.password = forge_net.make_password()
-            gui.play_cue("ui.click")
-        elif name == "copy_invite":
-            code = self.invite()
+        elif name == "copy_address":
+            code = self.address_text()
             if code:
                 gui.write_clipboard(code)
                 self.copied_at = time.monotonic()
@@ -578,12 +568,6 @@ class OnlineDraftFlow(ds.DraftFlow):
             self.fields[key].draw(gui, pygame.Rect(rect.x + pad + lw, y, fw if key == "name" else int(130 * fs), rh),
                                   self.focus == key)
             y += rh + int(8 * fs)
-        draw_text(scr, "Password", rect.x + pad, y + rh // 2, bodyb, WHITE, "midleft")
-        draw_text(scr, self.password, rect.x + pad + lw, y + rh // 2, body, GOLD, "midleft")
-        nw = gui.button_width("New password", "small")
-        self.button(gui, pygame.Rect(rect.x + pad + lw + body.size(self.password)[0] + int(14 * fs), y + (rh - self.bh) // 2,
-                                     nw, self.bh), "New password", "new_password", True, fkey="small")
-        y += rh + int(8 * fs)
         if self.relay_text:                                    # round RLY2: the relay first, ticked by default
             onl.tick_box(gui, self, pygame.Rect(rect.x + pad, y, wrap_w, rh), self.use_relay, onl.RELAY_TICK, "use_relay")
             y += rh + int(8 * fs)
@@ -620,7 +604,7 @@ class OnlineDraftFlow(ds.DraftFlow):
                     self.continuing)
         dw = gui.button_width("Discard it")
         self.button(gui, pygame.Rect(box.x + int(22 * fs) + cw, by, dw, self.bh), "Discard it", "discard_saved", True)
-        note = ("Your friends join with the new invite code and the same names; each gets their seat back." if self.continuing
+        note = ("Your friends join again with the same names; each gets their seat back once you let them in." if self.continuing
                 else "A new draft of the cube you chose.")
         draw_text(scr, clip_text(note, small, box.right - (box.x + int(34 * fs) + cw + dw) - int(12 * fs)),
                   box.x + int(34 * fs) + cw + dw, by + self.bh // 2, small, DIM, "midleft")
@@ -669,25 +653,19 @@ class OnlineDraftFlow(ds.DraftFlow):
             draw_text(scr, lab, x, y + rh // 2, bodyb, WHITE, "midleft")
             w.address.draw(gui, pygame.Rect(x + lw, y, min(int(520 * fs), wrap_w - lw), rh), True)
             y += rh + int(8 * fs)
-        code = self.invite()
-        lines = onl.wrap_text_hard(code, small, wrap_w - 20) if code else []
-        box = pygame.Rect(x, y, wrap_w, max(1, min(4, len(lines))) * small.get_height() + 16)
-        round_rect(scr, box, gfx.FIELD_BG, 6, 1, gfx.FIELD_EDGE)
-        if lines:
-            yy = box.y + 8
-            for ln in lines[:4]:
-                draw_text(scr, ln, box.x + 10, yy, small, WHITE)
-                yy += small.get_height()
+        code = self.address_text()
+        if rel is not None:                                    # round RLY3: friends find the draft in the relay's list
+            note = ("Your draft is on the relay's list: friends pick it in Join online, and you let each of them in."
+                    if rel[0] == "ready" else "Your draft goes on the relay's list as soon as the relay answers.")
         else:
-            draw_text(scr, "The invite code appears here once the relay has opened your room." if rel is not None else
-                      "The invite code appears here once your address is filled in.", box.x + 10, box.centery, small,
-                      DIM, "midleft")
-        y = box.bottom + int(6 * fs)
-        note = "Send the invite code only to your friends: it holds the password (%s)." % self.password
+            note = ("Friends type %s in Join online > Connect to an address; you let each of them in." % code if code else
+                    "Fill in your internet address: friends type it, with the port, in Join online.")
         if time.monotonic() - self.copied_at < 3:
-            note = "Copied the invite code."
-        draw_text(scr, clip_text(note, small, wrap_w), x, y, small, GREEN if "Copied" in note else ORANGE)
-        y += small.get_height() + int(12 * fs)
+            note = "Copied the address."
+        for ln in wrap_text(note, small, wrap_w)[:2]:
+            draw_text(scr, ln, x, y, small, GREEN if note.startswith("Copied") else WHITE)
+            y += small.get_height()
+        y += int(12 * fs)
         here = self.friends_here()
         draw_text(scr, "At the table", x, y, smallb, GOLD)
         y += smallb.get_height() + 2
@@ -712,7 +690,8 @@ class OnlineDraftFlow(ds.DraftFlow):
         label = ("Continue the draft" if self.continuing else
                  "Start the draft" + (f" ({len(here)} friend{'s' if len(here) != 1 else ''})" if here else ""))
         top = self.footer(gui, rect, [("Stop", "stop", True, False)],
-                          [(label, "start_online", self.start_ok(), True), ("Copy invite code", "copy_invite", bool(code), False)])
+                          [(label, "start_online", self.start_ok(), True)]
+                          + ([("Copy address", "copy_address", bool(code), False)] if rel is None else []))
         self.draw_message(gui, rect.x + pad + gui.button_width("Stop") + int(16 * fs),
                           top + (self.bh - small.get_height()) // 2, int(rect.w * 0.3))
 

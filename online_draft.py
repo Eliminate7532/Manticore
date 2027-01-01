@@ -22,7 +22,7 @@ only use that seat's drafted cards (and basic lands), and its commander must be 
 offline - draft_builder.Builder.blocking).
 
 A friend who drops: the draft pauses for everyone ("Waiting for Sam to come back") until Sam is back (NetHost keeps the seat; the
-rejoin token, or the password and the same name) or the host presses "Let the AI pick for Sam" - then the AI picks for that seat
+rejoin token, or the same name once the host lets them in - round RLY3) or the host presses "Let the AI pick for Sam" - then the AI picks for that seat
 until Sam is back, and Sam takes the seat back from the next pick (Claude's default in the brief). A friend who leaves on purpose
 (closes the draft) gives the seat to the AI for good. During deck building the same: the AI's Auto-build stands in for a friend
 who is away, and that seat is an AI player in the game unless the friend is back before it starts.

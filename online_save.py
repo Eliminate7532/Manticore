@@ -11,8 +11,8 @@ An online game can't be journalled by the host's table alone (the guests' clicks
     saves/online/finished/          games that ended (or were given up), the newest KEEP of them
 
 To continue a game, NetHost starts with the same seed, decks and names and plays cmds.jsonl back (--replay, ResumeFeeder);
-the guests join again with the host's new invite code and get their own seats back. Like "Resume last game", it needs the same
-Forge build and the same bridge (journal.replay_matches). Nothing here holds the game password, a rejoin token or an address.
+the guests join again (round RLY3: from the relay's list, let in by the host) and get their own seats back. Like "Resume last game", it needs the same
+Forge build and the same bridge (journal.replay_matches). Nothing here holds a rejoin token or an address.
 """
 import json
 import os

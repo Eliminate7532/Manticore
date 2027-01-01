@@ -62,7 +62,7 @@ class JoinDialogDeckTests(PanelTests):
         d = gui.modal
         fake = mock.Mock()
         with mock.patch.object(d, "problem", return_value=None), \
-                mock.patch.object(d, "target", return_value=("203.0.113.7", 36800, "pw-11", None)), \
+                mock.patch.object(d, "target", return_value=("203.0.113.7", 36800, None)), \
                 mock.patch.object(d, "format_problem", return_value=None), \
                 mock.patch.object(gui, "make_guest_session", return_value=(fake, None)), \
                 mock.patch.object(onl, "JoinJob") as job:

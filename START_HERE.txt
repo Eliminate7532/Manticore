@@ -82,7 +82,7 @@ Formats
   Brawl: a creature or planeswalker commander, 25 life, 30 with 2-3 opponents, no commander damage) and
   Standard (60 cards or more, up to 4 of a card, no commander, 20 life). Import an Arena deck with its
   Export button, then Ctrl+V on the deck screen. Online games play the host's format: bring a deck
-  of that format (the invite code tells your table which).
+  of that format (the list of games tells your table which).
 
 Cube draft (main menu > Draft)
   Pick one of the eight stock cubes, or paste a Cube Cobra link. Commander Cube is a Commander draft:
@@ -131,17 +131,17 @@ Resume
 4. PLAYING A FRIEND ONLINE (1 v 1)
 ----------------------------------
   One of you hosts, the other joins. The game runs on the host's PC.
-  Host:  on the deck screen pick your deck, click Host online, then send your friend the invite code
-         (Copy invite code) by message.
-  Join:  pick your deck, click Join online, and paste the invite code.
+  Host:  on the deck screen pick your deck, click Host online, then Host. Your game goes on the relay's
+         list. When your friend asks to join, a card appears: press Let in. No code, no password.
+  Join:  pick your deck, click Join online, and press Join beside your friend's game in the list.
   Both of you should have the same version of Manticore.
   Hosting goes through Manticore's relay by default ("Connect through the relay" is ticked and its address
   filled in), so it works on any internet connection - nothing to set up on your router.
   Hosting directly instead (untick the relay): Windows Firewall may ask about Java the first time you host -
   allow it; if the host screen says the router can't open the way (often "CGNAT"), keep the relay ticked.
   An online game can't be saved or resumed yet: if either side closes, the game ends.
-  Drafting together: the host chooses Draft > Commander Cube > Draft with friends and sends the invite code;
-  friends paste it into Join online (no deck needed). Everyone drafts, builds a deck on their own PC, and
+  Drafting together: the host chooses Draft > Commander Cube > Draft with friends; friends pick the draft
+  in Join online (no deck needed) and the host lets them in. Everyone drafts, builds a deck on their own PC, and
   all four play one Commander game. No timer: the draft waits for whoever is slowest, or away.
 
 

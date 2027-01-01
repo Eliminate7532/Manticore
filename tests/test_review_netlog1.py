@@ -29,6 +29,7 @@ import forge_client as fc
 import forge_net as fn
 import net_log
 from tests.net_fake import FakeHost
+from tests.test_netlog1 import old_invite
 from tools import net_selftest as st
 
 PASSWORD = "qzxv-wkjp-ymrt-58"          # odd on purpose: no 5-letter piece of it can turn up in a log by chance
@@ -76,7 +77,7 @@ def stand_in_host(tmp, script=WAITING_NETHOST):
     with open(path, "w") as f:
         f.write(script)
     cert = fn.HostCert(os.path.join(tmp, "host.p12"), "storepass", "cd" * 32)
-    s = fc.HostSession("me.dck", "Karl", 36800, PASSWORD, cert, "guest.dck", upnp=False, code="c0de", seed=1)
+    s = fc.HostSession("me.dck", "Karl", 36800, cert, "guest.dck", upnp=False, code="c0de", seed=1)
     s.command = [sys.executable, path]
     s.stderr_path = os.path.join(tmp, "forge_engine.log")
     return s
@@ -249,7 +250,7 @@ class RotationTests(TempFolder):
 
 # ---------------------------------------------------------------------------------------------------------------------
 # R8: redact() leaves the password-bearing end of an invite code that a chat program broke with a space or a newline
-#     (read_invite() accepts such a code: "chat programs break long lines")
+#     (read_invite() accepted such a code: "chat programs break long lines"; round RLY3 removed invite codes, the redaction stays)
 # ---------------------------------------------------------------------------------------------------------------------
 def _decodes_to(text, secret):
     """True when some base64url run in `text`, read from any of its first four characters, holds `secret`."""
@@ -267,13 +268,12 @@ def _decodes_to(text, secret):
 
 class BrokenInviteTests(TempFolder):
     def test_an_invite_code_broken_by_a_newline_is_still_left_out(self):
-        code = fn.make_invite("203.0.113.7", 36800, "ab" * 32, PASSWORD)
-        self.assertEqual(fn.read_invite(code[:70] + "\n" + code[70:])["password"], PASSWORD)    # the program accepts it
+        code = old_invite("203.0.113.7", 36800, "ab" * 32, PASSWORD)
         net_log.write_lines(["pasted: " + code[:70] + "\n" + code[70:]])
         self.assertFalse(_decodes_to(read(self.tmp), PASSWORD), read(self.tmp))
 
     def test_an_invite_code_broken_by_a_space_is_still_left_out(self):
-        code = fn.make_invite("203.0.113.7", 36800, "ab" * 32, PASSWORD)
+        code = old_invite("203.0.113.7", 36800, "ab" * 32, PASSWORD)
         self.assertFalse(_decodes_to(net_log.redact("code: " + code[:90] + " " + code[90:]), PASSWORD))
 
 
@@ -321,7 +321,7 @@ class NoPieceOfASecretGuard(TempFolder):
     (tests/test_netlog1.py checks only for the whole password, so a cut-off copy of it would pass there)."""
 
     def _session(self, host, **kw):
-        return fc.NetSession("127.0.0.1", host.port, "Sam", PASSWORD, "Deck", "[metadata]\n", code="c", welcome_timeout=1,
+        return fc.NetSession("127.0.0.1", host.port, "Sam", "Deck", "[metadata]\n", code="c", welcome_timeout=1,
                              **kw)
 
     def test_join_watch_and_rejoin(self):
@@ -335,7 +335,7 @@ class NoPieceOfASecretGuard(TempFolder):
             with self.assertRaises(fn.NetRefused):
                 s._handshake(fn.rejoin_line(TOKEN))
             s.close()
-            w = FakeHost("refused:password").start()
+            w = FakeHost("refused:declined:Karl").start()
             self.addCleanup(w.stop)
             with self.assertRaises(fn.NetRefused):
                 self._session(w, watch=True).start()

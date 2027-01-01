@@ -25,6 +25,7 @@ import forge_net as fn
 import net_log
 import reporting
 from tools import net_selftest as st
+from tests.test_netlog1 import old_invite
 
 NOW = datetime.datetime(2026, 10, 24, 12, 0, 0)
 DAY = datetime.timedelta(days=1)
@@ -191,7 +192,7 @@ class SevenDayTests(TempFolder):
         self.assertIn(future, self.report()["connection_log.txt"])
 
     def test_redaction_and_scrubbing_are_unchanged(self):
-        invite = fn.make_invite("203.0.113.7", 36800, "ab" * 32, MARKER)
+        invite = old_invite("203.0.113.7", 36800, "ab" * 32, MARKER)
         self.attempt(HOUR, detail="pasted %s from C:\\Users\\SomeName\\Desktop" % invite)
         files = self.report()
         log = files["connection_log.txt"]
